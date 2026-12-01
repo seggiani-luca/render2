@@ -51,10 +51,10 @@
 							0.000000
 						],
 						"rotation" : [
-							-0.205616,
-							0.779192,
-							-0.496400,
-							-0.322752
+							-0.486959,
+							0.356433,
+							0.227073,
+							0.764372
 						],
 						"scale" : [
 							1.000000,
@@ -68,14 +68,14 @@
 					"type" : "atmosphere",
 					"value" : {
 						"ambient" : [
-							0.100000,
 							0.200000,
-							0.300000
+							0.400000,
+							0.800000
 						],
 						"sun" : [
-							1.000000,
-							1.000000,
-							0.900000
+							7.000000,
+							5.500000,
+							6.000000
 						],
 						"background" : [
 							0.300000,
@@ -88,7 +88,7 @@
 			"children" : []
 		},
 		{
-			"name" : "level",
+			"name" : "Level",
 			"fields" : [],
 			"children" : [
 				{
@@ -128,9 +128,9 @@
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/default.mtl",
-								"dat/material/default.mtl",
-								"dat/material/default.mtl"
+								"dat/material/jungle_grove/cliff_face.mtl",
+								"dat/material/jungle_grove/grassland.mtl",
+								"dat/material/jungle_grove/grass_strands.mtl"
 							]
 						}
 					],
@@ -173,9 +173,9 @@
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/default.mtl",
-								"dat/material/default.mtl",
-								"dat/material/default.mtl"
+								"dat/material/jungle_grove/cliff_face.mtl",
+								"dat/material/jungle_grove/grassland.mtl",
+								"dat/material/jungle_grove/grass_strands.mtl"
 							]
 						}
 					],
@@ -218,9 +218,9 @@
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/default.mtl",
-								"dat/material/default.mtl",
-								"dat/material/default.mtl"
+								"dat/material/jungle_grove/grassland.mtl",
+								"dat/material/jungle_grove/cliff_face.mtl",
+								"dat/material/jungle_grove/grass_strands.mtl"
 							]
 						}
 					],
@@ -263,9 +263,9 @@
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/default.mtl",
-								"dat/material/default.mtl",
-								"dat/material/default.mtl"
+								"dat/material/jungle_grove/cliff_face.mtl",
+								"dat/material/jungle_grove/grassland.mtl",
+								"dat/material/jungle_grove/grass_strands.mtl"
 							]
 						}
 					],
@@ -308,9 +308,9 @@
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/default.mtl",
-								"dat/material/default.mtl",
-								"dat/material/default.mtl"
+								"dat/material/jungle_grove/cliff_face.mtl",
+								"dat/material/jungle_grove/grassland.mtl",
+								"dat/material/jungle_grove/grass_strands.mtl"
 							]
 						}
 					],
@@ -353,9 +353,9 @@
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/default.mtl",
-								"dat/material/default.mtl",
-								"dat/material/default.mtl"
+								"dat/material/jungle_grove/cliff_face.mtl",
+								"dat/material/jungle_grove/grassland.mtl",
+								"dat/material/jungle_grove/grass_strands.mtl"
 							]
 						}
 					],
@@ -398,9 +398,9 @@
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/default.mtl",
-								"dat/material/default.mtl",
-								"dat/material/default.mtl"
+								"dat/material/jungle_grove/cliff_face.mtl",
+								"dat/material/jungle_grove/grassland.mtl",
+								"dat/material/jungle_grove/grass_strands.mtl"
 							]
 						}
 					],

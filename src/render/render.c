@@ -185,9 +185,13 @@ static void renderSurface(
 	sendUniform(shd, AMBIENT_MAP,
 		atmInfo->ambientMap ? atmInfo->ambientMap->data : NULL);
 	
-	// send diffuse
+	// send albedo 
 	sendUniform(shd, ALBEDO_COLOR, &mat->albedoCol.r);
 	sendUniform(shd, ALBEDO_MAP, mat->albedoMap);
+	
+	// send emission 
+	sendUniform(shd, EMISSION, &mat->emission);
+	sendUniform(shd, EMISSION_MAP, mat->emissionMap);
 	
 	// send metallic
 	sendUniform(shd, METALLIC, &mat->metallic);

@@ -510,6 +510,8 @@ void materialFieldFree(field* f) {
 	for(size_t i = 0; i < block->count; i++) {
 		if(block->refs[i]) materialFree(block->refs[i]->data);
 	}
+
+	free(block->refs);
 }
 
 VTABLE_FREE(material);
@@ -670,12 +672,12 @@ entity* newSunEntity(const char* name) {
 
 	// default transform 
 	transformField* trans = (transformField*)transformNew(REN_TRANSFORM_NAME);
-	trans->val.rotation = eulerToQuat((float3){65.0f, 225.0f, 0.0f});
+	trans->val.rotation = eulerToQuat((float3){-65.0f, 50.0f, 0.0f});
 	appendField(e, trans);
 
 	// default atmosphere 
 	atmosphereField* atmos = (atmosphereField*)atmosphereNew(REN_ATMOSPHERE_NAME);
-	atmos->val.sun = (color){1.0f, 1.0f, 0.9f};
+	atmos->val.sun = (color){2.0f, 2.0f, 2.0f};
 	atmos->val.ambient = (color){0.1f, 0.2f, 0.3f};
 	atmos->val.background = (color){0.3f, 0.7f, 0.9f};
 	appendField(e, atmos);

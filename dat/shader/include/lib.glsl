@@ -1,6 +1,9 @@
 // definition of PI, used for equirectangular conversion and shading equations 
 #define PI 3.14159265359
 
+// alpha clip threshold for cutoff shaders
+#define CLIP_THRESHOLD 0.5
+
 /*
  * Converts a normalized direction vector into equirectangular UV coordinates.
  *

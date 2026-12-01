@@ -251,10 +251,13 @@ int materialBlockGui(
 
 	int ret = 0;
 
+	// so i guess guiUp?
+	guiDown(ctx, id, - 1 GUI_PAD);
+	
 	for(size_t i = 0; i < block->count; i++) {
 		// entry label
 		char label[32];
-		snprintf(label, sizeof(label), "Material %zu", i);
+		snprintf(label, sizeof(label), "Slot %zu", i);
 
 		guiDown(ctx, id, rect.h);
 		guiText(ctx, SCROLL, (guiPos){
@@ -266,7 +269,7 @@ int materialBlockGui(
 		guiDown(ctx, id, rect.h + 2 GUI_PAD);
 	}
 	
-	guiDown(ctx, id, GUI_TXT_HEIGHT + 3 GUI_PAD);
+	guiDown(ctx, id, GUI_TXT_HEIGHT + 4 GUI_PAD);
 
 	// new slot button
 	if(guiButton(ctx, SCROLL, (guiRect){

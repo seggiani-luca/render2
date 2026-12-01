@@ -79,12 +79,15 @@ typedef enum {
 	// material info
 	ALBEDO_COLOR,
 	ALBEDO_MAP,
+	EMISSION,
+	EMISSION_MAP,
 	METALLIC,
 	METALLIC_MAP,
 	ROUGHNESS,
 	ROUGHNESS_MAP,
 	SUBSURFACE_COLOR,
 	HAS_ALBEDO_MAP,
+	HAS_EMISSION_MAP,
 	HAS_METALLIC_MAP,
 	HAS_ROUGHNESS_MAP,
 } shaderUniform;
@@ -160,6 +163,15 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 		.name = "uAlbedoMap",
 		.auxil = HAS_ALBEDO_MAP,
 		.type = UNIFORM_TEX 
+	},
+	[EMISSION] = {
+		.name = "uEmission",
+		.type = UNIFORM_1F
+	},
+	[EMISSION_MAP] = {
+		.name = "uEmissionMap",
+		.auxil = HAS_EMISSION_MAP,
+		.type = UNIFORM_TEX
 	},
 	[METALLIC] = {
 		.name = "uMetallic",

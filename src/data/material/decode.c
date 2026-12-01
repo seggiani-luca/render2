@@ -45,17 +45,19 @@ int materialDecode(material* mat, FILE* file) {
 		// albedo
 		parseFloatKey(line, "albedo_color", 3, (float*)&mat->albedoCol);
 
-		// metallic and roughness 
+		// metallic, roughness and emission
 		parseFloatKey(line, "metallic", 1, &mat->metallic);
 		parseFloatKey(line, "roughness", 1, &mat->roughness);
+		parseFloatKey(line, "emission", 1, &mat->emission);
 
 		// subsurface
 		parseFloatKey(line, "subsurface_color", 3, (float*)&mat->subsurfCol);
 
 		// textures
-		if (!parseTex(line, "albedo_map", &mat->albedoMap, 1)) return 0;
-		if (!parseTex(line, "metallic_map", &mat->metallicMap, 0)) return 0;
+		if (!parseTex(line, "albedo_map", &mat->albedoMap, 1))       return 0;
+		if (!parseTex(line, "metallic_map", &mat->metallicMap, 0))   return 0;
 		if (!parseTex(line, "roughness_map", &mat->roughnessMap, 0)) return 0;
+		if (!parseTex(line, "emission_map", &mat->emissionMap, 0))   return 0;
 
 	}
 

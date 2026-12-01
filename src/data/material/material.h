@@ -19,6 +19,12 @@ typedef struct {
 
 	// albedo map 
 	texture* albedoMap;
+	
+	// emission 
+	float emission;
+
+	// emission map 
+	texture* emissionMap;
 
 	// metallic
 	float metallic;

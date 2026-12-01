@@ -1,5 +1,4 @@
 #version 420 core
-
 #include "dat/shader/include/lib.glsl"
 
 /*
@@ -15,10 +14,10 @@
 in vec3 skyDir;                 // in sky vector     x, y, z
 
                                 // output            format
-out vec4 oColor;                // out               color
+out vec4 oColor;                // out               r, g, b
 
                                 // uniform           format
-uniform vec3 uDiffuseCol;       // diffuse           color
+uniform vec3 uDiffuseCol;       // diffuse           r, g, b
 uniform sampler2D uDiffuseMap;  // diffuse map       texture
 uniform bool uHasDiffuseMap;    // diffuse map flag  bool
 
