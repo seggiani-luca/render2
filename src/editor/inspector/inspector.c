@@ -291,13 +291,16 @@ int meshFieldGui(const field* f, guiContext* ctx) {
 }
 
 int materialFieldGui(const field* f, guiContext* ctx) {
+	// a bit hacky, know how big the editor will be before rendering it
+	materialBlock* block = &((materialField*)f)->block;
+
 	return fieldGui(
 		ctx,
 		f->name,
 		ICO_MAT,
-		materialGui,
-		&((meshField*)f)->ref,
-		1
+		materialBlockGui,
+		block,
+		block->count * 2 + 1
 	);
 }
 

@@ -47,6 +47,9 @@
 // forward declaration of scene 
 typedef struct scene scene;
 
+// forward declaration of material block 
+typedef struct materialBlock materialBlock;
+
 // gets a callback object for scene rendering 
 winRenderCallback makeRenderCallback(scene* scn);
 
@@ -93,7 +96,7 @@ struct renderEntity {
 	meshSubmesh* mesh;
 
 	// material block of entity
-	material* material;
+	materialBlock* materials;
 
 	// next render entity in list
 	struct renderEntity* next;

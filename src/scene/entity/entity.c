@@ -428,33 +428,95 @@ field* meshNew(const char* name) {
 
 // -- material field
 
+material* materialBlockGet(materialBlock* block, int idx) {
+	if(!block) return NULL;
+	if(block->count == 0) return NULL;
+	if(idx < 0) idx = 0;
+	if((size_t)idx >= block->count) idx = block->count - 1;
+
+	if(block->refs[idx])
+		return (material*)block->refs[idx]->data;
+	return NULL;
+}
+
+void materialBlockSet(materialBlock* block, int idx, dataRef* ref) {
+	// allocate if empty
+	if(block->refs == NULL) {
+		block->refs = xmalloc(sizeof(dataRef*) * (idx + 1));
+		block->count = idx + 1;
+	}
+
+	// reallocate if out of bounds 
+	if((size_t)idx >= block->count) {
+		block->refs = xrealloc(block->refs,
+			sizeof(dataRef*) * (idx + 1)
+		);
+		block->count = idx + 1;
+	}
+
+	// set
+	block->refs[idx] = ref;
+}
+
+void materialBlockAdd(materialBlock* block) {
+	materialBlockSet(block, block->count, NULL);
+}
+
+void materialBlockRemove(materialBlock* block) {
+	// not empty blocks
+	if(block->count == 0) return;
+
+	block->count--;
+	
+	// free last material
+	if(block->refs[block->count])
+		materialFree(block->refs[block->count]->data);
+
+	// if free, free all
+	if(block->count == 0) {
+		free(block->refs);
+		block->refs = NULL;
+		return;
+	}
+
+	// otherwise reallocate
+	block->refs = xrealloc(
+		block->refs,
+		block->count * sizeof(dataRef*)
+	);
+}
+
 // reads a material field
 void materialFieldRead(const field* f, void* dst) {
-	*(dataRef**)dst = ((materialField*)f)->ref;
+	*(materialBlock*)dst = ((materialField*)f)->block;
 }
 
 // writes a transform field
 void materialFieldWrite(field* f, const void* src) {
-	((materialField*)f)->ref = *(dataRef**)src;
+	((materialField*)f)->block = *(materialBlock*)src;
 }
 
 // debug prints a material field
 void materialFieldPrint(const field* f) {
-	dataRef* ref = ((materialField*)f)->ref;
-	printf("%s (Material): %s (%d refs)", f->name, ref->path, ref->refCount);
+	materialBlock* block = &((materialField*)f)->block;
+	printf("%s (Material): (%lu materials)", f->name, block->count);
 }
 
 // frees a material field
 void materialFieldFree(field* f) {
 	materialField* mf = (materialField*)f;
-	if(mf->ref) materialFree(mf->ref->data);
+	materialBlock* block = &mf->block;
+	
+	for(size_t i = 0; i < block->count; i++) {
+		if(block->refs[i]) materialFree(block->refs[i]->data);
+	}
 }
 
 VTABLE_FREE(material);
 
 field* materialNew(const char* name) {
 	ALLOC_FIELD(material)
-	f->ref = NULL;
+	f->block.count = 0;
 
 	return (field*)f;
 }
@@ -634,6 +696,72 @@ entity* newCameraEntity(const char* name) {
 	appendField(e, cameraNew(REN_CAMERA_NAME));
 
 	return e;
+}
+
+entity* importObjEntity(const char* path) {
+	// import mesh
+	dataRef* meshRef = meshImport(path);
+	if(!meshRef) return NULL;
+
+	mesh* msh = (mesh*)meshRef->data;
+
+	// derive parent name from filename, get basename
+	const char* name = strrchr(path, '/');
+	name = name ? name + 1 : path;
+
+	// copy into entity name 
+	char parentName[ENT_NAME_SIZ];
+	strncpy(parentName, name, sizeof(parentName));
+	parentName[sizeof(parentName) - 1] = '\0';
+
+	// remove extension
+	char* ext = strrchr(parentName, '.');
+	if(ext) *ext = '\0';
+
+	// create parent
+	entity* parent = newEntity(parentName);
+	if(!parent) return NULL;
+
+	// create an entity for every submesh
+	for(size_t i = 0; i < msh->submeshCount; i++) {
+		meshSubmesh* sm = &msh->submeshes[i];
+
+		// create child
+		entity* child = newRenderableEntity(
+			*sm->name ? sm->name : "Submesh"
+		);
+		if(!child) {
+			freeEntity(parent);
+			return NULL;
+		}
+
+		// assign mesh
+		meshField* mf = (meshField*)getField(child, REN_MESH_NAME);
+		mf->ref = meshImport(path);
+		mf->submesh = (int)i;
+
+		// get material field 
+		materialField* mat = (materialField*)getField(
+			child, REN_MATERIAL_NAME
+		);
+
+		// fill with default materials up to needed size
+		for(size_t j = 0; j < sm->surfaceCount; j++) {
+			dataRef* ref = materialImport(DEF_MATERIAL);
+			if(!ref) {
+				freeEntity(child);
+				freeEntity(parent);
+				return NULL;
+			}
+
+			materialBlockSet(&mat->block, (int)j, ref);
+		}
+
+		// append child
+		appendChild(parent, child);
+	}
+
+	return parent;
 }
 
 void freeEntityChildren(entity* e) {

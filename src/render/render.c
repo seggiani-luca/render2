@@ -224,12 +224,14 @@ static void doRenderEntity(
 		// get surface
 		meshSurface* surface = getMeshSurface(sm, i);
 
-		// TODO: get material
-		material* mat = ent->material;
-
 		// skip empty surfaces
-		if(!surface->vertCount)
-			continue;
+		if(!surface->vertCount) continue;
+
+		// get material
+		material* mat = materialBlockGet(ent->materials, i);
+		
+		// skip when no material is present 
+		if(!mat) continue;
 
 		// render using the currently supplied material
 		renderSurface(
@@ -468,7 +470,7 @@ void updateRenderScene(scene* scn) {
 
 		// get material (field)
 		materialField* matF = (materialField*)getField(cur, REN_MATERIAL_NAME);
-		material* mat = matF && matF->ref ? matF->ref->data : NULL;
+		materialBlock* mats = matF ? &matF->block : NULL;
 
 		// get camera (field)
 		cameraField* cameraF = (cameraField*)getField(cur, REN_CAMERA_NAME);
@@ -491,12 +493,12 @@ void updateRenderScene(scene* scn) {
 		}
 
 		// check renderable entity
-		if(transformF && msh && mat) {
+		if(transformF && msh && mats) {
 			// create entity
 			renderEntity* ent = arenaAlloc(&rnd->a, sizeof(renderEntity));
 			ent->transform = curTrans;
 			ent->mesh = getMeshSubmesh(msh, submsh);
-			ent->material = mat;
+			ent->materials = mats;
 
 			// append
 			appendRenderEntity(rnd, ent);
@@ -562,7 +564,7 @@ void printRenderScene(scene* scn) {
 	renderEntity* cur = rnd->root;
 	while(cur) {
 		printf("Mesh: %p\n", (void*)cur->mesh);
-		printf("Material: %p\n", (void*)cur->material);
+		printf("Material: %p\n", (void*)cur->materials);
 
 		printf("Transform:\n");
 		matPrint4(cur->transform);

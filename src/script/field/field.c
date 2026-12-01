@@ -461,7 +461,7 @@ value* materialFieldGet(arena* a, const field* f) {
 	(void)a;
 	(void)f;
 	
-	// TODO handle references
+	// TODO handle blocks 
 	return makeNil();
 }
 
@@ -469,7 +469,7 @@ void materialFieldSet(field* f, const value* val) {
 	(void)f;
 	(void)val;
 	
-	// TODO handle references
+	// TODO handle blocks 
 }
 
 value* scriptFieldGet(arena* a, const field* f) {

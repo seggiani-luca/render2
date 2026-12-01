@@ -243,10 +243,13 @@ int guiButton(
 		rect.y + (press ? 1 GUI_PAD + GUI_HPAD: 1 GUI_PAD) // raise on click
 	}, ico);
 
+	// get size of output buffer
+	int outSiz = (int)((rect.w - 4 GUI_PAD) / GUI_TXT_WIDTH) - 1;
+
 	// display text
-	guiText(ctx, layId, (guiPos){
+	guiTextN(ctx, layId, (guiPos){
 		rect.x + 2 GUI_PAD + GUI_ICO_SIZ, rect.y + 1 GUI_PAD
-	}, str);
+	}, str, outSiz);
 
 	// check for input
 	return guiRelease(ctx, layId, rect);

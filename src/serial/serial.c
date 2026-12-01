@@ -368,24 +368,43 @@ void meshFieldDeserialize(field* f, const jsonElement* elem) {
 
 jsonElement* materialFieldSerialize(const field* f) {
 	materialField* mf = (materialField*)f;
+	jsonElement* elem = newJsonArray(xmalloc);
+	
+	// get block
+	materialBlock* block = &mf->block;
 
-	// add path
-	dataRef* ref = mf->ref;
-	if(ref) return newJsonString(xmalloc, ref->path);
-	else return newJsonNull(xmalloc);
+	// serialize block
+	for(size_t i = 0; i < block->count; i++) {
+		dataRef* ref = block->refs[i];
+
+		addJsonAtTail(elem, ref ? newJsonString(xmalloc, block->refs[i]->path)
+				: newJsonNull(xmalloc)
+		);
+	}
+
+	return elem;
 }
 
 void materialFieldDeserialize(field* f, const  jsonElement* elem) {
 	materialField* mf = (materialField*)f;
+	
+	// get block
+	materialBlock* block = &mf->block;
 
-	// import data 
-	const char* path = getJsonString(elem);
-	if(!path) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't get material path");
-	} else {
-		mf->ref = materialImport(path);
-		if(!mf->ref) logEvent(WARN, IO, "Couldn't load material");
+	// deserialize block
+	jsonElement* curRef = getJsonHead(elem);
+	size_t count = 0;
+	while(curRef) {
+		const char* path = getJsonString(curRef);
+		dataRef* ref = materialImport(path);
+		if(!ref) {
+			logEvent(WARN, IO, "Couldn't load material at index %lu", count);
+		} else {
+			materialBlockSet(block, count, ref);
+		}
+
+		curRef = getJsonNext(curRef);
+		count++;
 	}
 }
 

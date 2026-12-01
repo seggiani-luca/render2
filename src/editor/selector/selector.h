@@ -36,7 +36,7 @@ int dataGui(
 	static inline int data##Gui(                                        \
 	    guiContext* ctx,                                                \
 	    guiLayerId layId,                                               \
-	    guiRect rect,                                                 \
+	    guiRect rect,                                                   \
 	    void* val                                                       \
 	) {                                                                 \
 	    return dataGui(ctx, layId, rect, (dataRef**)val, &data##Table); \

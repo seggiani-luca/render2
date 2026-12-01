@@ -54,4 +54,12 @@ int meshFieldEditGui(
     void* val
 );
 
+// pushes a material block edit box
+int materialBlockGui(
+	guiContext* ctx,
+	guiLayerId id,
+	guiRect rect,
+	void* val
+);
+
 #endif

@@ -185,6 +185,7 @@ void mesh_free(void* dat) {
 
 meshSubmesh* getMeshSubmesh(mesh* m, int idx) {
 	if(!m) return NULL;
+	if(m->submeshCount== 0) return NULL;
 	if(idx < 0) idx = 0;
 	if((size_t)idx >= m->submeshCount) idx = m->submeshCount - 1;
 
@@ -193,6 +194,7 @@ meshSubmesh* getMeshSubmesh(mesh* m, int idx) {
 
 meshSurface* getMeshSurface(meshSubmesh* sm, int idx) {
 	if(!sm) return NULL;
+	if(sm->surfaceCount== 0) return NULL;
 	if(idx < 0) idx = 0;
 	if((size_t)idx >= sm->surfaceCount) idx = sm->surfaceCount - 1;
 

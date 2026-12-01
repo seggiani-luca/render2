@@ -1,5 +1,6 @@
 #include "widget.h"
 
+#include "../editor.h"
 #include "../selector/selector.h"
 #include "../../math/math.h"
 #include "../../render/render.h"
@@ -238,4 +239,50 @@ int meshFieldEditGui(
 	}, "Submesh");
 
     return ret;
+}
+
+int materialBlockGui(
+	guiContext* ctx,
+	guiLayerId id,
+	guiRect rect,
+	void* val
+) {
+	materialBlock* block = (materialBlock*)val;
+
+	int ret = 0;
+
+	for(size_t i = 0; i < block->count; i++) {
+		// entry label
+		char label[32];
+		snprintf(label, sizeof(label), "Material %zu", i);
+
+		guiDown(ctx, id, rect.h);
+		guiText(ctx, SCROLL, (guiPos){
+			2 GUI_PAD, 4 GUI_PAD
+		}, label);
+
+		// material selector
+		if(materialGui(ctx, id, rect, &block->refs[i])) ret = 1;
+		guiDown(ctx, id, rect.h + 2 GUI_PAD);
+	}
+	
+	guiDown(ctx, id, GUI_TXT_HEIGHT + 3 GUI_PAD);
+
+	// new slot button
+	if(guiButton(ctx, SCROLL, (guiRect){
+		2 GUI_PAD, 1 GUI_PAD,
+		rect.w / 2 - 1 GUI_PAD, GUI_TXT_HEIGHT + 2 GUI_PAD
+	}, ICO_NEW, "New Slot")) {
+		materialBlockAdd(block);
+	}
+	
+	// remove slot button
+	if(guiButton(ctx, SCROLL, (guiRect){
+		2 GUI_PAD + rect.w / 2 + 1 GUI_PAD, 1 GUI_PAD,
+		rect.w / 2 - 1 GUI_PAD, GUI_TXT_HEIGHT + 2 GUI_PAD
+	}, ICO_DELETE, "Remove Slot")) {
+		materialBlockRemove(block);
+	}
+
+	return ret;
 }

@@ -294,12 +294,34 @@ field* meshNew(const char* name);
 
 VTABLE_DECL(material)
 
+// a material block is just an ordered list of materials
+struct materialBlock {
+	// pointer to material array 
+	dataRef** refs;
+
+	// number of materials
+	size_t count;
+};
+typedef struct materialBlock materialBlock;
+
+// gets a material from a material block
+material* materialBlockGet(materialBlock* block, int idx);
+
+// sets a material in a material block
+void materialBlockSet(materialBlock* block, int idx, dataRef* ref);
+
+// add empty slot to material block
+void materialBlockAdd(materialBlock* block);
+
+// remove trailing slot of material block
+void materialBlockRemove(materialBlock* block);
+
 // material field data
 typedef struct {
 	field base;
 
-	// material pointer
-	dataRef* ref;
+	// material block
+	materialBlock block;
 } materialField;
 
 // creates a new material field
@@ -390,6 +412,9 @@ entity* newSunEntity(const char* name);
 
 // creates a new camera entity with default fields
 entity* newCameraEntity(const char* name);
+
+// imports an OBJ file as a decomposed entity hierarchy
+entity* importObjEntity(const char* path);
 
 // frees an entity
 void freeEntity(entity* e);

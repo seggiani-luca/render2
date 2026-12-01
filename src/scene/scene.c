@@ -68,11 +68,12 @@ void initDefaultScene(scene* s) {
 
 	// set default material
 	materialField* material = (materialField*)getField(ent, REN_MATERIAL_NAME);
-	material->ref = materialImport(DEF_MATERIAL);
-	if(!material->ref) {
+	dataRef* materialRef = materialImport(DEF_MATERIAL);
+	if(!materialRef) {
 		logEvent(FATAL, IO, "Couldn't load default material");
 		exit(0);
 	}
+	materialBlockSet(&material->block, 0, materialRef);
 
 	appendChild(&s->root, ent);
 }

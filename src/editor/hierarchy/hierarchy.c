@@ -23,6 +23,12 @@ typedef struct {
 	char load[GUI_IN_BUF_SIZ];
 } sceneGuiContext;
 
+// types of entities to load
+typedef enum {
+	LOAD_ENT, // load a normal entity
+	LOAD_OBJ  // import an .obj file
+} loadEntType;
+
 // context for new child GUI callback
 typedef struct {
 	// GUI context
@@ -39,6 +45,9 @@ typedef struct {
 
 	// path of entity to load 
 	char load[GUI_IN_BUF_SIZ];
+
+	// loaded entity type
+	loadEntType typ;
 } addChildGuiContext;
 
 // hook into inspector window
@@ -75,9 +84,21 @@ void addChildGui(window* win) {
 	if(ctx->in.dataPtr == aCtx->load && ctx->in.dataSet) {
 		changeEntityCallback(inspectorWin, NULL);
 
-		// load entity 
-		entity* new = deserializeEntityFile(aCtx->load);
+		// load entity / import .obj
+		entity* new = NULL;
+		switch(aCtx->typ) {
+			case LOAD_ENT:
+				new = deserializeEntityFile(aCtx->load);
+				break;
+			case LOAD_OBJ:
+				new = importObjEntity(aCtx->load);
+				break;
+			default: break;
+		}
+				
 		if(new) appendChild(ent, new);
+
+		// reset
 		ctx->in.dataSet = 0;
 		
 		// flag dirty
@@ -118,6 +139,7 @@ void addChildGui(window* win) {
 		}, ICO_LOAD, "")) {	
 			// prepare to load entity 
 			ctx->in.dataPtr = aCtx->load;
+			aCtx->typ = LOAD_ENT;
 			guiChildWindow(ctx, winNew(
 				PATHSEL_WIDTH,
 				PATHSEL_HEIGHT,
@@ -146,11 +168,12 @@ void addChildGui(window* win) {
 
 	for(int i = 0; i < childButtonCount; i++) {
 		const childButton* c = &childButtons[i];
+		int side = i % 2;
 
 		// push new child button
 		if(guiButton(ctx, SCROLL, (guiRect){
-			1 GUI_PAD, 1 GUI_PAD,
-			WIN_WIDTH - 2 GUI_PAD, GUI_TXT_HEIGHT + 2 GUI_PAD
+			1 GUI_PAD + (HWIN_WIDTH - GUI_HPAD) * side, 1 GUI_PAD,
+			HWIN_WIDTH - 1 GUI_PAD - GUI_HPAD, GUI_TXT_HEIGHT + 2 GUI_PAD
 		}, c->ico, c->label)) {
 			// no objects named the same as root or self
 			if(strcmp(name, ROOT_NAME) == 0) break; 
@@ -166,10 +189,31 @@ void addChildGui(window* win) {
 			// should close
 			glfwSetWindowShouldClose(win->gl, 1);
 		}
-		guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 3 GUI_PAD);
+		
+		if(side || i == childButtonCount - 1) guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 3 GUI_PAD);
 	}
 
 	guiDown(ctx, SCROLL, 1 GUI_PAD);
+
+	// obj importer
+	if(guiButton(ctx, SCROLL, (guiRect){
+   		1 GUI_PAD, 1 GUI_PAD,
+    	WIN_WIDTH - 2 GUI_PAD, GUI_TXT_HEIGHT + 2 GUI_PAD
+	}, ICO_MESH, "Import OBJ")) {
+		// prepare to import .obj file 
+		ctx->in.dataPtr = aCtx->load;
+		aCtx->typ = LOAD_OBJ;
+		guiChildWindow(ctx, winNew(
+			PATHSEL_WIDTH,
+			PATHSEL_HEIGHT,
+			"Select Mesh",
+			makePathselCallback(aCtx->load, ctx, DATA_DIR),
+			NULL,
+			WIN_DEPTH_OFF
+		));
+	}
+	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 4 GUI_PAD);
+
 	guiTrim(ctx, SCROLL);
 
 	// flush changes
