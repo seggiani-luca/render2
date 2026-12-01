@@ -1,5 +1,6 @@
 #include "render.h"
 #include "../scene/scene.h"
+#include "../exception/exception.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,15 +18,15 @@ typedef struct {
 
 		// VBO for basic cube 
 		GLuint skyVBO;
-		
+
 		// skybox shader 
 		shader* shd;
 	} gl;
 } renderingContext;
 
 // initializes render OpenGL data
-int newRender(renderingContext* rCtx) {
-	float cubeTris[] = {
+static void newRender(renderingContext* ctx) {
+	static const float cubeTris[] = {
 		// back
 		-1.0f,  1.0f, -1.0f,
 		-1.0f, -1.0f, -1.0f,
@@ -76,89 +77,64 @@ int newRender(renderingContext* rCtx) {
 	};
 
 	// initialize basic cube VAO
-	glGenVertexArrays(
-		1,
-		&rCtx->gl.skyVAO
-	);
+	glGenVertexArrays(1, &ctx->gl.skyVAO);
 	GL_ERR("skybox VAO generation");
-	glBindVertexArray(rCtx->gl.skyVAO);
+	glBindVertexArray(ctx->gl.skyVAO);
 	GL_ERR("skybox VAO binding");
 
 	// initialize basic cube VBO
-	glGenBuffers(
-		1,
-		&rCtx->gl.skyVBO
-	);
+	glGenBuffers(1, &ctx->gl.skyVBO);
 	GL_ERR("skybox VBO generation");
-	glBindBuffer(
-		GL_ARRAY_BUFFER,
-		rCtx->gl.skyVBO
-	);
+	glBindBuffer(GL_ARRAY_BUFFER, ctx->gl.skyVBO);
 	GL_ERR("skybox VBO binding");
 
-	glBufferData(
-		GL_ARRAY_BUFFER,
-		sizeof(cubeTris),
-		cubeTris,
-		GL_STATIC_DRAW
-	);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(cubeTris), cubeTris, GL_STATIC_DRAW);
 	GL_ERR("skybox VBO data");
 
 	// cube vertex attribute
-	glVertexAttribPointer(
-		0,
-		3,
-		GL_FLOAT,
-		GL_FALSE,
-		3 * sizeof(float),
-		(void*)0
-	);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
 	GL_ERR("skybox vertex attrib");
 	glEnableVertexAttribArray(0);
 	GL_ERR("skybox vertex attrib enable");
-	
+
 	// import shader
 	dataRef* shd = shaderImport(SKY_VERT_PATH, SKY_FRAG_PATH);
 	if(!shd) {
 		logEvent(FATAL, IO, "Couldn't load default sky shader");
 		exit(1);
 	}
-	rCtx->gl.shd = shd->data;
-
-	return 1;
+	ctx->gl.shd = shd->data;
 }
 
 // renders the skybox
-void doRenderSkybox(
+static void doRenderSkybox(
 	renderingContext* ctx,
 	atmosphere* atmInfo,
 	mat4 view,
 	mat4 proj
 ) {
-	// get shader and material
-	shader* shader = ctx->gl.shd;
+	// get shader
+	shader* shd = ctx->gl.shd;
 
 	// extract translation from view matrix
-	view.d = 0.0;
-	view.h = 0.0;
-	view.l = 0.0;
+	view.d = 0.0f;
+	view.h = 0.0f;
+	view.l = 0.0f;
 
 	// setup program
-	glUseProgram(shader->program);
+	glUseProgram(shd->program);
 	GL_ERR("sky program selection");
 
 	// reset texture unit allocator for this draw
 	resetTexUnit();
 
 	// send transform matrices
-	sendUniform(shader, VIEW,          &view.a);
-	sendUniform(shader, PROJECTION,    &proj.a);
+	sendUniform(shd, VIEW,       &view.a);
+	sendUniform(shd, PROJECTION, &proj.a);
 
 	// send cubemap
-	sendUniform(shader, DIFFUSE_COLOR, &atmInfo->background.r              );
-	sendUniform(shader, DIFFUSE_MAP,    atmInfo->backgroundMap ? 
-	                                    atmInfo->backgroundMap->data : NULL);
-
+	sendUniform(shd, ALBEDO_COLOR, &atmInfo->background.r);
+	sendUniform(shd, ALBEDO_MAP,   atmInfo->backgroundMap ? atmInfo->backgroundMap->data : NULL);
 
 	// setup VAO
 	glBindVertexArray(ctx->gl.skyVAO);
@@ -171,80 +147,117 @@ void doRenderSkybox(
 	GL_ERR("sky draw call issue");
 }
 
-// actually renders an entity
-void doRenderEntity(
-	renderEntity* ent,
-	camera* camInfo __attribute__((unused)),
+// actually renders a surface using the given material
+static void renderSurface(
+	meshSurface* surface,
+	material* mat,
+	mat4 model,
 	mat4 camTrans,
 	atmosphere* atmInfo,
 	mat4 atmTrans,
 	mat4 view,
 	mat4 proj
 ) {
-	// get model matrix
-	mat4 model = ent->transform;
-
-	// get shader and material
-	material* material = ent->material;
-	shader* shader = material->shader;
-
+	// get shader
+	shader* shd = mat->shader;
+	
 	// setup program
-	glUseProgram(shader->program);
+	glUseProgram(shd->program);
 	GL_ERR("program selection");
-
+	
 	// reset texture unit allocator for this draw
 	resetTexUnit();
-
+	
 	// send transform matrices
-	sendUniform(shader, MODEL,             &model.a);
-	sendUniform(shader, VIEW,              &view.a );
-	sendUniform(shader, PROJECTION,        &proj.a );
-
+	sendUniform(shd, MODEL,      &model.a);
+	sendUniform(shd, VIEW,       &view.a);
+	sendUniform(shd, PROJECTION, &proj.a);
+	
 	// send camera
-	sendUniform(shader, CAMERA_POSITION,     mat4ExPosition(&camTrans));
-
+	sendUniform(shd, CAMERA_POSITION, mat4ExPosition(&camTrans));
+	
 	// send sun
-	sendUniform(shader, SUN_DIRECTION,      mat4ExForward(&atmTrans));
-	sendUniform(shader, SUN_COLOR,         &atmInfo->sun.r          );
-
+	sendUniform(shd, SUN_DIRECTION, mat4ExForward(&atmTrans));
+	sendUniform(shd, SUN_COLOR,     &atmInfo->sun.r);
+	
 	// send ambient
-	sendUniform(shader, AMBIENT_COLOR,     &atmInfo->ambient.r       );
-	sendUniform(shader, AMBIENT_MAP,        atmInfo->ambientMap ? 
-	                                        atmInfo->ambientMap->data : NULL);
-
+	sendUniform(shd, AMBIENT_COLOR, &atmInfo->ambient.r);
+	sendUniform(shd, AMBIENT_MAP,
+		atmInfo->ambientMap ? atmInfo->ambientMap->data : NULL);
+	
 	// send diffuse
-	sendUniform(shader, DIFFUSE_COLOR,     &material->diffuseCol.r);
-	sendUniform(shader, DIFFUSE_MAP,        material->diffuseMap  );
-
-	// send specular
-	sendUniform(shader, SPECULAR_COLOR,    &material->specularCol.r);
-	sendUniform(shader, SPECULAR_MAP,       material->specularMap  );
-
-	// send shininess
-	sendUniform(shader, SHININESS,         &material->shininess    );
-	sendUniform(shader, SHININESS_MAP,      material->shininessMap );
-
+	sendUniform(shd, ALBEDO_COLOR, &mat->albedoCol.r);
+	sendUniform(shd, ALBEDO_MAP, mat->albedoMap);
+	
+	// send metallic
+	sendUniform(shd, METALLIC, &mat->metallic);
+	sendUniform(shd, METALLIC_MAP, mat->metallicMap);
+	
+	// send roughness
+	sendUniform(shd, ROUGHNESS, &mat->roughness);
+	sendUniform(shd, ROUGHNESS_MAP, mat->roughnessMap);
+	
 	// send subsurface
-	sendUniform(shader, SUBSURFACE_COLOR,  &material->subsurfCol.r);
-
+	sendUniform(shd, SUBSURFACE_COLOR, &mat->subsurfCol.r);
+	
 	// setup VAO
-	glBindVertexArray(ent->mesh->vao);
+	glBindVertexArray(surface->vao);
 	GL_ERR("draw call VAO binding");
-
+	
 	// issue draw call
-	glDrawArrays(GL_TRIANGLES, 0, ent->mesh->vertCount);
+	glDrawArrays(GL_TRIANGLES, 0, surface->vertCount);
 	GL_ERR("draw call issue");
 }
 
+// actually renders an entity
+static void doRenderEntity(
+    renderEntity* ent,
+    mat4 camTrans,
+    atmosphere* atmInfo,
+    mat4 atmTrans,
+    mat4 view,
+    mat4 proj
+) {
+	meshSubmesh* sm = ent->mesh;
+
+	for(size_t i = 0; i < sm->surfaceCount; i++) {
+		// get surface
+		meshSurface* surface = getMeshSurface(sm, i);
+
+		// TODO: get material
+		material* mat = ent->material;
+
+		// skip empty surfaces
+		if(!surface->vertCount)
+			continue;
+
+		// render using the currently supplied material
+		renderSurface(
+			surface,
+			mat,
+			ent->transform,
+			camTrans,
+			atmInfo,
+			atmTrans,
+			view,
+			proj
+		);
+	}
+}
+
 // actually renders a scene
-void render(window* win) {
+static void render(window* win) {
+	if(!win || !win->cbak.ctx) return;
+
 	// get context
-	renderingContext* rCtx = (renderingContext*) win->cbak.ctx;
-	scene* scn = rCtx->scn;
+	renderingContext* ctx = (renderingContext*)win->cbak.ctx;
+	scene* scn = ctx->scn;
+	if(!scn) return;
+
 	renderScene* rnd = &scn->render;
 
 	// create OpenGL objects if needed
-	if(!rCtx->gl.shd) newRender(rCtx);
+	if(!ctx->gl.shd) newRender(ctx);
 
 	// update render scene if modified
 	if(scn->renderDirty) updateRenderScene(scn);
@@ -256,25 +269,25 @@ void render(window* win) {
 	mat4 atmTrans = rnd->atmosphere.transform;
 
 	// only if valid
-	if(!camInfo) return;
-	if(!atmInfo) return;
+	if(!camInfo || !atmInfo) return;
 
 	// clear buffer
 	glClearColor(
 		atmInfo->background.r,
 		atmInfo->background.g,
 		atmInfo->background.b,
-		1.0
+		1.0f
 	);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	// get view and projection matrices
 	mat4 view = matInv4(camTrans);
+	float aspect = win->fbHeight > 0 ? (float)win->fbWidth / win->fbHeight : 1.0f;
 	mat4 proj = matPersp(
 		camInfo->fov,
 		camInfo->nearPlane,
 		camInfo->farPlane,
-		(float)win->fbWidth / win->fbHeight
+		aspect
 	);
 
 	// set entity depth
@@ -287,7 +300,6 @@ void render(window* win) {
 		// render entity
 		doRenderEntity(
 			cur,
-			camInfo,
 			camTrans,
 			atmInfo,
 			atmTrans,
@@ -303,7 +315,7 @@ void render(window* win) {
 	glDepthMask(GL_FALSE);
 
 	// render skybox
-	doRenderSkybox(rCtx, atmInfo, view, proj);
+	doRenderSkybox(ctx, atmInfo, view, proj);
 
 	// set entity depth again
 	glDepthMask(GL_TRUE);
@@ -311,37 +323,33 @@ void render(window* win) {
 }
 
 // frees a render context
-void freeRender(void* vCtx) {
-	renderingContext* rCtx = (renderingContext*)vCtx;
+static void freeRender(void* vCtx) {
+	if(!vCtx) return;
 
-	if(rCtx->gl.shd) {
+	renderingContext* ctx = (renderingContext*)vCtx;
+
+	if(ctx->gl.shd) {
 		// free VBOs and VAO
-		glDeleteBuffers(
-			1,
-			&rCtx->gl.skyVBO
-		);
-		glDeleteVertexArrays(
-			1,
-			&rCtx->gl.skyVAO
-		);
+		glDeleteBuffers(1, &ctx->gl.skyVBO);
+		glDeleteVertexArrays(1, &ctx->gl.skyVAO);
 
 		// free shader
-		shaderFree(rCtx->gl.shd);
+		shaderFree(ctx->gl.shd);
 	}
 
-	free(rCtx);
+	free(ctx);
 }
 
 winRenderCallback makeRenderCallback(scene* scn) {
 	// initialize context
-	renderingContext* rCtx = xmalloc(sizeof(renderingContext));
-	rCtx->scn = scn;
-	rCtx->gl.shd = NULL; // flag via shader
+	renderingContext* ctx = xmalloc(sizeof(renderingContext));
+	ctx->scn = scn;
+	ctx->gl.shd = NULL; // flag via shader
 
 	// return callback
 	return (winRenderCallback){
 		render,
-		rCtx,
+		ctx,
 		freeRender
 	};
 }
@@ -369,13 +377,13 @@ typedef struct {
 } renderSceneIter;
 
 // gets a rendering scene iterator for a scene
-renderSceneIter getRenderScIter(scene* s) {
+static renderSceneIter getRenderScIter(scene* s) {
 	sceneIter base = getScIter(s);
 
 	return (renderSceneIter){
 		.base = base,
 
-		// reset stack
+		// root transform
 		.stack.vec[0] = transformToMat4(transformIdent()),
 
 		// reset stack
@@ -385,7 +393,7 @@ renderSceneIter getRenderScIter(scene* s) {
 }
 
 // advances a render scene iterator
-entity* renderScIterNext(renderSceneIter* it) {
+static entity* renderScIterNext(renderSceneIter* it) {
 	entity* new = scIterNext(&it->base);
 	if(!new) return NULL;
 
@@ -394,7 +402,7 @@ entity* renderScIterNext(renderSceneIter* it) {
 
 	// update stack cursor
 	it->stack.cur += depthDelta;
-	if (it->stack.cur < 0 || it->stack.cur >= SCN_MAX_DEPTH) return NULL;
+	if(it->stack.cur < 1 || it->stack.cur >= SCN_MAX_DEPTH) return NULL;
 
 	// get transform
 	field* f = getField(new, REN_TRANSFORM_NAME);
@@ -414,97 +422,94 @@ entity* renderScIterNext(renderSceneIter* it) {
 }
 
 // gets current transform from render scene iterator
-mat4 renderScTransform(renderSceneIter* it) {
+static mat4 renderScTransform(const renderSceneIter* it) {
 	return it->stack.vec[it->stack.cur];
 }
 
-// appens render entity to render scene
-void appendRenderEntity(renderScene* scn, renderEntity* ent) {
+// appends render entity to render scene
+static void appendRenderEntity(renderScene* scn, renderEntity* ent) {
 	// append
 	ent->next = scn->root;
 	scn->root = ent;
 }
 
-void newRenderScene(scene* scene) {
-	if(!scene) return;
+void newRenderScene(scene* scn) {
+	if(!scn) return;
 
-	renderScene* rnd = &scene->render;
+	renderScene* rnd = &scn->render;
 	memset(rnd, 0, sizeof(renderScene));
-	
+
 	// create arena
 	rnd->a = newArena();
 }
 
-void updateRenderScene(scene* scene) {
-	renderScene* render = &scene->render;
+void updateRenderScene(scene* scn) {
+	if(!scn) return;
+
+	renderScene* rnd = &scn->render;
 
 	// rewind scene
-	rewindRenderScene(scene);
-	scene->renderDirty = 0;
+	rewindRenderScene(scn);
+	scn->renderDirty = 0;
 
 	// go through scene hierarchy
-	renderSceneIter iter = getRenderScIter(scene);
+	renderSceneIter iter = getRenderScIter(scn);
 	do {
 		entity* cur = iter.base.cur;
 		mat4 curTrans = renderScTransform(&iter);
 
 		// get transform (field)
-		field* transform = getField(cur, REN_TRANSFORM_NAME);
+		field* transformF = getField(cur, REN_TRANSFORM_NAME);
 
-		// get mesh
-		field* meshF = getField(cur, REN_MESH_NAME);
-		mesh* mesh = NULL;
-		if(meshF) if(((meshField*)meshF)->ref)
-			mesh = ((meshField*)meshF)->ref->data;
+		// get mesh (field)
+		meshField* meshF = (meshField*)getField(cur, REN_MESH_NAME);
+		mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
+		int submsh = meshF ? meshF->submesh : 0;
 
-		// get material 
-		field* matF = getField(cur, REN_MATERIAL_NAME);
-		material* material = NULL;
-		if(matF) if(((materialField*)matF)->ref)
-			material = ((materialField*)matF)->ref->data;
-		
-		// get camera 
-		field* cameraF = getField(cur, REN_CAMERA_NAME);
-		camera* camera = NULL;
-		if(cameraF) camera = &((cameraField*)cameraF)->val;
-		
-		// get atmosphere 
-		field* atmosF = getField(cur, REN_ATMOSPHERE_NAME);
-		atmosphere* atmosphere = NULL;
-		if(atmosF) atmosphere = &((atmosphereField*)atmosF)->val;
+		// get material (field)
+		materialField* matF = (materialField*)getField(cur, REN_MATERIAL_NAME);
+		material* mat = matF && matF->ref ? matF->ref->data : NULL;
 
-		// get if camera
-		if(transform && camera) {
-			render->camera.info = camera;
-			render->camera.transform = curTrans;
+		// get camera (field)
+		cameraField* cameraF = (cameraField*)getField(cur, REN_CAMERA_NAME);
+		camera* cam = cameraF ? &cameraF->val : NULL;
+
+		// get atmosphere (field)
+		atmosphereField* atmosF = (atmosphereField*)getField(cur, REN_ATMOSPHERE_NAME);
+		atmosphere* atm = atmosF ? &atmosF->val : NULL;
+
+		// check camera
+		if(transformF && cam) {
+			rnd->camera.info = cam;
+			rnd->camera.transform = curTrans;
 		}
 
-		// get if atmosphere
-		if(atmosphere) {
-			render->atmosphere.info = atmosphere;
-			render->atmosphere.transform = curTrans;
+		// check atmosphere
+		if(atm) {
+			rnd->atmosphere.info = atm;
+			rnd->atmosphere.transform = curTrans;
 		}
 
-		// get if object
-		if(transform && mesh && material) {
+		// check renderable entity
+		if(transformF && msh && mat) {
 			// create entity
-			renderEntity* ent = arenaAlloc(&render->a, sizeof(renderEntity));
+			renderEntity* ent = arenaAlloc(&rnd->a, sizeof(renderEntity));
 			ent->transform = curTrans;
-			ent->mesh = mesh;
-			ent->material = material;
+			ent->mesh = getMeshSubmesh(msh, submsh);
+			ent->material = mat;
 
 			// append
-			appendRenderEntity(render, ent);
+			appendRenderEntity(rnd, ent);
 		}
 	} while(renderScIterNext(&iter));
 }
 
-void rewindRenderScene(scene* scene) {
-	if(!scene) return;
+void rewindRenderScene(scene* scn) {
+	if(!scn) return;
 
-	renderScene* rnd = &scene->render;
+	renderScene* rnd = &scn->render;
 
-	// free arena
+	// reset arena
 	resetArena(&rnd->a);
 
 	// clear everything after arena
@@ -512,49 +517,51 @@ void rewindRenderScene(scene* scene) {
 		sizeof(*rnd) - sizeof(rnd->a));
 }
 
-void freeRenderScene(scene* scene) {
-	if(!scene) return;
+void freeRenderScene(scene* scn) {
+	if(!scn) return;
 
-	renderScene* rnd = &scene->render;
+	renderScene* rnd = &scn->render;
 
 	// free arena
 	freeArena(&rnd->a);
 }
 
-void printRenderScene(scene* scene) {
-	if(!scene) return;
-	
-	renderScene* render = &scene->render;
+void printRenderScene(scene* scn) {
+	if(!scn) return;
 
-	printf("%s (Render View):\n", scene->name);
+	renderScene* rnd = &scn->render;
+
+	printf("%s (Render View):\n", scn->name);
 
 	// print camera
-	if(render->camera.info) {
+	if(rnd->camera.info) {
 		printf("Camera Info: Fov: %g, Near: %g, Far: %g\n",
-			render->camera.info->fov,
-			render->camera.info->nearPlane,
-			render->camera.info->farPlane);
+			rnd->camera.info->fov,
+			rnd->camera.info->nearPlane,
+			rnd->camera.info->farPlane);
 
 		printf("Camera Transform:\n");
-		matPrint4(render->camera.transform); printf("\n");
+		matPrint4(rnd->camera.transform);
+		printf("\n");
 	}
 
 	// atmosphere
-	if(render->atmosphere.info) {
+	if(rnd->atmosphere.info) {
 		printf("Atmosphere Info: Ambient: %f, %f, %f\n",
-			render->atmosphere.info->ambient.r,
-			render->atmosphere.info->ambient.g,
-			render->atmosphere.info->ambient.b);
-		
+			rnd->atmosphere.info->ambient.r,
+			rnd->atmosphere.info->ambient.g,
+			rnd->atmosphere.info->ambient.b);
+
 		printf("Atmosphere Transform:\n");
-		matPrint4(render->atmosphere.transform); printf("\n");
+		matPrint4(rnd->atmosphere.transform);
+		printf("\n");
 	}
 
 	// render entities
 	printf("Render Entities:\n");
-	renderEntity* cur = render->root;
+	renderEntity* cur = rnd->root;
 	while(cur) {
-		printf("Mesh: %p\n",     (void*)cur->mesh    );
+		printf("Mesh: %p\n", (void*)cur->mesh);
 		printf("Material: %p\n", (void*)cur->material);
 
 		printf("Transform:\n");
@@ -563,6 +570,6 @@ void printRenderScene(scene* scene) {
 		printf("\n");
 		cur = cur->next;
 	}
-		
+
 	printf("\n");
 }

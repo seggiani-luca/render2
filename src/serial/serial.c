@@ -332,18 +332,27 @@ void textureFieldDeserialize(field* f, const jsonElement* elem) {
 
 jsonElement* meshFieldSerialize(const field* f) {
 	meshField* mf = (meshField*)f;
+	jsonElement* elem = newJsonObject(xmalloc);
 
 	// add path
 	dataRef* ref = mf->ref;
-	if(ref) return newJsonString(xmalloc, ref->path);
-	else return newJsonNull(xmalloc);
+	addJsonAtKey(elem, ref ? newJsonString(xmalloc, ref->path)
+			: newJsonNull(xmalloc), "mesh");
+
+	// submesh index
+	addJsonAtKey(elem, newJsonNumber(
+		xmalloc, mf->submesh
+	), "submesh");
+
+	return elem;
 }
 
 void meshFieldDeserialize(field* f, const jsonElement* elem) {
 	meshField* mf = (meshField*)f;
 
 	// import data 
-	const char* path = getJsonString(elem);
+	jsonElement* pathElem = getJsonAtKey(elem, "mesh");
+	const char* path = getJsonString(pathElem);
 	if(!path) {
 		logEvent(WARN, JSON, jsonError());
 		logEvent(WARN, SERIAL, "Couldn't get mesh path");
@@ -351,6 +360,10 @@ void meshFieldDeserialize(field* f, const jsonElement* elem) {
 		mf->ref = meshImport(path);
 		if(!mf->ref) logEvent(WARN, IO, "Couldn't load mesh");
 	}
+
+	mf->submesh = getJsonNumber(
+		getJsonAtKey(elem, "submesh")
+	);
 }
 
 jsonElement* materialFieldSerialize(const field* f) {

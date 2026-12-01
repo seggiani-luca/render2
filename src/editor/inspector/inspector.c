@@ -276,15 +276,18 @@ int textureFieldGui(const field* f, guiContext* ctx) {
 	);
 }
 
-int meshFieldGui(const field* f, guiContext* ctx) {
-	return fieldGui(
+int meshFieldGui(const field* f, guiContext* ctx) {	
+	// make path edit box
+	int ret = fieldGui(
 		ctx,
 		f->name,
 		ICO_MESH,
-		meshGui,
-		&((meshField*)f)->ref,
-		1
+		meshFieldEditGui,
+		(void*)f,
+		2
 	);
+
+	return ret;
 }
 
 int materialFieldGui(const field* f, guiContext* ctx) {

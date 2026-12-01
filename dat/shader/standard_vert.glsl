@@ -1,15 +1,30 @@
 #version 420 core
 
-layout(location = 0) in vec3 aPos;     // vertex           x, y, z
-layout(location = 1) in vec2 aUV;      // vertex           u, v
-layout(location = 2) in vec3 aNormal;  // vertex normal    x, y, z
+/*
+ * Vert code of standard shader. What we want to do is:
+ * - Take in mesh attributes, model and camera transforms;
+ * - Calculate projected vertex position and pass it to gl_Position;
+ * - Pass over other parameters (such as UV, normal and vertex color);
+ * - Calculate other parameters (such as view direction) needed for shading.
+ *
+ * All of this is passed to the frag code.
+ */
 
-out vec2 vUV;                          // out              u, v 
+                                       // attribute        format
+layout(location = 0) in vec3 aPos;     // vertex position  x, y, z
+layout(location = 1) in vec2 aUV;      // vertex UV        u, v
+layout(location = 2) in vec3 aNormal;  // vertex normal    x, y, z
+layout(location = 3) in vec3 aColor;   // vertex color     r, g, b
+
+                                       // output           format
+/* gl_Position */                      // out position     x, y, z (implicit)
+out vec2 vUV;                          // out UV           u, v 
 out vec3 vNormal;                      // out normal       x, y, z
+out vec3 vColor;                       // out color        r, g, b
 out vec3 vViewDir;                     // out view vector  x, y, z
 
+                                       // uniform          format
 uniform mat4 uModel;                   // model transform  matrix 
-
 uniform mat4 uView;                    // view             matrix
 uniform mat4 uProjection;              // projection       matrix
 uniform vec3 uCameraPos;               // camera position  x, y, z
@@ -24,5 +39,8 @@ void main() {
 	// pass over other parameters
 	vUV = aUV;
 	vNormal = mat3(transpose(inverse(uModel))) * aNormal;
+	vColor = aColor;
+
+	// calculate view direction
 	vViewDir = uCameraPos - worldPos;
 }

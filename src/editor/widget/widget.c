@@ -3,6 +3,7 @@
 #include "../selector/selector.h"
 #include "../../math/math.h"
 #include "../../render/render.h"
+#include "../../scene/entity/entity.h"
 
 // pushes a vector edit box 
 int vectorGui(
@@ -213,4 +214,28 @@ int atmosphereGui(
 	}, "Cubemap");
 
 	return ret;
+}
+
+int meshFieldEditGui(
+    guiContext* ctx,
+    guiLayerId id,
+    guiRect rect,
+    void* val
+) {
+    meshField* mf = (meshField*)val;
+
+    int ret = meshGui(ctx, id, rect, &mf->ref);
+	guiDown(ctx, id, rect.h + 1 GUI_PAD);
+
+	rect.x += NAME_OFF;
+	rect.w -= NAME_OFF;
+
+    // draw submesh index below mesh selector
+	if(intGui(ctx, id, rect, &mf->submesh)) ret = 1;
+	guiDown(ctx, id, rect.h + 1 GUI_PAD);
+	guiText(ctx, SCROLL, (guiPos){
+		2 GUI_PAD, 4 GUI_PAD
+	}, "Submesh");
+
+    return ret;
 }

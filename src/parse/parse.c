@@ -52,7 +52,6 @@ char* slurpBufferPreprocess(FILE* f) {
 			if(!includeFile) {
 				logEvent(ERROR, IO, "Couldn't load included file %s", path);
 				free(buf);
-				fclose(includeFile);
 				return NULL;
 			}
 

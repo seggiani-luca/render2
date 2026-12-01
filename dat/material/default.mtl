@@ -1,6 +1,12 @@
-vert dat/shader/standard_vert.glsl  # vert shader
-frag dat/shader/standard_frag.glsl  # frag shader
+# shaders
 
-Kd 1.000000 1.000000 1.000000       # diffuse color
-Ks 0.500000 0.500000 0.500000       # specular color
-Ns 0.500000                         # shininess
+vert dat/shader/standard_vert.glsl
+frag dat/shader/standard_frag.glsl
+
+# parameters
+
+albedo_color 1.000000 1.000000 1.000000
+roughness    0.500000 0.500000 0.500000
+metallic     0.500000 0.500000 0.500000
+
+# textures

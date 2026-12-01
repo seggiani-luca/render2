@@ -7,6 +7,16 @@
 // forward declaration of scene 
 typedef struct scene scene;
 
+// -- constants
+
+// physics transform name
+#define PHS_TRANSFORM_NAME "Transform"
+
+// -- simulation
+
+// simulates physics on a scene
+void physics(scene* scn);
+
 // -- objects
 
 // definition of rigidbody
@@ -31,24 +41,24 @@ typedef struct physicsEntity physicsEntity;
 typedef struct {
 	// arena allocator
 	arena a;
-	
+
 	// root of scene hierarchy
 	physicsEntity* root;
 } physicsScene;
 
 // creates physics view of a scene
-void newPhysicsScene(scene* scene);
+void newPhysicsScene(scene* scn);
 
 // updates physics view of a scene
-void updatePhysicsScene(scene* scene);
+void updatePhysicsScene(scene* scn);
 
 // rewinds physics view of a scene 
-void rewindPhysicsScene(scene* scene);
+void rewindPhysicsScene(scene* scn);
 
 // frees physics view of a scene 
-void freePhysicsScene(scene* scene);
+void freePhysicsScene(scene* scn);
 
 // prints physics view of a scene
-void printPhysicsScene(scene* scene);
+void printPhysicsScene(scene* scn);
 
 #endif

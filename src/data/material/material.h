@@ -14,23 +14,23 @@ typedef struct {
 	// material shader
 	shader* shader;
 
-	// diffuse color
-	color diffuseCol;
+	// albedo color
+	color albedoCol;
 
-	// diffuse map 
-	texture* diffuseMap;
+	// albedo map 
+	texture* albedoMap;
 
-	// specular color
-	color specularCol;
+	// metallic
+	float metallic;
 
-	// specular map 
-	texture* specularMap;
+	// metallic map 
+	texture* metallicMap;
 
-	// specular exponent
-	float shininess;
+	// roughness
+	float roughness;
 	
-	// specular exponent map 
-	texture* shininessMap;
+	// roughness map 
+	texture* roughnessMap;
 	
 	// subsurface color
 	color subsurfCol;

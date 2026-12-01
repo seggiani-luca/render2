@@ -77,20 +77,20 @@ typedef enum {
 	HAS_AMBIENT_MAP,
 
 	// material info
-	DIFFUSE_COLOR,
-	DIFFUSE_MAP,
-	SPECULAR_COLOR,
-	SPECULAR_MAP,
-	SHININESS,
-	SHININESS_MAP,
+	ALBEDO_COLOR,
+	ALBEDO_MAP,
+	METALLIC,
+	METALLIC_MAP,
+	ROUGHNESS,
+	ROUGHNESS_MAP,
 	SUBSURFACE_COLOR,
-	HAS_DIFFUSE_MAP,
-	HAS_SPECULAR_MAP,
-	HAS_SHININESS_MAP
+	HAS_ALBEDO_MAP,
+	HAS_METALLIC_MAP,
+	HAS_ROUGHNESS_MAP,
 } shaderUniform;
 
 // number of shader uniforms
-#define NUM_UNIFORMS (HAS_SHININESS_MAP + 1)
+#define NUM_UNIFORMS (HAS_ROUGHNESS_MAP + 1)
 
 // types of shader uniforms
 typedef enum {
@@ -152,47 +152,47 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 		.name = "uHasAmbientMap",
 		.type = UNIFORM_1I
 	},
-	[DIFFUSE_COLOR] = {
-		.name = "uDiffuseCol",
+	[ALBEDO_COLOR] = {
+		.name = "uAlbedoCol",
 		.type = UNIFORM_3FV
 	},
-	[DIFFUSE_MAP] = {
-		.name = "uDiffuseMap",
-		.auxil = HAS_DIFFUSE_MAP,
+	[ALBEDO_MAP] = {
+		.name = "uAlbedoMap",
+		.auxil = HAS_ALBEDO_MAP,
 		.type = UNIFORM_TEX 
 	},
-	[SPECULAR_COLOR] = {
-		.name = "uSpecularCol",
-		.type = UNIFORM_3FV
-	},
-	[SPECULAR_MAP] = {
-		.name = "uSpecularMap",
-		.auxil = HAS_SPECULAR_MAP,
-		.type = UNIFORM_TEX
-	},
-	[SHININESS] = {
-		.name = "uShininess",
+	[METALLIC] = {
+		.name = "uMetallic",
 		.type = UNIFORM_1F
 	},
-	[SHININESS_MAP] = {
-		.name = "uShininessMap",
-		.auxil = HAS_SHININESS_MAP,
+	[METALLIC_MAP] = {
+		.name = "uMetallicMap",
+		.auxil = HAS_METALLIC_MAP,
+		.type = UNIFORM_TEX
+	},
+	[ROUGHNESS] = {
+		.name = "uRoughness",
+		.type = UNIFORM_1F
+	},
+	[ROUGHNESS_MAP] = {
+		.name = "uRoughnessMap",
+		.auxil = HAS_ROUGHNESS_MAP,
 		.type = UNIFORM_TEX 
 	},
 	[SUBSURFACE_COLOR] = {
 		.name = "uSubsurfCol",
 		.type = UNIFORM_3FV
 	},
-	[HAS_DIFFUSE_MAP] = {
-		.name = "uHasDiffuseMap",
+	[HAS_ALBEDO_MAP] = {
+		.name = "uHasAlbedoMap",
 		.type = UNIFORM_1I
 	},
-	[HAS_SPECULAR_MAP] = {
-		.name = "uHasSpecularMap",
+	[HAS_METALLIC_MAP] = {
+		.name = "uHasMetallicMap",
 		.type = UNIFORM_1I
 	},
-	[HAS_SHININESS_MAP] = {
-		.name = "uHasShininessMap",
+	[HAS_ROUGHNESS_MAP] = {
+		.name = "uHasRoughnessMap",
 		.type = UNIFORM_1I
 	}
 };

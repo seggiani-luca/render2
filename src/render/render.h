@@ -31,17 +31,17 @@
 #define REN_ATMOSPHERE_NAME "Atmosphere"
 
 // paths for sky shaders
-#define SKY_VERT_PATH "dat/shader/sky_vert.glsl"
-#define SKY_FRAG_PATH "dat/shader/sky_frag.glsl"
+#define SKY_VERT_PATH "dat/shader/internal/sky_vert.glsl"
+#define SKY_FRAG_PATH "dat/shader/internal/sky_frag.glsl"
 
 // -- rendering
 
 // macro for OpenGL errors
-#define GL_ERR(func)                                    \
-	{                                                   \
-	    GLenum err = glGetError();                      \
-	    if(err != GL_NO_ERROR)                          \
-	    printf("OpenGL error 0x%x at %s\n", err, func); \
+#define GL_ERR(func)                                        \
+	{                                                       \
+	    GLenum err = glGetError();                          \
+	    if(err != GL_NO_ERROR)                              \
+	        printf("OpenGL error 0x%x at %s\n", err, func); \
 	}
 
 // forward declaration of scene 
@@ -68,7 +68,7 @@ typedef struct {
 typedef struct {
 	// ambient color
 	color ambient;
-	
+
 	// ambient cubemap
 	dataRef* ambientMap;
 
@@ -77,7 +77,7 @@ typedef struct {
 
 	// background color
 	color background;
-	
+
 	// background cubemap 
 	dataRef* backgroundMap;
 } atmosphere;
@@ -89,10 +89,10 @@ struct renderEntity {
 	// entity transformation
 	mat4 transform;
 
-	// mesh of entity
-	mesh* mesh;
-	
-	// material of entity
+	// submesh of entity
+	meshSubmesh* mesh;
+
+	// material block of entity
 	material* material;
 
 	// next render entity in list
@@ -104,7 +104,7 @@ typedef struct renderEntity renderEntity;
 typedef struct {
 	// arena allocator
 	arena a;
-	
+
 	// scene camera
 	struct {
 		// camera field
@@ -118,7 +118,7 @@ typedef struct {
 	struct {
 		// atmosphere field
 		atmosphere* info;
-		
+
 		// atmosphere transform
 		mat4 transform;
 	} atmosphere;
@@ -128,18 +128,18 @@ typedef struct {
 } renderScene;
 
 // creates rendering view of a scene
-void newRenderScene(scene* scene);
+void newRenderScene(scene* scn);
 
 // updates rendering view of a scene
-void updateRenderScene(scene* scene);
+void updateRenderScene(scene* scn);
 
 // rewinds rendering view of a scene
-void rewindRenderScene(scene* scene);
+void rewindRenderScene(scene* scn);
 
 // frees rendering view of a scene
-void freeRenderScene(scene* scene);
+void freeRenderScene(scene* scn);
 
 // prints rendering view of a scene
-void printRenderScene(scene* scene);
+void printRenderScene(scene* scn);
 
 #endif

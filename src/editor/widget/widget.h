@@ -46,4 +46,12 @@ int atmosphereGui(
 	void* val
 );
 
+// pushes a mesh field edit box
+int meshFieldEditGui(
+    guiContext* ctx,
+    guiLayerId id,
+    guiRect rect,
+    void* val
+);
+
 #endif

@@ -7,7 +7,7 @@ extern int materialDecode(material* material, FILE* file);
 
 void materialPrint(void* dat) {
 	material* mat = (material*)dat;
-	printf("Material (shininess: %f)", mat->shininess);
+	printf("Material (metallic: %f, roughness: %f)", mat->metallic, mat->roughness);
 }
 
 void* material_import(FILE* file) {
@@ -28,8 +28,9 @@ void material_free(void* dat) {
 	if(!dat) return;
 
 	material* mat = (material*)dat;
-	if(mat->diffuseMap) textureFree(mat->diffuseMap);
-	if(mat->specularMap) textureFree(mat->specularMap);
+	if(mat->albedoMap) textureFree(mat->albedoMap);
+	if(mat->metallicMap) textureFree(mat->metallicMap);
+	if(mat->roughnessMap) textureFree(mat->roughnessMap);
 
 	free(dat);
 }

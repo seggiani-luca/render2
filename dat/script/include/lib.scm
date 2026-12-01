@@ -715,7 +715,7 @@
 ;   Returns:
 ;     The matching entity, or nil if none is found.
 
-; get-entity-name
+; entity-name
 ;   Returns the name of an entity.
 ;
 ;   Parameters:
@@ -724,7 +724,7 @@
 ;   Returns:
 ;     A string containing the entity name.
 
-; get-entity-child
+; entity-child
 ;   Returns a child entity by name.
 ;
 ;   Parameters:
@@ -734,7 +734,7 @@
 ;   Returns:
 ;     The matching child entity, or nil if none is found.
 
-; get-entity-children
+; entity-children
 ;   Returns the children of an entity.
 ;
 ;   Parameters:
@@ -743,7 +743,7 @@
 ;   Returns:
 ;     A list of child entities.
 
-; get-entity-parent
+; entity-parent
 ;   Returns the parent of an entity.
 ;
 ;   Parameters:

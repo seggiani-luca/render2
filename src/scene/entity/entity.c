@@ -406,8 +406,9 @@ void meshFieldWrite(field* f, const void* src) {
 
 // debug prints a mesh field
 void meshFieldPrint(const field* f) {
-	dataRef* ref = ((meshField*)f)->ref;
-	printf("%s (Mesh): %s (%d refs)", f->name, ref->path, ref->refCount);
+	meshField* mf = (meshField*)f;
+	dataRef* ref = mf->ref;
+	printf("%s (Mesh): %s at submesh %d (%d refs)", f->name, ref->path, mf->submesh, ref->refCount);
 }
 
 // frees a mesh field

@@ -547,11 +547,11 @@ nativeEnvEntry customNativeEntriesHelper[NUM_CUSTOM_NATIVE_ENTRIES] = {
 	{ .key = "get-axis", .fn = nativeGetAxis },
 
 	// entity handling
-	{ .key = "find-entity",          .fn = nativeFindEntity        },
-	{ .key = "get-entity-name",      .fn = nativeGetEntityName     },
-	{ .key = "get-entity-child",     .fn = nativeGetEntityChild    },
-	{ .key = "get-entity-children",  .fn = nativeGetEntityChildren },
-	{ .key = "get-entity-parent",    .fn = nativeGetEntityParent   },
+	{ .key = "find-entity",      .fn = nativeFindEntity        },
+	{ .key = "entity-name",      .fn = nativeGetEntityName     },
+	{ .key = "entity-child",     .fn = nativeGetEntityChild    },
+	{ .key = "entity-children",  .fn = nativeGetEntityChildren },
+	{ .key = "entity-parent",    .fn = nativeGetEntityParent   },
 
 	// field handling
 	{ .key = "get-field",            .fn = nativeGetField },

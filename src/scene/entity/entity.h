@@ -282,6 +282,9 @@ typedef struct {
 
 	// mesh pointer
 	dataRef* ref;
+
+	// submesh index
+	int submesh;
 } meshField;
 
 // creates a new mesh field

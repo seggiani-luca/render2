@@ -1,20 +1,22 @@
 #include "physics.h"
 #include "../scene/scene.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 // -- simulation 
 
-// actually simulates a scene
+// simulates physics on a scene
 void physics(scene* scn) {
-	// update physics scene if modified
-	if(scn->physicsDirty) updateRenderScene(scn);
+	if(!scn) return;
 
+	// update physics scene if modified
+	if(scn->physicsDirty) updatePhysicsScene(scn);
 }
 
 // -- views
 
-// max depth of scenes (TODO needed?)
+// max depth of scenes
 #define SCN_MAX_DEPTH 16
 
 // physics scene iterator
@@ -35,23 +37,23 @@ typedef struct {
 } physicsSceneIter;
 
 // gets a physics scene iterator for a scene
-physicsSceneIter getPhysicsScIter(scene* s) {
+static physicsSceneIter getPhysicsScIter(scene* s) {
 	sceneIter base = getScIter(s);
 
 	return (physicsSceneIter){
 		.base = base,
 
-		// reset stack
+		// root transform
 		.stack.vec[0] = transformToMat4(transformIdent()),
 
 		// reset stack
 		.lastDepth = 0,
-		.stack.cur = 0	
+		.stack.cur = 0
 	};
 }
 
 // advances a physics scene iterator
-entity* physicsScIterNext(physicsSceneIter* it) {
+static entity* physicsScIterNext(physicsSceneIter* it) {
 	entity* new = scIterNext(&it->base);
 	if(!new) return NULL;
 
@@ -60,10 +62,10 @@ entity* physicsScIterNext(physicsSceneIter* it) {
 
 	// update stack cursor
 	it->stack.cur += depthDelta;
-	if (it->stack.cur < 0 || it->stack.cur >= SCN_MAX_DEPTH) return NULL;
+	if(it->stack.cur < 1 || it->stack.cur >= SCN_MAX_DEPTH) return NULL;
 
 	// get transform
-	field* f = getField(new, REN_TRANSFORM_NAME);
+	field* f = getField(new, PHS_TRANSFORM_NAME);
 	transform tf;
 	if(f) tf = ((transformField*)f)->val;
 	else tf = transformIdent();
@@ -80,53 +82,63 @@ entity* physicsScIterNext(physicsSceneIter* it) {
 }
 
 // gets current transform from physics scene iterator
-mat4 physicsScTransform(physicsSceneIter* it) {
+static mat4 physicsScTransform(const physicsSceneIter* it) {
 	return it->stack.vec[it->stack.cur];
 }
 
-// appens physics entity to physics scene
-void appendPhysicsEntity(physicsScene* scn, physicsEntity* ent) {
+// appends physics entity to physics scene
+static void appendPhysicsEntity(physicsScene* scn, physicsEntity* ent) {
 	// append
 	ent->next = scn->root;
 	scn->root = ent;
 }
 
-void newPhysicsScene(scene* scene) {
-	if(!scene) return;
+void newPhysicsScene(scene* scn) {
+	if(!scn) return;
 
-	physicsScene* phs = &scene->physics;
+	physicsScene* phs = &scn->physics;
 	memset(phs, 0, sizeof(physicsScene));
-	
+
 	// create arena
 	phs->a = newArena();
 }
 
-void updatePhysicsScene(scene* scene) {
-	physicsScene* physics = &scene->physics;
+void updatePhysicsScene(scene* scn) {
+	if(!scn) return;
+
+	physicsScene* phs = &scn->physics;
 
 	// rewind scene
-	rewindPhysicsScene(scene);
-	scene->physicsDirty = 0;
+	rewindPhysicsScene(scn);
+	scn->physicsDirty = 0;
 
 	// go through scene hierarchy
-	physicsSceneIter iter = getPhysicsScIter(scene);
+	physicsSceneIter iter = getPhysicsScIter(scn);
 	do {
 		entity* cur = iter.base.cur;
 		mat4 curTrans = physicsScTransform(&iter);
 
 		// get transform (field)
-		field* transform = getField(cur, REN_TRANSFORM_NAME);
+		field* transform = getField(cur, PHS_TRANSFORM_NAME);
 
-		// TODO get rigidbody and collider
+		// TODO: filter by rigidbody and collider once implemented
+		if(transform) {
+			// create entity
+			physicsEntity* ent = arenaAlloc(&phs->a, sizeof(physicsEntity));
+			ent->transform = curTrans;
+
+			// append
+			appendPhysicsEntity(phs, ent);
+		}
 	} while(physicsScIterNext(&iter));
 }
 
-void rewindPhysicsScene(scene* scene) {
-	if(!scene) return;
+void rewindPhysicsScene(scene* scn) {
+	if(!scn) return;
 
-	physicsScene* phs = &scene->physics;
+	physicsScene* phs = &scn->physics;
 
-	// free arena
+	// reset arena
 	resetArena(&phs->a);
 
 	// clear everything after arena
@@ -134,25 +146,27 @@ void rewindPhysicsScene(scene* scene) {
 		sizeof(*phs) - sizeof(phs->a));
 }
 
-void freePhysicsScene(scene* scene) {
-	if(!scene) return;
+void freePhysicsScene(scene* scn) {
+	if(!scn) return;
 
-	physicsScene* phs = &scene->physics;
+	physicsScene* phs = &scn->physics;
 
 	// free arena
 	freeArena(&phs->a);
 }
 
-void printPhysicsScene(scene* scene) {
-	physicsScene* physics = &scene->physics;
+void printPhysicsScene(scene* scn) {
+	if(!scn) return;
 
-	printf("%s (Physics View):\n", scene->name);
+	physicsScene* phs = &scn->physics;
+
+	printf("%s (Physics View):\n", scn->name);
 
 	// physics entities
 	printf("Physics Entities:\n");
-	physicsEntity* cur = physics->root;
+	physicsEntity* cur = phs->root;
 	while(cur) {
-		// TODO print rigidbody and collider
+		// TODO: print rigidbody and collider once implemented
 
 		printf("Transform:\n");
 		matPrint4(cur->transform);
@@ -160,6 +174,6 @@ void printPhysicsScene(scene* scene) {
 		printf("\n");
 		cur = cur->next;
 	}
-		
+
 	printf("\n");
 }

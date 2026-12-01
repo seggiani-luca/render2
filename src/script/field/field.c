@@ -428,46 +428,76 @@ void atmosphereFieldSet(field* f, const value* val) {
 }
 
 value* textureFieldGet(arena* a, const field* f) {
+	(void)a;
+	(void)f;
+
 	// TODO handle references
 	return makeNil();
 }
 
 void textureFieldSet(field* f, const value* val) {
+	(void)f;
+	(void)val;
+	
 	// TODO handle references
 }
 
 value* meshFieldGet(arena* a, const field* f) {
-	// TODO handle references
+	(void)a;
+	(void)f;
+	
+	// TODO handle references AND submesh index
 	return makeNil();
 }
 
 void meshFieldSet(field* f, const value* val) {
-	// TODO handle references
+	(void)f;
+	(void)val;
+	
+	// TODO handle references AND submesh index
 }
 
 value* materialFieldGet(arena* a, const field* f) {
+	(void)a;
+	(void)f;
+	
 	// TODO handle references
 	return makeNil();
 }
 
 void materialFieldSet(field* f, const value* val) {
+	(void)f;
+	(void)val;
+	
 	// TODO handle references
 }
 
 value* scriptFieldGet(arena* a, const field* f) {
+	(void)a;
+	(void)f;
+	
 	// TODO handle references
 	return makeNil();
 }
 
 void scriptFieldSet(field* f, const value* val) {
+	(void)f;
+	(void)val;
+	
 	// TODO handle references
 }
 
 value* shaderFieldGet(arena* a, const field* f) {
+	(void)a;
+	(void)f;
+	
 	// TODO handle references
 	return makeNil();
 }
 
 void shaderFieldSet(field* f, const value* val) {
+	(void)f;
+	(void)val;
+	
 	// TODO handle references
 }
