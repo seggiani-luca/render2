@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 #include "dat/shader/include/lib.glsl"
 
 /*
@@ -29,8 +29,9 @@ void main() {
     vec2 skyUV = dirToEquirectUV(normalize(skyDir));
 
     // sample diffuse map and apply color multiplier
-    vec3 color = uAlbedoCol * texture(uAlbedoMap, skyUV).rgb;
+    vec3 color = uAlbedoCol * textureLod(uAlbedoMap, skyUV, 0.0).rgb;
 
-    // clamp final color and output it
+    // tonemap final color and output it
+	color = tonemap(color);
     oColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

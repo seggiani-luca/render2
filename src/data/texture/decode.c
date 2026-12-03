@@ -209,10 +209,18 @@ int HDRdecode(texture* tex, FILE* file) {
 	int size1, size2;
 	char sign1, sign2;
 	char axis1, axis2;
-	if(fscanf(file, " %c%c %d %c%c %d\n",
+	if(fscanf(file, " %c%c %d %c%c %d",
 		&sign1, &axis1, &size1,
 		&sign2, &axis2, &size2) != 6) {
 		error = "HDR resolution invalid";
+		goto fail;
+	}
+
+	int c;
+	while((c = fgetc(file)) != '\n' && c != EOF);
+
+	if(c == EOF) {
+		error = "HDR resolution line incomplete";
 		goto fail;
 	}
 

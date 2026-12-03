@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 
 /*
  * Vert code of standard shader. What we want to do is:

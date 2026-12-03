@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 #include "dat/shader/include/lib.glsl"
 
 /*
@@ -107,7 +107,17 @@ float GeometrySchlickGGX(vec3 N, vec3 V, float a) {
 vec3 FresnelSchlick(vec3 F0, vec3 H, vec3 V) {
 	float HdotV = max(dot(H, V), 0.0);
 
-    return F0 + (1.0 - F0) * pow(1.0 - HdotV, 5.0);
+	return F0 + (1.0 - F0) * pow(1.0 - HdotV, 5.0);
+}
+
+/*
+ * Schlik's approximation for the Fresnel function, roughness based variation.
+ */
+vec3 FresnelSchlickRoughness(vec3 F0, vec3 H, vec3 V, float roughness) {
+	float HdotV = max(dot(H, V), 0.0);
+
+    return F0 + (max(vec3(1.0 - roughness), F0) - F0)
+	          * pow(clamp(1.0 - HdotV, 0.0, 1.0), 5.0);
 }
 
 /*
@@ -152,7 +162,10 @@ float DistributionGGX(vec3 N, vec3 H, float a) {
  * - F is the Fresnel function;
  * - G is the microfacet geometry function
  */
-vec3 SpecularCookTorrance(vec3 N, vec3 V, vec3 L, vec3 H, float a, vec3 F0) {
+vec3 SpecularCookTorrance(
+	vec3 N, vec3 V, vec3 L, vec3 H,
+	float a, vec3 F0, float roughness
+) {
     float D = DistributionGGX(N, H, a);
     vec3 F = FresnelSchlick(F0, H, V);
     float G = GeometrySmith(N, V, L, a);
@@ -190,9 +203,97 @@ vec3 CookTorranceBRDF(
 	vec3 ks = F;
 	vec3 kd = (vec3(1.0) - ks) * (1.0 - metallic);
 
+	// return diffuse and specular
 	// k_s is already in the Cook-Torrance specular term
 	return kd * DiffuseLambertian(albedo) +
-		        SpecularCookTorrance(N, V, L, H, a, F0);
+		        SpecularCookTorrance(N, V, L, H, a, F0, roughness);
+}
+
+// helper to sample irradiance from cubemap, approximated as last mipmap
+vec3 irradiance(vec3 N) {
+	vec3 col = uAmbientCol;	
+	if(uHasAmbientMap) {
+		vec2 coords = dirToEquirectUV(N);
+		float irradianceLod = textureQueryLevels(uAmbientMap) - 1; 
+		col *= textureLod(uAmbientMap, coords, irradianceLod).rgb;
+	}
+
+	return col;
+}
+
+// helper to sample reflection color from cubemap, approximated from mipmaps
+vec3 reflection(vec3 R, float roughness) {
+	vec3 col = uAmbientCol;	
+	if(uHasAmbientMap) {
+		vec2 coords = dirToEquirectUV(R);
+		float maxReflectionLod = textureQueryLevels(uAmbientMap) - 1; 
+		float reflectionLod = roughness * maxReflectionLod; 
+		col *= textureLod(uAmbientMap, coords, reflectionLod).rgb;
+	}
+
+	return col;
+}
+
+/*
+ * Approximation of the split-sum environment BDRF term, precomputed in a the
+ * original epic games paper. The idea is to split the reflected spectral
+ * radiance (the specular term) into two integrals:
+ *
+ * L_r(x, \omega_o) = \int_\Omega f_r(x, \omega_i, \omega_o) L_i(x, \omega_i)
+ *                                (\omega_i \cdot n) \, d \omega_i
+ *
+ * \sim
+ *
+ * \int_\Omega L_i(x, \omega_i) \, d \omega_i \circledast
+ *      \int_\Omega f_r(x, \omega_i, \omega_o) (\omega_i \cdot n) \, d \omega_i
+ *
+ * The first part is roughly the specular contribution for the cubemap
+ * (precomputed). The second part is approximated here.
+ */
+vec2 EnvBRDFApprox(vec3 N, vec3 V, float roughness) {
+    float NdotV = max(dot(N, V), 0.0);
+
+    const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+    const vec4 c1 = vec4( 1.0,  0.0425,  1.04, -0.04);
+    vec4 r = roughness * c0 + c1;
+    float a004 = min(r.x * r.x, exp2(-9.28 * NdotV)) * r.x + r.y;
+
+    return vec2(
+        -1.04, 1.04
+    ) * a004 + r.zw;
+}
+
+/*
+ * Roughly approximates ambient lighting contribution due to IBL. Takes in all
+ * normal frag parameters, and computes irradiance and reflection color.
+ * Approximates via the normal diffuse term, and a split-sum approximation for
+ * the specular term.
+ */
+vec3 Ambient(
+	vec3 N, vec3 V, vec3 L, vec3 H,
+	vec3 albedo, float metallic, float roughness
+) {
+	vec3 irradiance = irradiance(N);
+	vec3 R = reflect(-V, N);
+	vec3 reflection = reflection(R, roughness);
+
+	// approximate the response at normal incidence of the material (F0)
+	vec3 F0 = mix(vec3(0.04), albedo, metallic);
+	vec3 F  = FresnelSchlickRoughness(F0, N, V, roughness);
+
+	// calculate the refracted and reflected light ratios
+	vec3 ks = F;
+	vec3 kd = (vec3(1.0) - ks) * (1.0 - metallic);
+
+	// calculate diffuse ambient lighting
+	vec3 diffuse = irradiance * albedo;
+
+	// calculate specular ambient lighting
+	vec2 envBRDF = EnvBRDFApprox(N, V, roughness);
+	vec3 specular = reflection * (F0 * envBRDF.x + envBRDF.y);
+
+	// return diffuse and specular
+	return kd * diffuse + specular;
 }
 
 // helper to sample alpha from texture
@@ -237,16 +338,14 @@ void main() {
 	float NdotL = max(dot(N, L), 0.0);
 	vec3 Lo = emission + brdf * uSunCol * NdotL;
 
-	// TODO remove approximate ambient
-	vec3 ambient = uAmbientCol;
-	if (uHasAmbientMap)
-		ambient *= texture(uAmbientMap, vUV).rgb;
-	vec3 ambientLight = ambient * albedo * (1.0 - metallic);
-	Lo += ambientLight;
+	// include ambient term
+	vec3 ambient = Ambient(N, V, L, H, albedo, metallic, roughness);
+	Lo += ambient;
 
 	// calculate final color
 	vec3 color = Lo;
 
-	// output final color
+    // tonemap final color and output it
+	color = tonemap(color);
 	oColor = vec4(color, 1.0);
 }

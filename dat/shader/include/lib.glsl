@@ -30,3 +30,10 @@ vec2 dirToEquirectUV(vec3 dir) {
         theta / PI + 0.5
 	);
 }
+
+/*
+ * Tonemapping function. Converts linear colors to tonemapped ones.
+ */
+vec3 tonemap(vec3 color) {
+    return color / (color + vec3(1.0));
+}

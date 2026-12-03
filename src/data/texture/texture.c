@@ -77,7 +77,7 @@ void generateGLTextures(texture* tex, int hdr) {
 	glTexParameteri(
 		GL_TEXTURE_2D,
 		GL_TEXTURE_MIN_FILTER,
-		GL_LINEAR_MIPMAP_LINEAR
+    	GL_LINEAR_MIPMAP_LINEAR
 	);
 	glTexParameteri(
 		GL_TEXTURE_2D,
@@ -90,7 +90,7 @@ void generateGLTextures(texture* tex, int hdr) {
     glTexImage2D(
         GL_TEXTURE_2D,
         0,
-        hdr ? GL_RGB16F : GL_RGBA8,
+        hdr ? GL_RGB32F : GL_RGBA8,
         tex->width,
         tex->height,
         0,
