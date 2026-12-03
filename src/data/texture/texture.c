@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern int textureDecode(texture* texture, FILE* file);
+extern int textureDecode(texture* texture, FILE* file, int* hdr);
 
 // -- textures
 
@@ -50,7 +50,7 @@ void texturePrint(void* dat) {
 }
 
 // generates an OpenGL texture for a texture
-void generateGLTextures(texture* tex) {
+void generateGLTextures(texture* tex, int hdr) {
 	// generate and bind texture
 	glGenTextures(
 		1,
@@ -87,18 +87,17 @@ void generateGLTextures(texture* tex) {
 	GL_ERR("texture parameters")
 
 	// assign texture
-	glTexImage2D(
-		GL_TEXTURE_2D,
-		0,
-		GL_RGBA,
-		tex->width,
-		tex->height,
-		0,
-		GL_RGBA,
-		GL_UNSIGNED_BYTE,
-		tex->data
-	);
-	GL_ERR("texture assignment");
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        hdr ? GL_RGB16F : GL_RGBA8,
+        tex->width,
+        tex->height,
+        0,
+        hdr ? GL_RGB : GL_RGBA,
+        hdr ? GL_FLOAT : GL_UNSIGNED_BYTE,
+        tex->data
+    );
 
 	// generate mip maps
 	glGenerateMipmap(GL_TEXTURE_2D);
@@ -119,14 +118,15 @@ void* texture_import(FILE* file) {
 	memset(new_texture, 0, sizeof(texture));
 
 	// load texture
-	if(!textureDecode(new_texture, file)) {
+	int hdr = 0;
+	if(!textureDecode(new_texture, file, &hdr)) {
 		logEvent(ERROR, IO, "Couldn't parse texture");
 		free(new_texture);
 		return NULL;
 	}
 
 	// generate OpenGL texture
-	generateGLTextures(new_texture);
+	generateGLTextures(new_texture, hdr);
 
 	return new_texture;
 }

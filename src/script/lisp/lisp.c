@@ -375,12 +375,12 @@ scriptContext* getScriptContext(char** buf) {
 void freeScriptContext(scriptContext* scr) {
 	if(!scr) return;
 
+	// free environment
+	freeEnvironment(scr->env);
+	
 	// free arenas
 	freeArena(&scr->parseArena);
 	freeArena(&scr->execArena);
-
-	// free environment
-	freeEnvironment(scr->env);
 
 	free(scr);
 }

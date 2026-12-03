@@ -17,19 +17,19 @@ in vec3 skyDir;                 // in sky vector     x, y, z
 out vec4 oColor;                // out               r, g, b
 
                                 // uniform           format
-uniform vec3 uDiffuseCol;       // diffuse           r, g, b
-uniform sampler2D uDiffuseMap;  // diffuse map       texture
-uniform bool uHasDiffuseMap;    // diffuse map flag  bool
+uniform vec3 uAlbedoCol;        // diffuse           r, g, b
+uniform sampler2D uAlbedoMap;   // diffuse map       texture
+uniform bool uHasAlbedoMap;     // diffuse map flag  bool
 
 void main() {
     // discard if no diffuse map is assigned
-    if(!uHasDiffuseMap) discard;
+    if(!uHasAlbedoMap) discard;
 
     // normalize direction and convert it to equirectangular UV coordinates
     vec2 skyUV = dirToEquirectUV(normalize(skyDir));
 
     // sample diffuse map and apply color multiplier
-    vec3 color = uDiffuseCol * texture(uDiffuseMap, skyUV).rgb;
+    vec3 color = uAlbedoCol * texture(uAlbedoMap, skyUV).rgb;
 
     // clamp final color and output it
     oColor = vec4(clamp(color, 0.0, 1.0), 1.0);

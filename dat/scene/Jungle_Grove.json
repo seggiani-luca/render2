@@ -68,9 +68,9 @@
 					"type" : "atmosphere",
 					"value" : {
 						"ambient" : [
-							0.200000,
-							0.400000,
-							0.800000
+							1.000000,
+							1.000000,
+							1.000000
 						],
 						"sun" : [
 							7.000000,
@@ -78,10 +78,12 @@
 							6.000000
 						],
 						"background" : [
-							0.300000,
-							0.700000,
-							0.900000
-						]
+							1.000000,
+							1.000000,
+							1.000000
+						],
+						"cubemap" : "dat/texture/jungle_grove/cubemap/jungle_grove_sky.hdr",
+						"skybox" : "dat/texture/jungle_grove/cubemap/jungle_grove_sky.hdr"
 					}
 				}
 			],

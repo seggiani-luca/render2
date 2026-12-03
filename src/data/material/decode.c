@@ -57,7 +57,7 @@ int materialDecode(material* mat, FILE* file) {
 		if (!parseTex(line, "albedo_map", &mat->albedoMap, 1))       return 0;
 		if (!parseTex(line, "metallic_map", &mat->metallicMap, 0))   return 0;
 		if (!parseTex(line, "roughness_map", &mat->roughnessMap, 0)) return 0;
-		if (!parseTex(line, "emission_map", &mat->emissionMap, 0))   return 0;
+		if (!parseTex(line, "emission_map", &mat->emissionMap, 1))   return 0;
 
 	}
 

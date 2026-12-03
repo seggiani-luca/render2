@@ -423,6 +423,7 @@ void quatPrint(quat q) {
 
 transform transformIdent() {
 	transform r = {0};
+	r.rotation = quatIdent();
 	r.scale = (float3){1.0f, 1.0f, 1.0f};
 
 	return r;
