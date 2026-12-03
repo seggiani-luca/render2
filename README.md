@@ -5,10 +5,10 @@ Un motore di rendering sperimentale scritto da zero in C, GLAD e GLFW3.
 ## Funzionalità
 Pipeline di rendering 3D accelerata via OpenGL:
 - Programmabile via shader GLSL (con preprocessore per direttive `#include` ricorsive);
-- Con supporto alle mesh in formato `.obj`, materiali in formato `.mtl`, e texture in formato `.tga` senza compressione RLE (con supporto allo spazio colore sRGB);
-- Tipi dedicati al rendering (telecamere con controlli FOV, near e far plane; oggetti "atmosfera" per vettori di illuminazione, luce solare ed ambientale);
-- Skybox a cubo e riflessioni ambientali da mappe equirettangolari con filtro mip-map dipendente dalla rugosità ed effetto Fresnel;
-- Shading avanzato con supporto a subsurface scattering per la pelle e modello speculare a doppio lobo.
+- Con supporto alle mesh in formato `.obj` (con submesh, superfici multiple, slot materiali e colori ai vertici), materiali PBR, e texture in formato `.tga` (anche con compressione RLE) e `.hdr` (Radiance HDR, con supporto allo spazio colore sRGB);
+- Tipi dedicati al rendering: telecamera fisica (controlli di lunghezza focale, ISO, tempo di posa, apertura, near e far plane con esposizione automatica) e oggetti "atmosfera" (sole, luce ambientale e sfondo);
+- Shading PBR completo basato su BRDF Cook-Torrance (distribuzione GGX, geometria Smith Schlick-GGX, Fresnel di Schlick) con parametri albedo, metallic, roughness ed emissione;
+- Illuminazione ambientale IBL (Image-Based Lighting) da mappe equirettangolari HDR con irradianza diffusa, riflessioni speculari tramite approssimazione split-sum, skybox equirettangolare, alpha clipping e tonemapping.
 
 Architettura ad entità:
 - Sistema flessibile ed estendibile basato su campi polimorfi (`field`) con vtable dedicate (`int`, `float`, `string`, `float2/3/4`, `mat2/3/4`, `quat`, `transform`, `camera`, `atmosphere`, `texture`, `mesh`, `material`, `script`, `shader`);
@@ -18,7 +18,8 @@ Motore di scripting Scheme/Lisp integrato:
 - Interprete Lisp completo sviluppato da zero con allocatore di memoria ad arena dedicato;
 - Hook di ciclo di vita (`start` e `update`) con calcolo di `delta-time` e binding all'entità (`self`);
 - Supporto matematico esteso direttamente da script (vettori, matrici con determinante e inversa, quaternioni ed angoli di Eulero);
-- Manipolazione dell'albero delle entità (`find-entity`, `get-entity-child`, ecc.) e accesso ai campi (`get-field`, `set-field`, `require-field`);
+- Helper di trasformazione locali (`translate`, `rotate`, `scale`) e descrittori per `transform`, `camera` e `atmosphere`;
+- Manipolazione dell'albero delle entità (`find-entity`, `entity-child`, `entity-children`, `entity-parent`, `entity-name`) e accesso ai campi (`get-field`, `set-field`, `require-field`);
 - Accesso in tempo reale allo stato di input di tastiera e mouse.
 
 Interfaccia utente grafica ed editor:
@@ -74,15 +75,15 @@ L'organizzazione che è stata adottata in fase di sviluppo è la seguente:
 ```
 ├── dat                # asset (texture, mesh, ecc...)
 │   ├── entity         # entità serializzate (.json)
-│   ├── icon           # icone delle finestre
-│   ├── material       # materiali (.mtl)
+│   ├── material       # materiali PBR (.mtl)
 │   ├── model          # modelli (.obj)
 │   ├── scene          # scene serializzate (.json)
 │   ├── script         # script Scheme/Lisp (.scm)
-│   │   └── includes   # include e libreria di base per script
+│   │   └── include    # include e libreria di base per script (lib.scm)
 │   ├── shader         # shader frag e vert (.glsl)
-│   │   └── includes   # include e funzioni comuni per shader
-│   └── texture        # texture (.tga senza RLE) e cubemap
+│   │   ├── include    # include e funzioni comuni per shader (lib.glsl)
+│   │   └── internal   # shader interni (skybox)
+│   └── texture        # texture (.tga anche RLE, .hdr) e cubemap
 ├── lib                # librerie e componenti disaccoppiati
 │   ├── glad           # libreria GLAD
 │   ├── gui            # toolkit GUI dedicato con temi e widget
@@ -92,10 +93,10 @@ L'organizzazione che è stata adottata in fase di sviluppo è la seguente:
 │   ├── arena          # allocatore di memoria bump/arena
 │   ├── data           # caricamento dati dal disco e tabelle dei riferimenti
 │   │   ├── material   # caricamento e decodifica materiali
-│   │   ├── mesh       # caricamento e decodifica mesh, upload alla GPU
+│   │   ├── mesh       # caricamento e decodifica mesh, submesh e upload alla GPU
 │   │   ├── script     # caricamento e decodifica script
 │   │   ├── shader     # caricamento, preprocessamento e compilazione shader
-│   │   └── texture    # caricamento e decodifica texture
+│   │   └── texture    # caricamento e decodifica texture (.tga e .hdr)
 │   ├── editor         # interfaccia utente dell'editor
 │   │   ├── hierarchy  # GUI della gerarchia delle entità
 │   │   ├── inspector  # GUI dell'ispettore dei campi
@@ -105,7 +106,8 @@ L'organizzazione che è stata adottata in fase di sviluppo è la seguente:
 │   ├── input          # gestione dello stato di tastiera e mouse
 │   ├── math           # libreria di algebra lineare (vettori, matrici, quaternioni, transform)
 │   ├── parse          # utilità di parsing e preprocessore #include
-│   ├── render         # rendering della scena e skybox
+│   ├── physics        # scheletro simulazione fisica (WIP)
+│   ├── render         # rendering PBR della scena, IBL e skybox
 │   ├── scene          # gestione delle scene (grafi di entità)
 │   │   └── entity     # definizione di entità con campi polimorfi
 │   ├── script         # motore di scripting Scheme/Lisp
