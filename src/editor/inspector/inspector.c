@@ -250,7 +250,7 @@ int cameraFieldGui(const field* f, guiContext* ctx) {
 		ICO_CAMERA,
 		cameraGui,
 		&((cameraField*)f)->val,
-		3
+		8
 	);
 }
 

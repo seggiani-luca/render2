@@ -7,7 +7,7 @@ frag dat/shader/standard_frag.glsl
 
 albedo_color 1.000000 1.000000 1.000000
 roughness    0.100000 0.100000 0.100000
-metallic     1.000000 1.000000 1.000000
+metallic     0.000000 0.000000 0.000000
 emission     0.000000 0.000000 0.000000
 
 # textures

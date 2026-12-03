@@ -6,6 +6,28 @@
 #include "../../render/render.h"
 #include "../../scene/entity/entity.h"
 
+// float GUI with untits
+int floatUnitGui(
+	guiContext* ctx,
+	guiLayerId layId,
+	guiRect rect,
+	void* val,
+	const char* unit
+) {
+	// int to string
+	char str[GUI_OUT_BUF_SIZ];
+	snprintf(str, GUI_OUT_BUF_SIZ, "%g %s", *(float*)val, unit);
+
+	// update actual value on submit
+	char* in = guiEditBox(ctx, layId, rect, str, (uint64_t)val + 1);
+	if(in && val) {
+		*(float*)val = atof(in);
+		return 1;
+	}
+
+	return 0;
+}
+
 // pushes a vector edit box 
 int vectorGui(
 	guiContext* ctx,
@@ -122,36 +144,69 @@ int transformGui(guiContext* ctx,
 }
 
 int cameraGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val) {
-	rect.x += NAME_OFF;
-	rect.w -= NAME_OFF;
+    rect.x += NAME_OFF;
+    rect.w -= NAME_OFF;
 
-	camera* c = (camera*)val;
+    camera* c = (camera*)val;
 
-	// modify return
-	int ret = 0;
+    // modify return
+    int ret = 0;
 
-	// fov
-	if(floatGui(ctx, layId, rect, &c->fov)) ret = 1;
-	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
-	guiText(ctx, SCROLL, (guiPos){
-		2 GUI_PAD, 3 GUI_PAD
-	}, "Fov");
+	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
+	guiSeparator(ctx, SCROLL, (guiRect){
+		2 GUI_PAD, 3 GUI_PAD,
+		WIN_WIDTH - 4 GUI_PAD, GUI_TXT_HEIGHT
+	}, "Optics");
 
-	// near
-	if(floatGui(ctx, layId, rect, &c->nearPlane)) ret = 1;
-	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
-	guiText(ctx, SCROLL, (guiPos){
-		2 GUI_PAD, 3 GUI_PAD 
-	}, "Near");
+    // focal length
+    if(floatUnitGui(ctx, layId, rect, &c->focalLength, "mm")) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "F. Length");
 
-	// far
-	if(floatGui(ctx, layId, rect, &c->farPlane)) ret = 1;
-	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
-	guiText(ctx, SCROLL, (guiPos){
-		2 GUI_PAD, 3 GUI_PAD 
-	}, "Far");
+    // ISO
+    if(floatGui(ctx, layId, rect, &c->iso)) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "ISO");
 
-	return ret;
+    // shutter speed
+    if(floatUnitGui(ctx, layId, rect, &c->shutterSpeed, "ms")) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "S. Speed");
+
+    // aperture
+    if(floatGui(ctx, layId, rect, &c->aperture)) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "F-stops");
+
+	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
+	guiSeparator(ctx, SCROLL, (guiRect){
+		2 GUI_PAD, 3 GUI_PAD,
+		WIN_WIDTH - 4 GUI_PAD, GUI_TXT_HEIGHT
+	}, "Clipping");
+
+    // near
+    if(floatGui(ctx, layId, rect, &c->nearPlane)) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "Near");
+
+    // far
+    if(floatGui(ctx, layId, rect, &c->farPlane)) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "Far");
+
+    return ret;
 }
 
 // pushes an atmosphere edit box

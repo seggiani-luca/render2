@@ -208,36 +208,64 @@ void transformFieldDeserialize(field* f, const jsonElement* elem) {
 }
 
 jsonElement* cameraFieldSerialize(const field* f) {
-	cameraField* cf = (cameraField*)f;
-	jsonElement* elem = newJsonObject(xmalloc);
+    const cameraField* cf = (const cameraField*)f;
+    jsonElement* elem = newJsonObject(xmalloc);
 
-	// add properties
-	addJsonAtKey(elem, newJsonNumber(
-		xmalloc, cf->val.fov
-	), "fov");
-	addJsonAtKey(elem, newJsonNumber(
-		xmalloc, cf->val.nearPlane
-	), "nearPlane");
-	addJsonAtKey(elem, newJsonNumber(
-		xmalloc, cf->val.farPlane
-	), "farPlane");
+    // add properties
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, cf->val.focalLength
+    ), "focalLength");
 
-	return elem;
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, cf->val.iso
+    ), "iso");
+
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, cf->val.shutterSpeed
+    ), "shutterSpeed");
+
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, cf->val.aperture
+    ), "aperture");
+
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, cf->val.nearPlane
+    ), "nearPlane");
+
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, cf->val.farPlane
+    ), "farPlane");
+
+    return elem;
 }
 
 void cameraFieldDeserialize(field* f, const jsonElement* elem) {
-	cameraField* cf = (cameraField*)f;
+    cameraField* cf = (cameraField*)f;
 
-	// get properties 
-	cf->val.fov = getJsonNumber(getJsonAtKey(
-		elem, "fov")
-	);
-	cf->val.nearPlane = getJsonNumber(getJsonAtKey(
-		elem, "nearPlane")
-	);
-	cf->val.farPlane = getJsonNumber(
-		getJsonAtKey(elem, "farPlane")
-	);
+    // get properties
+    cf->val.focalLength = getJsonNumber(getJsonAtKey(
+        elem, "focalLength")
+    );
+
+    cf->val.iso = getJsonNumber(getJsonAtKey(
+        elem, "iso")
+    );
+
+    cf->val.shutterSpeed = getJsonNumber(getJsonAtKey(
+        elem, "shutterSpeed")
+    );
+
+    cf->val.aperture = getJsonNumber(getJsonAtKey(
+        elem, "aperture")
+    );
+
+    cf->val.nearPlane = getJsonNumber(getJsonAtKey(
+        elem, "nearPlane")
+    );
+
+    cf->val.farPlane = getJsonNumber(getJsonAtKey(
+        elem, "farPlane")
+    );
 }
 
 jsonElement* atmosphereFieldSerialize(const field* f) {

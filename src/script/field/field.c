@@ -302,68 +302,107 @@ void transformFieldSet(field* f, const value* val) {
 }
 
 value* cameraFieldGet(arena* a, const field* f) {
-	cameraField* cf = (cameraField*)f;
-	
-	value* far = makeNumber(a, cf->val.farPlane);
-	value* near = makeNumber(a, cf->val.nearPlane);
-	value* fov = makeNumber(a, cf->val.fov);
+    const cameraField* cf = (const cameraField*)f;
 
-	return makeCons(a, far,
-		makeCons(a,    near,
-		makeCons(a,    fov,
-		makeNil())));
+    value* focalLength = makeNumber(a, cf->val.focalLength);
+    value* iso = makeNumber(a, cf->val.iso);
+    value* shutterSpeed = makeNumber(a, cf->val.shutterSpeed);
+    value* aperture = makeNumber(a, cf->val.aperture);
+    value* near = makeNumber(a, cf->val.nearPlane);
+    value* far = makeNumber(a, cf->val.farPlane);
+
+    return makeCons(a, focalLength,
+        makeCons(a, iso,
+        makeCons(a, shutterSpeed,
+        makeCons(a, aperture,
+        makeCons(a, near,
+        makeCons(a, far,
+        makeNil()))))));
 }
 
 void cameraFieldSet(field* f, const value* val) {
-	cameraField* cf = (cameraField*)f;
+    cameraField* cf = (cameraField*)f;
 
-	// set far 
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Camera requires far plane");
-		throw;
-	}
-	value* far = val->cons.car;
+    // focal length
+    if(val->type != VAL_CONS) {
+        logEvent(ERROR, EXEC, "Camera requires focal length");
+        throw;
+    }
+    value* focalLength = val->cons.car;
+    if(focalLength->type != VAL_NUMBER) {
+        logEvent(ERROR, EXEC, "Camera focal length must be number");
+        throw;
+    }
+    cf->val.focalLength = focalLength->number;
+    val = val->cons.cdr;
 
-	if(far->type != VAL_NUMBER) {
-		logEvent(ERROR, EXEC, "Camera far plane must be number");
-		throw;
-	}
-	cf->val.farPlane = far->number;
+    // ISO
+    if(val->type != VAL_CONS) {
+        logEvent(ERROR, EXEC, "Camera requires ISO");
+        throw;
+    }
+    value* iso = val->cons.car;
+    if(iso->type != VAL_NUMBER) {
+        logEvent(ERROR, EXEC, "Camera ISO must be number");
+        throw;
+    }
+    cf->val.iso = iso->number;
+    val = val->cons.cdr;
 
-	val = val->cons.cdr;
+    // shutter speed
+    if(val->type != VAL_CONS) {
+        logEvent(ERROR, EXEC, "Camera requires shutter speed");
+        throw;
+    }
+    value* shutterSpeed = val->cons.car;
+    if(shutterSpeed->type != VAL_NUMBER) {
+        logEvent(ERROR, EXEC, "Camera shutter speed must be number");
+        throw;
+    }
+    cf->val.shutterSpeed = shutterSpeed->number;
+    val = val->cons.cdr;
 
-	// set near
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Camera requires near plane");
-		throw;
-	}
-	value* near = val->cons.car;
+    // aperture
+    if(val->type != VAL_CONS) {
+        logEvent(ERROR, EXEC, "Camera requires aperture");
+        throw;
+    }
+    value* aperture = val->cons.car;
+    if(aperture->type != VAL_NUMBER) {
+        logEvent(ERROR, EXEC, "Camera aperture must be number");
+        throw;
+    }
+    cf->val.aperture = aperture->number;
+    val = val->cons.cdr;
 
-	if(near->type != VAL_NUMBER) {
-		logEvent(ERROR, EXEC, "Camera near plane must be number");
-		throw;
-	}
-	cf->val.nearPlane = near->number;
+    // near plane
+    if(val->type != VAL_CONS) {
+        logEvent(ERROR, EXEC, "Camera requires near plane");
+        throw;
+    }
+    value* near = val->cons.car;
+    if(near->type != VAL_NUMBER) {
+        logEvent(ERROR, EXEC, "Camera near plane must be number");
+        throw;
+    }
+    cf->val.nearPlane = near->number;
+    val = val->cons.cdr;
 
-	val = val->cons.cdr;
+    // far plane
+    if(val->type != VAL_CONS) {
+        logEvent(ERROR, EXEC, "Camera requires far plane");
+        throw;
+    }
+    value* far = val->cons.car;
+    if(far->type != VAL_NUMBER) {
+        logEvent(ERROR, EXEC, "Camera far plane must be number");
+        throw;
+    }
+    cf->val.farPlane = far->number;
+    val = val->cons.cdr;
 
-	// set FOV
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Camera requires FOV");
-		throw;
-	}
-	value* fov = val->cons.car;
-
-	if(fov->type != VAL_NUMBER) {
-		logEvent(ERROR, EXEC, "Camera FOV must be number");
-		throw;
-	}
-	cf->val.fov = fov->number;
-
-	val = val->cons.cdr;
-	
-	if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Camera must contain exactly 3 elements");
+    if(val->type != VAL_NIL) {
+        logEvent(ERROR, EXEC, "Camera must contain exactly 6 elements");
         throw;
     }
 }

@@ -20,6 +20,7 @@ out vec4 oColor;                // out               r, g, b
 uniform vec3 uAlbedoCol;        // diffuse           r, g, b
 uniform sampler2D uAlbedoMap;   // diffuse map       texture
 uniform bool uHasAlbedoMap;     // diffuse map flag  bool
+uniform float uExposure;        // camera exposure   float
 
 void main() {
     // discard if no diffuse map is assigned
@@ -32,6 +33,6 @@ void main() {
     vec3 color = uAlbedoCol * textureLod(uAlbedoMap, skyUV, 0.0).rgb;
 
     // tonemap final color and output it
-	color = tonemap(color);
+	color = tonemap(color * uExposure);
     oColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

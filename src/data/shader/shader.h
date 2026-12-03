@@ -64,6 +64,9 @@ typedef enum {
 	VIEW,
 	PROJECTION,
 
+	// exposure
+	EXPOSURE,
+
 	// camera info
 	CAMERA_POSITION,
 
@@ -129,6 +132,10 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 	[PROJECTION] = {
 		.name = "uProjection",
 		.type = UNIFORM_MAT4
+	},
+	[EXPOSURE] = {
+		.name = "uExposure",
+		.type = UNIFORM_1F
 	},
 	[CAMERA_POSITION] = {
 		.name = "uCameraPos",

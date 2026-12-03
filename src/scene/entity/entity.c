@@ -308,8 +308,8 @@ void cameraFieldWrite(field* f, const void* src) {
 // debug prints a camera field
 void cameraFieldPrint(const field* f) {
 	camera* c = &((cameraField*)f)->val;
-	printf("%s (Camera): Fov: %f, Near: %f, Far: %f",
-		f->name, c->fov, c->nearPlane, c->farPlane);
+	printf("%s (Camera): Focal length: %f, ISO: %f, Shutter Speed: %f, Aperture: %f, Near: %f, Far: %f",
+		f->name, c->focalLength, c->iso, c->shutterSpeed, c->aperture, c->nearPlane, c->farPlane);
 }
 
 VTABLE(camera)
@@ -317,9 +317,12 @@ VTABLE(camera)
 field* cameraNew(const char* name) {
 	ALLOC_FIELD(camera)
 	f->val = (camera){0};
-	f->val.fov = 90;
-	f->val.nearPlane = 0.02;
-	f->val.farPlane = 3000;
+	f->val.focalLength = 20.0f;
+	f->val.iso = 400.0f;
+	f->val.shutterSpeed = 10.0f;
+	f->val.aperture = 4.6f;
+	f->val.nearPlane = 0.02f;
+	f->val.farPlane = 3000.0f;
 
 	return (field*)f;
 }

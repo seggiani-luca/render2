@@ -1,6 +1,7 @@
 #include "render.h"
 #include "../scene/scene.h"
 #include "../exception/exception.h"
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -111,7 +112,8 @@ static void doRenderSkybox(
 	renderingContext* ctx,
 	atmosphere* atmInfo,
 	mat4 view,
-	mat4 proj
+	mat4 proj,
+	float exposure
 ) {
 	// get shader
 	shader* shd = ctx->gl.shd;
@@ -131,6 +133,9 @@ static void doRenderSkybox(
 	// send transform matrices
 	sendUniform(shd, VIEW,       &view.a);
 	sendUniform(shd, PROJECTION, &proj.a);
+	
+	// send exposure
+	sendUniform(shd, EXPOSURE, &exposure);
 
 	// send cubemap
 	sendUniform(shd, ALBEDO_COLOR, &atmInfo->background.r);
@@ -156,7 +161,8 @@ static void renderSurface(
 	atmosphere* atmInfo,
 	mat4 atmTrans,
 	mat4 view,
-	mat4 proj
+	mat4 proj,
+	float exposure
 ) {
 	// get shader
 	shader* shd = mat->shader;
@@ -172,7 +178,10 @@ static void renderSurface(
 	sendUniform(shd, MODEL,      &model.a);
 	sendUniform(shd, VIEW,       &view.a);
 	sendUniform(shd, PROJECTION, &proj.a);
-	
+
+	// send exposure
+	sendUniform(shd, EXPOSURE, &exposure);
+
 	// send camera
 	sendUniform(shd, CAMERA_POSITION, mat4ExPosition(&camTrans));
 	
@@ -220,7 +229,8 @@ static void doRenderEntity(
     atmosphere* atmInfo,
     mat4 atmTrans,
     mat4 view,
-    mat4 proj
+    mat4 proj,
+	float exposure
 ) {
 	meshSubmesh* sm = ent->mesh;
 
@@ -246,7 +256,8 @@ static void doRenderEntity(
 			atmInfo,
 			atmTrans,
 			view,
-			proj
+			proj,
+			exposure
 		);
 	}
 }
@@ -290,11 +301,14 @@ static void render(window* win) {
 	mat4 view = matInv4(camTrans);
 	float aspect = win->fbHeight > 0 ? (float)win->fbWidth / win->fbHeight : 1.0f;
 	mat4 proj = matPersp(
-		camInfo->fov,
+		getCameraFov(camInfo),
 		camInfo->nearPlane,
 		camInfo->farPlane,
 		aspect
 	);
+
+	// get exposure
+	float exposure = getCameraExposure(camInfo);
 
 	// set entity depth
 	glDepthFunc(GL_LESS);
@@ -310,7 +324,8 @@ static void render(window* win) {
 			atmInfo,
 			atmTrans,
 			view,
-			proj
+			proj,
+			exposure
 		);
 
 		cur = cur->next;
@@ -321,7 +336,7 @@ static void render(window* win) {
 	glDepthMask(GL_FALSE);
 
 	// render skybox
-	doRenderSkybox(ctx, atmInfo, view, proj);
+	doRenderSkybox(ctx, atmInfo, view, proj, exposure);
 
 	// set entity depth again
 	glDepthMask(GL_TRUE);
@@ -358,6 +373,17 @@ winRenderCallback makeRenderCallback(scene* scn) {
 		ctx,
 		freeRender
 	};
+}
+
+float getCameraFov(camera* cam) {
+	float fov = 2.0f * atan2f(CAMERA_GAUGE, 2.0f * cam->focalLength);
+	return fov * RAD2DEG;
+}
+
+float getCameraExposure(camera* cam) {
+	float ev = cam->iso / (100 * cam->aperture * cam->aperture);
+
+	return ev * cam->shutterSpeed;
 }
 
 // -- views
@@ -541,8 +567,11 @@ void printRenderScene(scene* scn) {
 
 	// print camera
 	if(rnd->camera.info) {
-		printf("Camera Info: Fov: %g, Near: %g, Far: %g\n",
-			rnd->camera.info->fov,
+		printf("Camera Info: Focal length: %f, ISO: %f, Shutter Speed: %f, Aperture: %f, Near: %f, Far: %f",
+			rnd->camera.info->focalLength,
+			rnd->camera.info->iso,
+			rnd->camera.info->shutterSpeed,
+			rnd->camera.info->aperture,
 			rnd->camera.info->nearPlane,
 			rnd->camera.info->farPlane);
 

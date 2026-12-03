@@ -514,27 +514,40 @@
 ;   Constructs a camera descriptor.
 ;
 ;   Parameters:
-;     far-plane  - Far clipping plane.
-;     near-plane - Near clipping plane.
-;     fov        - Vertical field of view.
+;     focal-length  - Camera focal length, in mm.
+;     iso           - Sensor ISO sensitivity.
+;     shutter-speed - Exposure time, in milliseconds. 
+;     aperture      - Aperture f-number.
+;     near-plane    - Near clipping plane.
+;     far-plane     - Far clipping plane.
 ;
 ;   Returns:
-;     A list containing (far-plane near-plane fov).
+;     A list containing
+;     (focal-length iso shutter-speed aperture near-plane far-plane).
 
-(define (camera far-plane near-plane fov)
-  (list far-plane near-plane fov))
+(define (camera focal-length iso shutter-speed aperture near-plane far-plane)
+  (list focal-length iso shutter-speed aperture near-plane far-plane))
 
 
 ; Accessors for camera descriptors.
 
-(define (get-camera-far-plane camera)
+(define (get-camera-focal-length camera)
   (car camera))
 
-(define (get-camera-near-plane camera)
+(define (get-camera-iso camera)
   (car (cdr camera)))
 
-(define (get-camera-fov camera)
+(define (get-camera-shutter-speed camera)
   (car (cdr (cdr camera))))
+
+(define (get-camera-aperture camera)
+  (car (cdr (cdr (cdr camera)))))
+
+(define (get-camera-near-plane camera)
+  (car (cdr (cdr (cdr (cdr camera))))))
+
+(define (get-camera-far-plane camera)
+  (car (cdr (cdr (cdr (cdr (cdr camera)))))))
 
 
 ; atmosphere

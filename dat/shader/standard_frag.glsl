@@ -66,6 +66,7 @@ uniform bool uHasAlbedoMap;       // albedo map flag     bool
 uniform bool uHasMetallicMap;     // metallic map flag   bool
 uniform bool uHasRoughnessMap;    // roughness map flag  bool
 uniform bool uHasEmissionMap;     // emission map flag   bool
+uniform float uExposure;          // camera exposure     float
 
 /*
  * Lambertian diffuse term. It is expressed as:
@@ -346,6 +347,6 @@ void main() {
 	vec3 color = Lo;
 
     // tonemap final color and output it
-	color = tonemap(color);
+	color = tonemap(color * uExposure);
 	oColor = vec4(color, 1.0);
 }

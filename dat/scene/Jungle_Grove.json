@@ -30,7 +30,10 @@
 					"name" : "Camera",
 					"type" : "camera",
 					"value" : {
-						"fov" : 90.000000,
+						"focalLength" : 20.000000,
+						"iso" : 400.000000,
+						"shutterSpeed" : 10.000000,
+						"aperture" : 5.600000,
 						"nearPlane" : 0.020000,
 						"farPlane" : 3000.000000
 					}

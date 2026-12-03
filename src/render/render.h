@@ -55,17 +55,35 @@ winRenderCallback makeRenderCallback(scene* scn);
 
 // -- objects
 
+// vertical gauge (resolution) of camera film, in mm
+#define CAMERA_GAUGE 24.0f
+
 // definition of camera 
 typedef struct {
-	// camera field of view
-	float fov;
+	// camera focal length in mm
+	float focalLength;
 
-	// camera near plane
+	// camera sensor ISO sensitivity
+	float iso;
+
+	// camera exposure time, in ms 
+	float shutterSpeed;
+
+	// camera aperture f-number
+	float aperture;
+
+	// camera near clipping plane
 	float nearPlane;
 
-	// camera far plane
+	// camera far clipping plane
 	float farPlane;
 } camera;
+
+// gets camera field of view from parameters
+float getCameraFov(camera* cam);
+
+// gets camera exposure from parameters
+float getCameraExposure(camera* cam);
 
 // definition of atmosphere 
 typedef struct {
