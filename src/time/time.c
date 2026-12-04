@@ -1,6 +1,10 @@
 #include "time.h"
 #include <GLFW/glfw3.h>
 
+float absTime() {
+	return glfwGetTime();
+}
+
 // stored last time
 double lastTime = 0;
 

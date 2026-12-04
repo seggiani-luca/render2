@@ -1,0 +1,43 @@
+#version 430 core
+
+/*
+ * Vert code of water shader. The same as the standard vert code. TODO
+ * eventually we want to support live mesh displacement.
+ *
+ * All of this is passed to the frag code.
+ */
+
+                                       // attribute        format
+layout(location = 0) in vec3 aPos;     // vertex position  x, y, z
+layout(location = 1) in vec2 aUV;      // vertex UV        u, v
+layout(location = 2) in vec3 aNormal;  // vertex normal    x, y, z
+layout(location = 3) in vec3 aColor;   // vertex color     r, g, b
+
+                                       // output           format
+/* gl_Position */                      // out position     x, y, z (implicit)
+out vec2 vUV;                          // out UV           u, v 
+out vec3 vNormal;                      // out normal       x, y, z
+out vec3 vColor;                       // out color        r, g, b
+out vec3 vViewDir;                     // out view vector  x, y, z
+
+                                       // uniform          format
+uniform mat4 uModel;                   // model transform  matrix 
+uniform mat4 uView;                    // view             matrix
+uniform mat4 uProjection;              // projection       matrix
+uniform vec3 uCameraPos;               // camera position  x, y, z
+
+void main() {
+	// calculate world position
+	vec3 worldPos = vec3(uModel * vec4(aPos, 1.0));
+
+	// calculate projected position
+	gl_Position = uProjection * uView * vec4(worldPos, 1.0);
+
+	// pass over other parameters
+	vUV = aUV;
+	vNormal = mat3(transpose(inverse(uModel))) * aNormal;
+	vColor = aColor;
+
+	// calculate view direction
+	vViewDir = uCameraPos - worldPos;
+}

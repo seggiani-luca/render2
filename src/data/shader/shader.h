@@ -78,8 +78,12 @@ typedef enum {
 	AMBIENT_COLOR,
 	AMBIENT_MAP,
 	HAS_AMBIENT_MAP,
+	
+	// other info
+	TIME,
 
 	// material info
+	OPACITY,
 	ALBEDO_COLOR,
 	ALBEDO_MAP,
 	EMISSION,
@@ -162,6 +166,14 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 		.name = "uHasAmbientMap",
 		.type = UNIFORM_1I
 	},
+	[TIME] = {
+		.name = "uTime",
+		.type = UNIFORM_1F
+	},
+	[OPACITY] = {
+		.name = "uOpacity",
+		.type = UNIFORM_1F
+	},
 	[ALBEDO_COLOR] = {
 		.name = "uAlbedoCol",
 		.type = UNIFORM_3FV
@@ -182,7 +194,7 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 	},
 	[METALLIC] = {
 		.name = "uMetallic",
-		.type = UNIFORM_1F
+		.type = UNIFORM_3FV 
 	},
 	[METALLIC_MAP] = {
 		.name = "uMetallicMap",
@@ -191,7 +203,7 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 	},
 	[ROUGHNESS] = {
 		.name = "uRoughness",
-		.type = UNIFORM_1F
+		.type = UNIFORM_3FV 
 	},
 	[ROUGHNESS_MAP] = {
 		.name = "uRoughnessMap",

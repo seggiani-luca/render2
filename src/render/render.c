@@ -1,5 +1,6 @@
 #include "render.h"
 #include "../scene/scene.h"
+#include "../time/time.h"
 #include "../exception/exception.h"
 #include <math.h>
 #include <stdlib.h>
@@ -153,7 +154,7 @@ static void doRenderSkybox(
 }
 
 // actually renders a surface using the given material
-static void renderSurface(
+static void doRenderSurface(
 	meshSurface* surface,
 	material* mat,
 	mat4 model,
@@ -193,6 +194,13 @@ static void renderSurface(
 	sendUniform(shd, AMBIENT_COLOR, &atmInfo->ambient.r);
 	sendUniform(shd, AMBIENT_MAP,
 		atmInfo->ambientMap ? atmInfo->ambientMap->data : NULL);
+
+	// send time
+	float time = absTime();
+	sendUniform(shd, TIME, &time);
+	
+	// send opacity
+	sendUniform(shd, OPACITY, &mat->opacity);
 	
 	// send albedo 
 	sendUniform(shd, ALBEDO_COLOR, &mat->albedoCol.r);
@@ -220,46 +228,6 @@ static void renderSurface(
 	// issue draw call
 	glDrawArrays(GL_TRIANGLES, 0, surface->vertCount);
 	GL_ERR("draw call issue");
-}
-
-// actually renders an entity
-static void doRenderEntity(
-    renderEntity* ent,
-    mat4 camTrans,
-    atmosphere* atmInfo,
-    mat4 atmTrans,
-    mat4 view,
-    mat4 proj,
-	float exposure
-) {
-	meshSubmesh* sm = ent->mesh;
-
-	for(size_t i = 0; i < sm->surfaceCount; i++) {
-		// get surface
-		meshSurface* surface = getMeshSurface(sm, i);
-
-		// skip empty surfaces
-		if(!surface->vertCount) continue;
-
-		// get material
-		material* mat = materialBlockGet(ent->materials, i);
-		
-		// skip when no material is present 
-		if(!mat) continue;
-
-		// render using the currently supplied material
-		renderSurface(
-			surface,
-			mat,
-			ent->transform,
-			camTrans,
-			atmInfo,
-			atmTrans,
-			view,
-			proj,
-			exposure
-		);
-	}
 }
 
 // actually renders a scene
@@ -299,7 +267,10 @@ static void render(window* win) {
 
 	// get view and projection matrices
 	mat4 view = matInv4(camTrans);
-	float aspect = win->fbHeight > 0 ? (float)win->fbWidth / win->fbHeight : 1.0f;
+	float aspect = win->fbHeight > 0
+		? (float)win->fbWidth / win->fbHeight
+		: 1.0f;
+
 	mat4 proj = matPersp(
 		getCameraFov(camInfo),
 		camInfo->nearPlane,
@@ -310,16 +281,25 @@ static void render(window* win) {
 	// get exposure
 	float exposure = getCameraExposure(camInfo);
 
-	// set entity depth
+	// render skybox
+	glDepthFunc(GL_LEQUAL);
+	glDepthMask(GL_FALSE);
+	doRenderSkybox(ctx, atmInfo, view, proj, exposure);
+
+	// restore depth state
 	glDepthFunc(GL_LESS);
 	glDepthMask(GL_TRUE);
 
-	// go through all render entities
-	renderEntity* cur = rnd->root;
+	// render opaque surfaces
+	glDisable(GL_BLEND);
+	glEnable(GL_DEPTH_TEST);
+
+	renderEntity* cur = rnd->opaque;
 	while(cur) {
-		// render entity
-		doRenderEntity(
-			cur,
+		doRenderSurface(
+			cur->mesh,
+			cur->material,
+			cur->transform,
 			camTrans,
 			atmInfo,
 			atmTrans,
@@ -331,18 +311,33 @@ static void render(window* win) {
 		cur = cur->next;
 	}
 
-	// set skybox depth
-	glDepthFunc(GL_LEQUAL);
+	// render transparent surfaces
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glDepthMask(GL_FALSE);
 
-	// render skybox
-	doRenderSkybox(ctx, atmInfo, view, proj, exposure);
+	cur = rnd->transparent;
+	while(cur) {
+		// render using the currently supplied material
+		doRenderSurface(
+			cur->mesh,
+			cur->material,
+			cur->transform,
+			camTrans,
+			atmInfo,
+			atmTrans,
+			view,
+			proj,
+			exposure
+		);
 
-	// set entity depth again
+		cur = cur->next;
+	}
+
+	// restore state
 	glDepthMask(GL_TRUE);
-	glDepthFunc(GL_LESS);
+	glDisable(GL_BLEND);
 }
-
 // frees a render context
 static void freeRender(void* vCtx) {
 	if(!vCtx) return;
@@ -459,10 +454,10 @@ static mat4 renderScTransform(const renderSceneIter* it) {
 }
 
 // appends render entity to render scene
-static void appendRenderEntity(renderScene* scn, renderEntity* ent) {
+static void appendRenderEntity(renderList* list, renderEntity* ent) {
 	// append
-	ent->next = scn->root;
-	scn->root = ent;
+	ent->next = *list;
+	*list = ent;
 }
 
 void newRenderScene(scene* scn) {
@@ -496,7 +491,7 @@ void updateRenderScene(scene* scn) {
 		// get mesh (field)
 		meshField* meshF = (meshField*)getField(cur, REN_MESH_NAME);
 		mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
-		int submsh = meshF ? meshF->submesh : 0;
+		int submshIdx = meshF ? meshF->submesh : 0;
 
 		// get material (field)
 		materialField* matF = (materialField*)getField(cur, REN_MATERIAL_NAME);
@@ -524,14 +519,38 @@ void updateRenderScene(scene* scn) {
 
 		// check renderable entity
 		if(transformF && msh && mats) {
-			// create entity
-			renderEntity* ent = arenaAlloc(&rnd->a, sizeof(renderEntity));
-			ent->transform = curTrans;
-			ent->mesh = getMeshSubmesh(msh, submsh);
-			ent->materials = mats;
+			meshSubmesh* submesh = getMeshSubmesh(msh, submshIdx);
+			if(!submesh) continue;
 
-			// append
-			appendRenderEntity(rnd, ent);
+			// iterate over submesh surfaces
+			for(size_t i = 0; i < submesh->surfaceCount; i++) {
+				meshSurface* surface = &submesh->surfaces[i];
+
+				// get corresponding material
+				material* mat = mats->refs[i]
+					? mats->refs[i]->data
+					: NULL;
+
+				if(!mat) continue;
+
+				// create render entity
+				renderEntity* ent = arenaAlloc(&rnd->a, sizeof(renderEntity));
+				ent->transform = curTrans;
+				ent->mesh = surface;
+				ent->material = mat;
+				ent->next = NULL;
+
+				// classify by blend mode
+				switch(mat->blend) {
+					case BLEND_OPAQUE:
+						appendRenderEntity(&rnd->opaque, ent);
+						break;
+					case BLEND_TRANSPARENT:
+						appendRenderEntity(&rnd->transparent, ent);
+						break;
+					default: break;
+				}
+			}
 		}
 	} while(renderScIterNext(&iter));
 }
@@ -556,6 +575,22 @@ void freeRenderScene(scene* scn) {
 
 	// free arena
 	freeArena(&rnd->a);
+}
+
+// prints a render list
+void printRenderList(renderList list) {
+	// render entities
+	renderEntity* cur = list;
+	while(cur) {
+		printf("Mesh: %p\n", (void*)cur->mesh);
+		printf("Material: %p\n", (void*)cur->material);
+
+		printf("Transform:\n");
+		matPrint4(cur->transform);
+
+		printf("\n");
+		cur = cur->next;
+	}
 }
 
 void printRenderScene(scene* scn) {
@@ -592,19 +627,12 @@ void printRenderScene(scene* scn) {
 		printf("\n");
 	}
 
-	// render entities
-	printf("Render Entities:\n");
-	renderEntity* cur = rnd->root;
-	while(cur) {
-		printf("Mesh: %p\n", (void*)cur->mesh);
-		printf("Material: %p\n", (void*)cur->materials);
-
-		printf("Transform:\n");
-		matPrint4(cur->transform);
-
-		printf("\n");
-		cur = cur->next;
-	}
+	// render lists
+	printf("Opaque entities:\n");
+	printRenderList(rnd->opaque);
+	
+	printf("Transparent entities:\n");
+	printRenderList(rnd->transparent);
 
 	printf("\n");
 }

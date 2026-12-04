@@ -9,10 +9,22 @@
 
 // -- material 
 
+// material blend mode
+typedef enum {
+    BLEND_OPAQUE,
+    BLEND_TRANSPARENT
+} blendMode;
+
 // material data type
 typedef struct {
 	// material shader
 	shader* shader;
+
+	// blend mode
+	blendMode blend;
+
+	// opacity
+	float opacity;
 
 	// albedo color
 	color albedoCol;
@@ -27,13 +39,13 @@ typedef struct {
 	texture* emissionMap;
 
 	// metallic
-	float metallic;
+	color metallic;
 
 	// metallic map 
 	texture* metallicMap;
 
 	// roughness
-	float roughness;
+	color roughness;
 	
 	// roughness map 
 	texture* roughnessMap;

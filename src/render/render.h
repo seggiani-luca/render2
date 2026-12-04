@@ -111,15 +111,18 @@ struct renderEntity {
 	mat4 transform;
 
 	// submesh of entity
-	meshSubmesh* mesh;
+	meshSurface* mesh;
 
 	// material block of entity
-	materialBlock* materials;
+	material* material;
 
 	// next render entity in list
 	struct renderEntity* next;
 };
 typedef struct renderEntity renderEntity;
+
+// rendering list
+typedef renderEntity* renderList;
 
 // a rendering view of a scene
 typedef struct {
@@ -144,8 +147,11 @@ typedef struct {
 		mat4 transform;
 	} atmosphere;
 
-	// root of scene hierarchy
-	renderEntity* root;
+	// opaque render list 
+	renderList opaque;
+	
+	// transparent render list 
+	renderList transparent;
 } renderScene;
 
 // creates rendering view of a scene

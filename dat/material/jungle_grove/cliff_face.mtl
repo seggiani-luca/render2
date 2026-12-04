@@ -1,3 +1,5 @@
+blend opaque 
+
 # shaders
 
 vert dat/shader/standard_vert.glsl
@@ -5,6 +7,7 @@ frag dat/shader/standard_frag.glsl
 
 # parameters
 
+opacity      1.00000
 albedo_color 1.000000 1.000000 1.000000
 roughness    1.000000 1.000000 1.000000
 metallic     0.000000 0.000000 0.000000

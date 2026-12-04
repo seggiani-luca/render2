@@ -7,7 +7,7 @@ extern int materialDecode(material* material, FILE* file);
 
 void materialPrint(void* dat) {
 	material* mat = (material*)dat;
-	printf("Material (metallic: %f, roughness: %f)", mat->metallic, mat->roughness);
+	printf("Material (opacity: %f)", mat->opacity);
 }
 
 void* material_import(FILE* file) {
