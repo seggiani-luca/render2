@@ -72,6 +72,9 @@ value* nativeQuatNormalized(arena* a, environment* env, value* args);
 // definition of native quaternion from angle / axis function
 value* nativeQuatAngleAxis(arena* a, environment* env, value* args);
 
+// definition of native quaternion vector rotation 
+value* nativeQuatRotate(arena* a, environment* env, value* args);
+
 // native quaternion to euler function
 value* nativeQuatToEuler(arena* a, environment* env, value* args);
 

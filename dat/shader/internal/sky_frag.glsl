@@ -1,5 +1,5 @@
 #version 430 core
-#include "dat/shader/include/lib.glsl"
+#include "dat/shader/include/utils.glsl"
 
 /*
  * Frag code of equirectangular skybox shader. What we want to do is:

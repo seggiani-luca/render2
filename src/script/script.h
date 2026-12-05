@@ -1,7 +1,7 @@
 #ifndef SCRIPT_H
 #define SCRIPT_H
 
-#define NUM_CUSTOM_NATIVE_ENTRIES 38
+#define NUM_CUSTOM_NATIVE_ENTRIES 39
 #include "lisp/lisp.h"
 #include "field/field.h"
 

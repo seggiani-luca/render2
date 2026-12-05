@@ -527,10 +527,7 @@ void updateRenderScene(scene* scn) {
 				meshSurface* surface = &submesh->surfaces[i];
 
 				// get corresponding material
-				material* mat = mats->refs[i]
-					? mats->refs[i]->data
-					: NULL;
-
+				material* mat = materialBlockGet(mats, i);
 				if(!mat) continue;
 
 				// create render entity

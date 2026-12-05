@@ -1280,6 +1280,45 @@ value* nativeQuatAngleAxis(arena* a, environment* env, value* args) {
 	throw;
 }
 
+value* nativeQuatRotate(arena* a, environment* env, value* args) {
+	if(args->type != VAL_CONS) {
+		logEvent(ERROR, EXEC, "Quaternion rotate requires first argument");
+		throw;
+	}
+
+	// get arguments
+	value* lhs = evaluateValue(a, env, args->cons.car);
+	args = args->cons.cdr;
+
+	if(args->type != VAL_CONS) {
+		logEvent(ERROR, EXEC, "Invalid quaternion arguments to rotate");
+		throw;
+	}
+
+	value* rhs = evaluateValue(a, env, args->cons.car);
+	args = args->cons.cdr;
+
+	if(args->type != VAL_NIL) {
+		logEvent(ERROR, EXEC, "Invalid vector arguments to quaternion rotate");
+		throw;
+	}
+
+	// argument buffers
+	quat quatVal;
+	float3 vecVal;
+	float3 result;
+
+	// check arguments
+	if(isVector((float*)&quatVal, lhs) == 4
+	&& isVector((float*)&vecVal, rhs) == 3) {
+		result = quatRotate(quatVal, vecVal);
+		return vectorGet(a, (float*)&result, 3);
+	}
+
+	logEvent(ERROR, EXEC, "Invalid arguments to quaternion rotate");
+	throw;
+}
+
 value* nativeQuatToEuler(arena* a, environment* env, value* args) {
 	if(args->type != VAL_CONS) {
 		logEvent(ERROR, EXEC, "Quaternion to euler requires first argument");

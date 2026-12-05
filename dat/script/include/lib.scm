@@ -412,6 +412,16 @@
 ;   Returns:
 ;     A quaternion.
 
+; quat-rotate
+;   Rotates a 3D vector by a quaternion.
+;
+;   Parameters:
+;     quaternion - A rotation quaternion.
+;     vector     - A 3D vector.
+;
+;   Returns:
+;     The rotated 3D vector.
+
 ; quat-to-euler
 ;   Converts a quaternion to XYZ extrinsic Euler angles (roll, pitch, yaw).
 ;   Returns a 3D vector containing the X, Y and Z angles.

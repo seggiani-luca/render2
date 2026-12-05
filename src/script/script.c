@@ -534,6 +534,7 @@ nativeEnvEntry customNativeEntriesHelper[NUM_CUSTOM_NATIVE_ENTRIES] = {
 	{ .key = "quat-norm",        .fn = nativeQuatNorm       },
 	{ .key = "quat-normalize",   .fn = nativeQuatNormalized },
 	{ .key = "quat-angle-axis",  .fn = nativeQuatAngleAxis  },
+	{ .key = "quat-rotate",      .fn = nativeQuatRotate     },
 	{ .key = "quat-to-euler",    .fn = nativeQuatToEuler    },
 	{ .key = "euler-to-quat",    .fn = nativeEulerToQuat    },
 

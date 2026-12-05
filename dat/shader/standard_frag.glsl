@@ -1,5 +1,5 @@
 #version 430 core
-#include "dat/shader/include/lib.glsl"
+#include "dat/shader/include/standard.glsl"
 
 /*
  * Frag code of standard shader. Calculates an approximation of the rendering
