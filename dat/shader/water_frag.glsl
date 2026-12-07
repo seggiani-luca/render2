@@ -45,6 +45,8 @@ uniform bool uHasMetallicMap;     // repurposeed map flag bool
 uniform bool uHasRoughnessMap;    // roughness map flag   bool
 uniform bool uHasEmissionMap;     // emission map flag    bool
 uniform float uExposure;          // camera exposure      float
+uniform mat4 uLight;              // light space         matrix
+uniform sampler2D uShadow;        // shadow map          texture
 
 void main() {
 	// sample textures
@@ -58,19 +60,22 @@ void main() {
 	vec3 V = normalize(vViewDir); // \omega_o
 	vec3 H = normalize(L + V);
 
-	// approximate water rendering 
-	vec3 brdf = WaterBRDF(N, V, L, H, albedo, roughness);
-	float NdotL = max(dot(N, L), 0.0);
-	vec3 Lo = emission + brdf * uSunCol * NdotL;
-	
-	// include ambient term
+	// compute ambient term
 	vec3 ambient = WaterAmbient(
 		N, V, L, H,
 		albedo, roughness,
 		uAmbientCol, uAmbientMap, uHasAmbientMap
 	);
-	Lo += ambient;
+	vec3 Lo = ambient;
+	
+	// compute shadow occlusion
+	float shadow = ShadowOcclusion(vWorldPos, uLight, uShadow);
 
+	// approximate water rendering 
+	vec3 brdf = WaterBRDF(N, V, L, H, albedo, roughness);
+	float NdotL = max(dot(N, L), 0.0);
+	Lo += (emission + brdf * uSunCol * NdotL) * (1 - shadow);
+	
 	// calculate final color
 	vec3 color = Lo;
 

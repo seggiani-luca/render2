@@ -213,3 +213,29 @@ vec3 Ambient(
 	// return diffuse and specular
 	return kd * diffuse + specular;
 }
+
+/*
+ * Computes shadow occlusion from world position of fragment, light space
+ * transformation matrix and shadow map, comparing depth of the current
+ * fragment to recorded depth at the same light space point.
+ */
+float ShadowOcclusion(vec3 worldPos, mat4 light, sampler2D shadow) {
+	// project world point to light space point 
+	vec3 proj = (light * vec4(worldPos, 1.0)).xyz;
+
+	// convert to texture space
+	proj = proj * 0.5 + 0.5;
+	if(any(lessThan(proj, vec3(0.0))) ||
+	   any(greaterThan(proj, vec3(1.0))))
+		return 0.0;
+
+	// get current and recorded depth
+	float recordedDepth = texture(shadow, proj.xy).r;
+	float currentDepth = proj.z;
+
+	// bias to fix acne
+    float bias = 0.005;
+
+	// occlusion test
+	return currentDepth - bias > recordedDepth ? 1.0 : 0.0;
+}

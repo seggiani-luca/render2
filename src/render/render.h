@@ -39,7 +39,7 @@
 #define SHADOW_FRAG_PATH "dat/shader/internal/shadow_frag.glsl"
 
 // shadow map resolution
-#define SHADOW_MAP_RESOLUTION 1024
+#define SHADOW_MAP_RESOLUTION 4096 
 
 // -- rendering
 

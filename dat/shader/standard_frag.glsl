@@ -44,6 +44,7 @@ in vec2 vUV;                      // vertex UV           u, v
 in vec3 vNormal;                  // vertex normal       x, y, z
 in vec3 vColor;                   // vertex color        r, g, b
 in vec3 vViewDir;                 // view vector         x, y, z
+in vec3 vWorldPos;                // world position      x, y, z
 
                                   // output              format
 out vec4 oColor;                  // out color           r, g, b, d
@@ -67,6 +68,8 @@ uniform bool uHasMetallicMap;     // metallic map flag   bool
 uniform bool uHasRoughnessMap;    // roughness map flag  bool
 uniform bool uHasEmissionMap;     // emission map flag   bool
 uniform float uExposure;          // camera exposure     float
+uniform mat4 uLight;              // light space         matrix
+uniform sampler2D uShadow;        // shadow map          texture
 
 void main() {
 	// alpha clip
@@ -84,21 +87,24 @@ void main() {
 	vec3 L = normalize(uSunDir);  // \omega_i of the sun 
 	vec3 V = normalize(vViewDir); // \omega_o
 	vec3 H = normalize(L + V);
-
-	// approximate the BRDF using the Cook-Torrance BRDF approximation
-	vec3 brdf = CookTorranceBRDF(N, V, L, H, albedo, metallic, roughness);
-
-	// approximate solution of the rendering equation
-	float NdotL = max(dot(N, L), 0.0);
-	vec3 Lo = emission + brdf * uSunCol * NdotL;
-
-	// include ambient term
+	
+	// compute ambient term 
 	vec3 ambient = Ambient(
 		N, V, L, H,
 		albedo, metallic, roughness,
 		uAmbientCol, uAmbientMap, uHasAmbientMap
 	);
-	Lo += ambient;
+	vec3 Lo = ambient;
+
+	// compute shadow occlusion
+	float shadow = ShadowOcclusion(vWorldPos, uLight, uShadow);
+	
+	// approximate the BRDF using the Cook-Torrance BRDF approximation
+	vec3 brdf = CookTorranceBRDF(N, V, L, H, albedo, metallic, roughness);
+
+	// approximate solution of the rendering equation
+	float NdotL = max(dot(N, L), 0.0);
+	Lo += (emission + brdf * uSunCol * NdotL) * (1 - shadow);
 
 	// calculate final color
 	vec3 color = Lo;

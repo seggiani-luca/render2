@@ -9,12 +9,12 @@
 #define DEG2RAD (M_PI / 180.0f)
 
 // distance of sun
-#define SUN_DISTANCE 50.0f
+#define SUN_DISTANCE 500.0f
 
 // shadow map parameters
-#define SHADOW_MAP_SIZE 100.0f
-#define SHADOW_MAP_NEAR 0.1f
-#define SHADOW_MAP_FAR  100.0f
+#define SHADOW_MAP_SIZE 500.0f
+#define SHADOW_MAP_NEAR 200.0f
+#define SHADOW_MAP_FAR  800.0f
 
 // -- vectors
 

@@ -15,6 +15,7 @@
 layout(location = 0) in vec3 aPos;  // vertex         x, y, z
 
                                     // output         format
+/* gl_Position */                   // out position   x, y, z (implicit)
 out vec3 skyDir;                    // out sky vector x, y, z
 
                                     // uniform        format

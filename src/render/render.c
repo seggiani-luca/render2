@@ -240,6 +240,9 @@ static void doRenderShadows(
 		// send transform matrices
 		sendUniform(shd, MODEL, &cur->transform);
 		sendUniform(shd, LIGHT, &light);
+	
+		// send albedo (for alpha clipping)
+		sendUniform(shd, ALBEDO_MAP, cur->material->albedoMap);
 
 		// setup VAO
 		glBindVertexArray(cur->mesh->vao);
@@ -392,7 +395,8 @@ static void render(window* win) {
 	glDepthMask(GL_FALSE);
 	doRenderSkybox(ctx, atmInfo, view, proj, exposure);
 
-	// restore depth state
+	// setup depth state for shadows
+	glEnable(GL_DEPTH_TEST);
 	glDepthFunc(GL_LESS);
 	glDepthMask(GL_TRUE);
 
@@ -410,6 +414,10 @@ static void render(window* win) {
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	glViewport(0, 0, win->fbWidth, win->fbHeight);
 
+	// setup depth test for objects 
+	glDepthFunc(GL_LESS);
+	glDepthMask(GL_TRUE);
+	
 	// render opaque surfaces
 	glDisable(GL_BLEND);
 	glEnable(GL_DEPTH_TEST);

@@ -261,9 +261,9 @@ mat4 matOrtho(float left, float right,
     m.f =  2.0f / (top - bottom);
     m.k = -2.0f / (far - near);
 
-    m.m = -(right + left) / (right - left);
-    m.n = -(top + bottom) / (top - bottom);
-    m.o = -(far + near) / (far - near);
+    m.d = -(right + left) / (right - left);
+    m.h = -(top + bottom) / (top - bottom);
+    m.l = -(far + near) / (far - near);
 
     m.p = 1.0f;
 
@@ -496,7 +496,7 @@ float* mat4ExForward(mat4* m) {
 mat4 mat4LightProjection(mat4* m) {
 	// extract sun position fro sun vector
 	float3 forward = *(float3*)mat4ExForward(m);
-	float3 pos = vecMul3(forward, -SUN_DISTANCE);
+	float3 pos = vecMul3(forward, SUN_DISTANCE);
 
 	// create sun transform matrix
 	mat4 trans = *m;
@@ -507,9 +507,9 @@ mat4 mat4LightProjection(mat4* m) {
 
     // create orthographic projection
     mat4 proj = matOrtho(
-        -30.0f, 30.0f,
-        -30.0f, 30.0f,
-        0.1f, 100.0f
+        -SHADOW_MAP_SIZE / 2, SHADOW_MAP_SIZE / 2,
+        -SHADOW_MAP_SIZE / 2, SHADOW_MAP_SIZE / 2,
+        SHADOW_MAP_NEAR, SHADOW_MAP_FAR 
     );
 
 	// return light projection matrix

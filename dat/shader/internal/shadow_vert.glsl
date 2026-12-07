@@ -8,17 +8,30 @@
  * The frag code just needs to write the depth buffer. 
  */
 
-                                    // attribute      format
-layout(location = 0) in vec3 aPos;  // vertex         x, y, z
+                                       // attribute           format
+layout(location = 0) in vec3 aPos;     // vertex position     x, y, z
+layout(location = 1) in vec2 aUV;      // vertex UV           u, v
+layout(location = 2) in vec3 aNormal;  // vertex normal       x, y, z
 
-                                    // uniform        format
-uniform mat4 uLight;                // light space    matrix
-uniform mat4 uModel;                // model          matrix
+                                       // output         format
+/* gl_Position */                      // out position   x, y, z (implicit)
+out vec2 vUV;                          // out UV         u, v 
+
+                                       // uniform        format
+uniform mat4 uLight;                   // light space    matrix
+uniform mat4 uModel;                   // model          matrix
 
 void main() {
 	// compute vertex position in scene
-    vec4 worldPos = uModel * vec4(aPos, 1.0);
+    vec3 worldPos = (uModel * vec4(aPos, 1.0)).xyz;
+    vec3 worldNormal = normalize(mat3(transpose(inverse(uModel))) * aNormal);
+
+	// add a normal offset
+    worldPos += worldNormal * 0.5;
 
 	// calculate projected position seen from light
-    gl_Position = uLight * worldPos;
+    gl_Position = uLight * vec4(worldPos, 1.0);
+	
+	// pass over other parameters
+    vUV = aUV;
 }
