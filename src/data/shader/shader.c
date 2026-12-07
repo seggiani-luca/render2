@@ -143,6 +143,15 @@ void sendUniform(shader* shd, shaderUniform uniform, const void* data) {
 			texUnit++;
 			break;
 		}
+
+		case UNIFORM_TEX_RAW: {
+			glActiveTexture(GL_TEXTURE0 + texUnit);
+			glBindTexture(GL_TEXTURE_2D, *(const GLuint*)data);
+			glUniform1i(location, texUnit);
+
+			texUnit++;
+			break;
+		}
 	}
 
 	GL_ERR(uniformInfos[uniform].name);

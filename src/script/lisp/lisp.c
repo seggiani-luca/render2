@@ -3,6 +3,7 @@
 #include "../../parse/parse.h"
 #include "../../exception/exception.h"
 #include "../script.h"
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -153,6 +154,15 @@ value* makeNil() {
 	};
 
 	return &nil; 
+}
+
+value* makeCustom(arena* a, int type, uintptr_t val) {
+	value* nu = frAllocate(a, sizeof(value));
+	nu->type = VAL_OTHER;
+	nu->other.type = type;
+	nu->other.value = val;
+
+	return nu;
 }
 
 // -- sugar
@@ -485,6 +495,11 @@ void printNil(value* val __attribute__ ((unused))) {
 	printf("()");
 }
 
+// prints a custom value 
+void printOther(value* val) {
+	printf("%lx, (type: %d)", val->other.value, val->other.type);
+}
+
 // actually prints a value, taking depth into account 
 void doPrintValue(value* val, int depth) {
 	// distinguish value type
@@ -496,7 +511,8 @@ void doPrintValue(value* val, int depth) {
 		case VAL_CONS:     printList(val, depth);     break;
 		case VAL_FUNCTION: printFunction(val, depth); break;
 		case VAL_NATIVE:   printNative(val);          break;
-		case VAL_NIL:  	   printNil(val);             break;
+		case VAL_NIL: 	   printNil(val);             break;
+		case VAL_OTHER:    printOther(val);           break;
 		default: break;
 	}
 }
@@ -731,27 +747,13 @@ void cleanEnvironment(environment *env) {
 
 // definition of native arithmetic function
 value* nativeArithm(arena* a, environment* env, value* args, arithmFunc func) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Arithmetic op. requires first argument");
-		throw;
-	}
+	ARG_NEXT(lhs, "Arithmetic op. requires first argument");
+	ARG_CHECK(lhs, VAL_NUMBER, "Invalid lhs arguments to arithmetic op.");
 
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
+	ARG_NEXT(rhs, "Invalid lhs arguments to arithmetic op.");
+	ARG_CHECK(rhs, VAL_NUMBER, "Invalid rhs arguments to arithmetic op.");
 
-	if(lhs->type != VAL_NUMBER || args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to arithmetic op.");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(rhs->type != VAL_NUMBER || args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to arithmetic op.");
-		throw;
-	}
+	ARG_END("Invalid rhs arguments to arithmetic op.");
 
 	// make result
 	return makeNumber(a,
@@ -759,56 +761,29 @@ value* nativeArithm(arena* a, environment* env, value* args, arithmFunc func) {
 	);
 }
 
-// definition of native add function
-float add(float a, float b) { return a + b; }
-value* nativeAdd(arena* a, environment* env, value* args) {
-	return nativeArithm(a, env, args, add);
-}
+#define ARITHM_NATIVE(name, fnName, expr)                  \
+	float fnName(float a, float b) { return (expr); }      \
+	value* native##name(arena* a, environment* env, value* args) { \
+	    return nativeArithm(a, env, args, fnName);         \
+	}
 
-// definition of native sub function
-float sub(float a, float b) { return a - b; }
-value* nativeSub(arena* a, environment* env, value* args) {
-	return nativeArithm(a, env, args, sub);
-}
-
-// definition of native mul function
-float mul(float a, float b) { return a * b; }
-value* nativeMul(arena* a, environment* env, value* args) {
-	return nativeArithm(a, env, args, mul);
-}
-
-// definition of native div function
-float divs(float a, float b) { return a / b; }
-value* nativeDiv(arena* a, environment* env, value* args) {
-	return nativeArithm(a, env, args, divs);
-}
+ARITHM_NATIVE(Add, add,  a + b)
+ARITHM_NATIVE(Sub, sub,  a - b)
+ARITHM_NATIVE(Mul, mul,  a * b)
+ARITHM_NATIVE(Div, divs, a / b)
 
 // typedef for relational functions
 typedef int (*relateFunc)(float a, float b);
 
 // definition of native relational function
 value* nativeRelate(arena* a, environment* env, value* args, relateFunc func) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Relational op. requires first argument");
-		throw;
-	}
+	ARG_NEXT(lhs, "Relational op. requires first argument");
+	ARG_CHECK(lhs, VAL_NUMBER, "Invalid lhs arguments to relational op.");
 
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
+	ARG_NEXT(rhs, "Invalid lhs arguments to relational op.");
+	ARG_CHECK(rhs, VAL_NUMBER, "Invalid rhs arguments to relational op.");
 
-	if(lhs->type != VAL_NUMBER || args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to relational op.");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(rhs->type != VAL_NUMBER || args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to relational op.");
-		throw;
-	}
+	ARG_END("Invalid rhs arguments to relational op.");
 
 	// make result
 	return makeBool(a,
@@ -816,118 +791,34 @@ value* nativeRelate(arena* a, environment* env, value* args, relateFunc func) {
 	);
 }
 
-// definition of native less function
-int less(float a, float b) { return a < b; }
-value* nativeLess(arena* a, environment* env, value* args) {
-	return nativeRelate(a, env, args, less);
-}
+#define RELATE_NATIVE(name, fnName, expr)                  \
+	int fnName(float a, float b) { return (expr); }        \
+	value* native##name(arena* a, environment* env, value* args) { \
+	    return nativeRelate(a, env, args, fnName);         \
+	}
 
-// definition of native lessEqual function
-int lessEqual(float a, float b) { return a <= b; }
-value* nativeLessEqual(arena* a, environment* env, value* args) {
-	return nativeRelate(a, env, args, lessEqual);
-}
+RELATE_NATIVE(Less,         less,         a <  b)
+RELATE_NATIVE(LessEqual,    lessEqual,    a <= b)
+RELATE_NATIVE(Greater,      greater,      a >  b)
+RELATE_NATIVE(GreaterEqual, greaterEqual, a >= b)
+RELATE_NATIVE(Equal,        equal,        a == b)
+RELATE_NATIVE(NotEqual,     notEqual,     a != b)
 
-// definition of native greater function
-int greater(float a, float b) { return a > b; }
-value* nativeGreater(arena* a, environment* env, value* args) {
-	return nativeRelate(a, env, args, greater);
-}
+#define PREDICATE_NATIVE(name, predName, cond)                 \
+	value* native##name(arena* a, environment* env, value* args) { \
+	    ARG_NEXT(val, predName " requires an argument");       \
+	    ARG_END(predName " takes exactly one argument");       \
+	    return makeBool(a, (cond));                            \
+	}
 
-// definition of native greaterEqual function
-int greaterEqual(float a, float b) { return a >= b; }
-value* nativeGreaterEqual(arena* a, environment* env, value* args) {
-	return nativeRelate(a, env, args, greaterEqual);
-}
-
-// definition of native equal function
-int equal(float a, float b) { return a == b; }
-value* nativeEqual(arena* a, environment* env, value* args) {
-	return nativeRelate(a, env, args, equal);
-}
-
-// definition of native notEqual function
-int notEqual(float a, float b)  { return a != b; }
-value* nativeNotEqual(arena* a, environment* env, value* args) {
-	return nativeRelate(a, env, args, notEqual);
-}
-
-// evaluates exactly one predicate argument
-static value* predicateArgument(arena* a, environment* env, value* args,
-                                const char* name) {
-    if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "%s requires an argument", name);
-        throw;
-    }
-
-    value* val = evaluateValue(a, env, args->cons.car);
-
-    args = args->cons.cdr;
-    if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "%s takes exactly one argument", name);
-        throw;
-    }
-
-    return val;
-}
-
-
-// definition of native symbol? function
-value* nativeSymbolP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "Symbol?");
-    return makeBool(a, val->type == VAL_SYMBOL);
-}
-
-
-// definition of native number? function
-value* nativeNumberP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "Number?");
-    return makeBool(a, val->type == VAL_NUMBER);
-}
-
-
-// definition of native boolean? function
-value* nativeBoolP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "Boolean?");
-    return makeBool(a, val->type == VAL_BOOL);
-}
-
-
-// definition of native string? function
-value* nativeStringP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "String?");
-    return makeBool(a, val->type == VAL_STRING);
-}
-
-
-// definition of native pair? function
-value* nativePairP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "Pair?");
-    return makeBool(a, val->type == VAL_CONS);
-}
-
-
-// definition of native procedure? function
-value* nativeProcedureP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "Procedure?");
-    return makeBool(a,
-        val->type == VAL_FUNCTION ||
-        val->type == VAL_NATIVE);
-}
-
-
-// definition of native primitive? function
-value* nativePrimitiveP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "Primitive?");
-    return makeBool(a, val->type == VAL_NATIVE);
-}
-
-
-// definition of native null? function
-value* nativeNullP(arena* a, environment* env, value* args) {
-    value* val = predicateArgument(a, env, args, "Null?");
-    return makeBool(a, val->type == VAL_NIL);
-}
+PREDICATE_NATIVE(SymbolP,    "Symbol?",    val->type == VAL_SYMBOL)
+PREDICATE_NATIVE(NumberP,    "Number?",    val->type == VAL_NUMBER)
+PREDICATE_NATIVE(BoolP,      "Boolean?",   val->type == VAL_BOOL)
+PREDICATE_NATIVE(StringP,    "String?",    val->type == VAL_STRING)
+PREDICATE_NATIVE(PairP,      "Pair?",      val->type == VAL_CONS)
+PREDICATE_NATIVE(ProcedureP, "Procedure?", val->type == VAL_FUNCTION || val->type == VAL_NATIVE)
+PREDICATE_NATIVE(PrimitiveP, "Primitive?", val->type == VAL_NATIVE)
+PREDICATE_NATIVE(NullP,      "Null?",      val->type == VAL_NIL)
 
 // check for equality
 int valueEqual(const value* lhs, const value* rhs) {
@@ -965,27 +856,9 @@ int valueEqual(const value* lhs, const value* rhs) {
 
 // definition of native equal? function
 value* nativeEq(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Equal requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if( args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to equal");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to equal");
-		throw;
-	}
+	ARG_NEXT(lhs, "Equal requires first argument");
+	ARG_NEXT(rhs, "Invalid lhs arguments to equal");
+	ARG_END("Invalid rhs arguments to equal");
 	
 	// make result
 	return makeBool(a, valueEqual(lhs, rhs));
@@ -1118,10 +991,7 @@ value* nativeBegin(arena* a, environment* env, value* args) {
 	}
 
 	// make sure is end
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Malformed begin body");
-		throw;
-	}
+	ARG_END("Malformed begin body");
 
 	return result;
 }
@@ -1132,19 +1002,8 @@ value* nativeQuote(
 	environment* env __attribute__ ((unused)),
 	value* args
 ) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Quote requires data");
-		throw;
-	}
-
-	// get quoted data
-	value* quote = args->cons.car;
-
-	// exactly one argument
-	if(args->cons.cdr->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Quote takes exactly one argument");
-		throw;
-	}
+	ARG_NEXT_RAW(quote, "Quote requires data");
+	ARG_END("Quote takes exactly one argument");
 
 	return quote;
 }
@@ -1157,129 +1016,43 @@ value* nativeList(arena* a, environment* env, value* args) {
 	value* result = NULL;
 	value** tail = &result;
 	while(args->type == VAL_CONS) {
-		// evaluate argument
 		value* val = evaluateValue(a, env, args->cons.car);
-
-		// concatenate to list
-		value* node = makeCons(a,
-			val,
-			makeNil()
-		);
-
-		// append node
-		*tail = node;
-		tail = &node->cons.cdr;
-
-		// advance
+		CONS_APPEND(a, tail, val);
 		args = args->cons.cdr;
 	}
 
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Malformed list arguments");
-		throw;
-	}
+	ARG_END("Malformed list arguments");
 
 	return result;
 }
 
 // definition of native cons function
 value* nativeCons(arena* a, environment* env, value* args) {
-	// first value 
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Cons requires first argument");
-		throw;
-	}
+	ARG_NEXT(first,  "Cons requires first argument");
+	ARG_NEXT(second, "Cons requires second argument");
+	ARG_END("Cons takes exactly two arguments");
 
-	value* first = evaluateValue(a, env, args->cons.car); 
-	args = args->cons.cdr;
-
-	// second value 
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Cons requires second argument");
-		throw;
-	}
-
-	value* second = evaluateValue(a, env, args->cons.car); 
-	args = args->cons.cdr;
-
-	// exactly two arguments
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Cons takes exactly two arguments");
-		throw;
-	}
-
-	return makeCons(a,
-		first,
-		second
-	); 
+	return makeCons(a, first, second); 
 }
 
-// definition of native car function
-value* nativeCar(arena* a, environment* env, value* args) {
-	// exactly one argument
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Car requires an argument");
-		throw;
+#define PAIR_ACCESS_NATIVE(name, label, field)                  \
+	value* native##name(arena* a, environment* env, value* args) { \
+	    ARG_NEXT(pair, label " requires an argument");           \
+	    ARG_END(label " takes exactly one argument");            \
+	    ARG_CHECK(pair, VAL_CONS, label " requires a pair");     \
+	    return pair->cons.field;                                 \
 	}
 
-	// take pair
-	value* pair = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Car takes exactly one argument");
-		throw;
-	}
-	if(pair->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Car requires a pair");
-		throw;
-	}
-
-	// car
-	return pair->cons.car;
-}
-
-// definition of native cdr function
-value* nativeCdr(arena* a, environment* env, value* args) {
-	// exactly one argument
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Cdr requires an argument");
-		throw;
-	}
-
-	// take pair
-	value* pair = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Cdr takes exactly one argument");
-		throw;
-	}
-	if(pair->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Cdr requires a pair");
-		throw;
-	}
-
-	// cdr
-	return pair->cons.cdr;
-}
+PAIR_ACCESS_NATIVE(Car, "Car", car)
+PAIR_ACCESS_NATIVE(Cdr, "Cdr", cdr)
 
 // definition of native eval function
 value* nativeEval(arena* a, environment* env, value* args) {
-	// exactly one argument
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Eval requires an argument");
-		throw;
-	}
-
-	// take value 
-	value* value = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Eval takes exactly one argument");
-		throw;
-	}
+	ARG_NEXT(val, "Eval requires an argument");
+	ARG_END("Eval takes exactly one argument");
 
 	// actually evaluate
-	return evaluateValue(a, env, value);
+	return evaluateValue(a, env, val);
 }
 
 // forward declaration for conditionals
@@ -1287,125 +1060,33 @@ int isTrue(value* val);
 
 // definition of native if function
 value* nativeIf(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "If requires condition");
-		throw;
-	}
-
-	// get condition first
-	value* condition = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	// first branch
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "If requires first branch");
-		throw;
-	}
-
-	value* branch1 = args->cons.car;
-	args = args->cons.cdr;
-
-	// second branch
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "If requires second branch");
-		throw;
-	}
-
-	value* branch2 = args->cons.car;
-	args = args->cons.cdr;
-
-	// exactly three arguments
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "If takes exactly three arguments");
-		throw;
-	}
+	ARG_NEXT(condition, "If requires condition");
+	ARG_NEXT_RAW(branch1, "If requires first branch");
+	ARG_NEXT_RAW(branch2, "If requires second branch");
+	ARG_END("If takes exactly three arguments");
 
 	// execute appropiate branch
 	if(isTrue(condition)) return evaluateValue(a, env, branch1);
 	else                  return evaluateValue(a, env, branch2);
 }
 
-// definition of native and function
-value* nativeAnd(arena* a, environment* env, value* args) {
-	// first value
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "And requires first argument");
-		throw;
+#define LOGIC_NATIVE(name, label, shortCond)                    \
+	value* native##name(arena* a, environment* env, value* args) { \
+	    ARG_NEXT_RAW(first,  label " requires first argument");  \
+	    ARG_NEXT_RAW(second, label " requires second argument"); \
+	    ARG_END(label " takes exactly two arguments");           \
+	    value* firstVal = evaluateValue(a, env, first);          \
+	    if(shortCond) return firstVal;                           \
+	    return evaluateValue(a, env, second);                    \
 	}
 
-	value* first = args->cons.car; 
-	args = args->cons.cdr;
-
-	// second value
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "And requires second argument");
-		throw;
-	}
-
-	value* second = args->cons.car;
-	args = args->cons.cdr;
-
-	// exactly two arguments
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "And takes exactly two arguments");
-		throw;
-	}
-
-	// short circuit
-	value* firstVal = evaluateValue(a, env, first);
-	if(!isTrue(firstVal)) return firstVal;
-
-	return evaluateValue(a, env, second);
-}
-
-// definition of native or function
-value* nativeOr(arena* a, environment* env, value* args) {
-	// first value
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Or requires first argument");
-		throw;
-	}
-
-	value* first = args->cons.car; 
-	args = args->cons.cdr;
-
-	// second value
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Or requires second argument");
-		throw;
-	}
-
-	value* second = args->cons.car;
-	args = args->cons.cdr;
-
-	// exactly two arguments
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Or takes exactly two arguments");
-		throw;
-	}
-
-	// short circuit
-	value* firstVal = evaluateValue(a, env, first);
-	if(isTrue(firstVal)) return firstVal;
-
-	return evaluateValue(a, env, second);
-}
+LOGIC_NATIVE(And, "And", !isTrue(firstVal))
+LOGIC_NATIVE(Or,  "Or",   isTrue(firstVal))
 
 // definition of native not function
 value* nativeNot(arena* a, environment* env, value* args) {
-	// exactly one argument
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Not requires an argument");
-		throw;
-	}
-
-	// take value 
-	value* val = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Not takes exactly one argument");
-		throw;
-	}
+	ARG_NEXT(val, "Not requires an argument");
+	ARG_END("Not takes exactly one argument");
 
 	// take the opposite
 	return makeBool(a, !isTrue(val));
@@ -1419,21 +1100,13 @@ value* nativeCond(arena* a, environment* env, value* args) {
 		value* clause = args->cons.car;
 		args = args->cons.cdr;
 
-		if(clause->type != VAL_CONS) {
-			logEvent(ERROR, EXEC, "Cond requires clauses");
-			throw;
-		}
+		ARG_CHECK(clause, VAL_CONS, "Cond requires clauses");
 
-		// condition first
+		// condition first, expression second
 		value* condition = clause->cons.car;
-
-		// expression second
 		value* expressions = clause->cons.cdr;
 
-		if(expressions->type != VAL_CONS) {
-			logEvent(ERROR, EXEC, "Cond clause requires expression");
-			throw;
-		}
+		ARG_CHECK(expressions, VAL_CONS, "Cond clause requires expression");
 
 		// evaluate condition (unless else)
 		if(condition->type == VAL_SYMBOL
@@ -1447,79 +1120,22 @@ value* nativeCond(arena* a, environment* env, value* args) {
 			return evaluateValue(a, env, expressions->cons.car);
 	}
 
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Cond requires proper list");
-		throw;
-	}
+	ARG_END("Cond requires proper list");
 
 	return makeNil();
 }
 
-// definition of native when function
-value* nativeWhen(arena* a, environment* env, value* args) {
-	// exactly one argument
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "When requires condition");
-		throw;
+#define BRANCH_NATIVE(name, label, cond)                        \
+	value* native##name(arena* a, environment* env, value* args) { \
+	    ARG_NEXT(condition, label " requires condition");        \
+	    ARG_NEXT_RAW(expression, label " requires expression");  \
+	    ARG_END(label " takes exactly two arguments");           \
+	    if(cond) return evaluateValue(a, env, expression);       \
+	    return makeNil();                                        \
 	}
 
-	// get condition first
-	value* condition = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "When requires expression");
-		throw;
-	}
-
-	// then branch
-	value* expression = args->cons.car;
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "When takes exactly two arguments");
-		throw;
-	}
-
-	// take branch
-	if(isTrue(condition))
-		return evaluateValue(a, env, expression);
-
-	return makeNil();
-}
-
-// definition of native unless function
-value* nativeUnless(arena* a, environment* env, value* args) {
-	// exactly one argument
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Unless requires condition");
-		throw;
-	}
-
-	// get condition first
-	value* condition = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Unless requires expression");
-		throw;
-	}
-
-	// then branch
-	value* expression = args->cons.car;
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Unless takes exactly two arguments");
-		throw;
-	}
-
-	// take branch
-	if(!isTrue(condition))
-		return evaluateValue(a, env, expression);
-
-	return makeNil();
-}
+BRANCH_NATIVE(When,   "When",    isTrue(condition))
+BRANCH_NATIVE(Unless, "Unless", !isTrue(condition))
 
 // native environment entries helper
 static nativeEnvEntry nativeEntriesHelper[] = {
@@ -1589,12 +1205,13 @@ envFrame* initNativeEnvironment() {
 	for(;;) {
 		nativeEnvEntry* help;
 		
-
-#ifdef NUM_CUSTOM_NATIVE_ENTRIES
+#ifdef USE_CUSTOM_NATIVE_ENTRIES
+		// custom entries, if requested
 		if(j == NUM_CUSTOM_NATIVE_ENTRIES) break;
 		if(i == NUM_NATIVE_ENTRIES) help = &customNativeEntriesHelper[j++];
 		else help = &nativeEntriesHelper[i++];
 #else
+		(void)j;
 		if(i == NUM_NATIVE_ENTRIES) break; 
 		else help = &nativeEntriesHelper[i++];
 #endif

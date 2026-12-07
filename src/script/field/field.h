@@ -1,7 +1,7 @@
 #ifndef SCRIPT_FIELD_H
 #define SCRIPT_FIELD_H
 
-#include "../lisp/lisp.h"
+#include "../script.h"
 
 // forward declaration of field
 typedef struct field field;

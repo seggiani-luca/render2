@@ -1,5 +1,6 @@
 #include "entity.h"
 #include "../scene.h"
+#include "../../script/field/field.h"
 #include "../../editor/inspector/inspector.h"
 #include "../../exception/exception.h"
 #include <stdio.h>

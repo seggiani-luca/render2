@@ -8,6 +8,14 @@
 #define RAD2DEG (180.0f / M_PI)
 #define DEG2RAD (M_PI / 180.0f)
 
+// distance of sun
+#define SUN_DISTANCE 50.0f
+
+// shadow map parameters
+#define SHADOW_MAP_SIZE 100.0f
+#define SHADOW_MAP_NEAR 0.1f
+#define SHADOW_MAP_FAR  100.0f
+
 // -- vectors
 
 // generic vector declaration
@@ -134,8 +142,13 @@ float matDet4(mat4 m);
 // 4D matrix inverse
 mat4 matInv4(mat4 m);
 
-// gets a projection matrix
+// gets a perspective projection matrix
 mat4 matPersp(float fov, float near, float far, float aspect);
+
+// gets an orthographic projection matrix
+mat4 matOrtho(float left, float right,
+              float bottom, float top,
+              float near, float far);
 
 // -- quaternions
 
@@ -237,5 +250,8 @@ float* mat4ExPosition(mat4* m);
 
 // extracts forward vector from a transform matrix
 float* mat4ExForward(mat4* m);
+
+// generates light projectino matrix from light vector
+mat4 mat4LightProjection(mat4* m);
 
 #endif

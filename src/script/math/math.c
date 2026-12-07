@@ -2,7 +2,6 @@
 #include "../../math/math.h"
 #include "../lisp/execute.h"
 #include "../../exception/exception.h"
-#include "../lisp/lisp.h"
 
 // matrix / vector getters / setters
 extern value* vectorGet(arena* a, void* vec, int n);
@@ -77,6 +76,49 @@ int isMatrix(float* buf, value* val) {
 	return dim;
 }
 
+// argument extraction helpers
+#define ARGS_UNARY(dst, opName)                       \
+	ARG_NEXT(dst, opName " requires first argument"); \
+	ARG_END("Invalid argument to " opName)
+
+#define ARGS_BINARY(lhs, rhs, opName)                    \
+	ARG_NEXT(lhs, opName " requires first argument");    \
+	ARG_NEXT(rhs, "Invalid lhs arguments to " opName);   \
+	ARG_END("Invalid rhs arguments to " opName)
+
+// dimension dispatch helpers
+#define DISPATCH_234_BIN(n, type, dst, fn, lhs, rhs, err) \
+	switch(n) {                                           \
+	    case 2: *(type##2*)(dst) = fn##2(*(type##2*)(lhs), *(type##2*)(rhs)); break; \
+	    case 3: *(type##3*)(dst) = fn##3(*(type##3*)(lhs), *(type##3*)(rhs)); break; \
+	    case 4: *(type##4*)(dst) = fn##4(*(type##4*)(lhs), *(type##4*)(rhs)); break; \
+	    default: err;                                     \
+	}
+
+#define DISPATCH_234_SCA(n, type, dst, fn, lhs, sca, err) \
+	switch(n) {                                           \
+	    case 2: *(type##2*)(dst) = fn##2(*(type##2*)(lhs), (sca)); break; \
+	    case 3: *(type##3*)(dst) = fn##3(*(type##3*)(lhs), (sca)); break; \
+	    case 4: *(type##4*)(dst) = fn##4(*(type##4*)(lhs), (sca)); break; \
+	    default: err;                                     \
+	}
+
+#define DISPATCH_234_UN(n, type, dst, fn, val, err)       \
+	switch(n) {                                           \
+	    case 2: *(type##2*)(dst) = fn##2(*(type##2*)(val)); break; \
+	    case 3: *(type##3*)(dst) = fn##3(*(type##3*)(val)); break; \
+	    case 4: *(type##4*)(dst) = fn##4(*(type##4*)(val)); break; \
+	    default: err;                                     \
+	}
+
+#define DISPATCH_234_RET(n, type, res, fn, val, err)      \
+	switch(n) {                                           \
+	    case 2: (res) = fn##2(*(type##2*)(val)); break;   \
+	    case 3: (res) = fn##3(*(type##3*)(val)); break;   \
+	    case 4: (res) = fn##4(*(type##4*)(val)); break;   \
+	    default: err;                                     \
+	}
+
 // definition of native vector/matrix arithmetic function
 value* nativeVecArithm(
 	arena* a,
@@ -86,27 +128,7 @@ value* nativeVecArithm(
 	vecArithmFunc vecFunc,
 	matArithmFunc matFunc
 ) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector arithmetic op. requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to vector arithmetic op.");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to vector arithmetic op.");
-		throw;
-	}
+	ARGS_BINARY(lhs, rhs, "vector arithmetic op.");
 
 	// check if scalars 
 	if(lhs->type == VAL_NUMBER
@@ -145,83 +167,20 @@ value* nativeVecArithm(
 	throw;
 }
 
-// definition of native vector add function helpers
-extern float add(float a, float b);
-void vecAdd(float* a, float* b, int n, float* buf) {
-	switch(n) {
-		case 2:
-			*(float2*)buf = vecAdd2(*(float2*)a, *(float2*)b);
-			break;
-		case 3:
-			*(float3*)buf = vecAdd3(*(float3*)a, *(float3*)b);
-			break;
-		case 4:
-			*(float4*)buf = vecAdd4(*(float4*)a, *(float4*)b);
-			break;
-		default: break;
+#define VEC_MAT_ARITHM_OP(name, scaFn, vecFn, matFn)                  \
+	extern float scaFn(float a, float b);                             \
+	void vec##name(float* a, float* b, int n, float* buf) {           \
+	    DISPATCH_234_BIN(n, float, buf, vecFn, a, b, break);          \
+	}                                                                 \
+	void mat##name(float* a, float* b, int n, float* buf) {           \
+	    DISPATCH_234_BIN(n, mat, buf, matFn, a, b, break);            \
+	}                                                                 \
+	value* nativeVec##name(arena* a, environment* env, value* args) { \
+	    return nativeVecArithm(a, env, args, scaFn, vec##name, mat##name); \
 	}
-}
-void matAdd(float* a, float* b, int n, float* buf) {
-	switch(n) {
-		case 2:
-			*(mat2*)buf = matAdd2(*(mat2*)a, *(mat2*)b);
-			break;
-		case 3:
-			*(mat3*)buf = matAdd3(*(mat3*)a, *(mat3*)b);
-			break;
-		case 4:
-			*(mat4*)buf = matAdd4(*(mat4*)a, *(mat4*)b);
-			break;
-		default: break;
-	}
-}
 
-value* nativeVecAdd(arena* a, environment* env, value* args) {
-	return nativeVecArithm(a, env, args,
-		add,
-		vecAdd,
-		matAdd
-	);
-}
-
-// definition of native vector sub function helpers
-extern float sub(float a, float b);
-void vecSub(float* a, float* b, int n, float* buf) {
-	switch(n) {
-		case 2:
-			*(float2*)buf = vecSub2(*(float2*)a, *(float2*)b);
-			break;
-		case 3:
-			*(float3*)buf = vecSub3(*(float3*)a, *(float3*)b);
-			break;
-		case 4:
-			*(float4*)buf = vecSub4(*(float4*)a, *(float4*)b);
-			break;
-		default: break;
-	}
-}
-void matSub(float* a, float* b, int n, float* buf) {
-	switch(n) {
-		case 2:
-			*(mat2*)buf = matSub2(*(mat2*)a, *(mat2*)b);
-			break;
-		case 3:
-			*(mat3*)buf = matSub3(*(mat3*)a, *(mat3*)b);
-			break;
-		case 4:
-			*(mat4*)buf = matSub4(*(mat4*)a, *(mat4*)b);
-			break;
-		default: break;
-	}
-}
-
-value* nativeVecSub(arena* a, environment* env, value* args) {
-	return nativeVecArithm(a, env, args,
-		sub,
-		vecSub,
-		matSub
-	);
-}
+VEC_MAT_ARITHM_OP(Add, add, vecAdd, matAdd)
+VEC_MAT_ARITHM_OP(Sub, sub, vecSub, matSub)
 
 // typedef for scalar and vector arithmetic functions
 typedef void (*vecScaArithmFunc)(float* a, float b, int n, float* buf);
@@ -238,27 +197,7 @@ value* nativeVecScaArithm(
 	vecScaArithmFunc vecFunc,
 	matScaArithmFunc matFunc
 ) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector arithmetic op. requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to vector arithmetic op.");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to vector arithmetic op.");
-		throw;
-	}
+	ARGS_BINARY(lhs, rhs, "vector arithmetic op.");
 
 	// check if scalars
 	if(lhs->type == VAL_NUMBER
@@ -307,27 +246,7 @@ value* nativeVecScaArithm(
 extern float mul(float a, float b);
 
 value* nativeVecMul(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector multiplication requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to vector multiplication");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to vector multiplication");
-		throw;
-	}
+	ARGS_BINARY(lhs, rhs, "vector multiplication");
 
 	// check if scalars
 	if(lhs->type == VAL_NUMBER
@@ -344,22 +263,10 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
 	int lhsN = isVector((float*)&lhsVal, lhs);
 
 	if(lhsN != -1 && rhs->type == VAL_NUMBER) {
-		switch(lhsN) {
-			case 2:
-				*(float2*)&result = vecMul2(*(float2*)&lhsVal, rhs->number);
-				break;
-			case 3:
-				*(float3*)&result = vecMul3(*(float3*)&lhsVal, rhs->number);
-				break;
-			case 4:
-				*(float4*)&result = vecMul4(*(float4*)&lhsVal, rhs->number);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument size to vector multiplication");
-				throw;
-			}
-		}
-
+		DISPATCH_234_SCA(lhsN, float, &result, vecMul, &lhsVal, rhs->number, {
+			logEvent(ERROR, EXEC, "Invalid argument size to vector multiplication");
+			throw;
+		});
 		return vectorGet(a, (float*)&result, lhsN);
 	}
 
@@ -367,22 +274,10 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
 	lhsN = isMatrix((float*)&lhsVal, lhs);
 
 	if(lhsN != -1 && rhs->type == VAL_NUMBER) {
-		switch(lhsN) {
-			case 2:
-				*(mat2*)&result = matMulSca2(*(mat2*)&lhsVal, rhs->number);
-				break;
-			case 3:
-				*(mat3*)&result = matMulSca3(*(mat3*)&lhsVal, rhs->number);
-				break;
-			case 4:
-				*(mat4*)&result = matMulSca4(*(mat4*)&lhsVal, rhs->number);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument size to matrix multiplication");
-				throw;
-			}
-		}
-
+		DISPATCH_234_SCA(lhsN, mat, &result, matMulSca, &lhsVal, rhs->number, {
+			logEvent(ERROR, EXEC, "Invalid argument size to matrix multiplication");
+			throw;
+		});
 		return matrixGet(a, (float*)&result, lhsN);
 	}
 
@@ -394,21 +289,14 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
 	&& rhsN != -1
 	&& lhsN == rhsN) {
 		switch(lhsN) {
-			case 2:
-				*(float2*)&result = matVec2(*(mat2*)&lhsVal, *(float2*)&rhsVal);
-				break;
-			case 3:
-				*(float3*)&result = matVec3(*(mat3*)&lhsVal, *(float3*)&rhsVal);
-				break;
-			case 4:
-				*(float4*)&result = matVec4(*(mat4*)&lhsVal, *(float4*)&rhsVal);
-				break;
+			case 2: *(float2*)&result = matVec2(*(mat2*)&lhsVal, *(float2*)&rhsVal); break;
+			case 3: *(float3*)&result = matVec3(*(mat3*)&lhsVal, *(float3*)&rhsVal); break;
+			case 4: *(float4*)&result = matVec4(*(mat4*)&lhsVal, *(float4*)&rhsVal); break;
 			default: {
 				logEvent(ERROR, EXEC, "Invalid argument sizes to matrix vector multiplication");
 				throw;
 			}
 		}
-
 		return vectorGet(a, (float*)&result, lhsN);
 	}
 
@@ -419,22 +307,10 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
 	if(lhsN != -1
 	&& rhsN != -1
 	&& lhsN == rhsN) {
-		switch(lhsN) {
-			case 2:
-				*(mat2*)&result = matMul2(*(mat2*)&lhsVal, *(mat2*)&rhsVal);
-				break;
-			case 3:
-				*(mat3*)&result = matMul3(*(mat3*)&lhsVal, *(mat3*)&rhsVal);
-				break;
-			case 4:
-				*(mat4*)&result = matMul4(*(mat4*)&lhsVal, *(mat4*)&rhsVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument sizes to matrix multiplication");
-				throw;
-			}
-		}
-
+		DISPATCH_234_BIN(lhsN, mat, &result, matMul, &lhsVal, &rhsVal, {
+			logEvent(ERROR, EXEC, "Invalid argument sizes to matrix multiplication");
+			throw;
+		});
 		return matrixGet(a, (float*)&result, lhsN);
 	}
 
@@ -445,122 +321,22 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
 // definition of native vector division function helpers
 extern float divs(float a, float b);
 void vecDiv(float* a, float b, int n, float* buf) {
-	switch(n) {
-		case 2:
-			*(float2*)buf = vecDiv2(*(float2*)a, b);
-			break;
-		case 3:
-			*(float3*)buf = vecDiv3(*(float3*)a, b);
-			break;
-		case 4:
-			*(float4*)buf = vecDiv4(*(float4*)a, b);
-			break;
-		default: break;
-	}
+	DISPATCH_234_SCA(n, float, buf, vecDiv, a, b, break);
 }
 void matDiv(float* a, float b, int n, float* buf) {
-	switch(n) {
-		case 2:
-			*(mat2*)buf = matDivSca2(*(mat2*)a, b);
-			break;
-		case 3:
-			*(mat3*)buf = matDivSca3(*(mat3*)a, b);
-			break;
-		case 4:
-			*(mat4*)buf = matDivSca4(*(mat4*)a, b);
-			break;
-		default: break;
-	}
+	DISPATCH_234_SCA(n, mat, buf, matDivSca, a, b, break);
 }
 
 value* nativeVecDiv(arena* a, environment* env, value* args) {
 	return nativeVecScaArithm(a, env, args,
 		divs,
 		vecDiv,
-		matDiv	
+		matDiv
 	);
 }
 
-value* nativeVecDot(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector dot requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to vector dot");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to vector dot");
-		throw;
-	}
-
-	// argument buffers
-	mat4 lhsVal;
-	mat4 rhsVal;
-	float result;
-	
-	// check if vectors
-	int lhsN = isVector((float*)&lhsVal, lhs);
-	int rhsN = isVector((float*)&rhsVal, rhs);
-
-	if(lhsN != -1
-	&& rhsN != -1
-	&& lhsN == rhsN) {
-		switch(lhsN) {
-			case 2:
-				result = vecDot2(*(float2*)&lhsVal, *(float2*)&rhsVal);
-				break;
-			case 3:
-				result = vecDot3(*(float3*)&lhsVal, *(float3*)&rhsVal);
-				break;
-			case 4:
-				result = vecDot4(*(float4*)&lhsVal, *(float4*)&rhsVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid arguments sizes to vector dot");
-				throw;
-			}
-		}
-
-		return makeNumber(a, result);
-	}
-
-	logEvent(ERROR, EXEC, "Invalid arguments to vector dot");
-	throw;
-}
-
 value* nativeVecCross(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector cross requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to vector cross");
-		throw;
-	}
-
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to vector cross");
-		throw;
-	}
+	ARGS_BINARY(lhs, rhs, "vector cross");
 
 	// argument buffers
 	mat4 lhsVal;
@@ -571,359 +347,129 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
 	int lhsN = isVector((float*)&lhsVal, lhs);
 	int rhsN = isVector((float*)&rhsVal, rhs);
 
-	if(lhsN != -1
-	&& rhsN != -1
-	&& lhsN == rhsN) {
-		switch(lhsN) {
-			case 3:
-				*(float3*)&result = vecCross3(*(float3*)&lhsVal, *(float3*)&rhsVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument sizes to vector cross");
-				throw;
-			}
-		}
-
-		return vectorGet(a, (float*)&result, lhsN);
+	if(lhsN == 3 && rhsN == 3) {
+		*(float3*)&result = vecCross3(*(float3*)&lhsVal, *(float3*)&rhsVal);
+		return vectorGet(a, (float*)&result, 3);
 	}
 
 	logEvent(ERROR, EXEC, "Invalid arguments to vector cross");
 	throw;
 }
 
-value* nativeVecHadamard(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector hadamard requires first argument");
-		throw;
+#define VEC_BINARY_SCA_OP(name, cFn, opName)                          \
+	value* native##name(arena* a, environment* env, value* args) {    \
+	    ARGS_BINARY(lhs, rhs, opName);                                \
+	    mat4 lhsVal, rhsVal;                                          \
+	    float result;                                                 \
+	    int lhsN = isVector((float*)&lhsVal, lhs);                    \
+	    int rhsN = isVector((float*)&rhsVal, rhs);                    \
+	    if(lhsN != -1 && rhsN != -1 && lhsN == rhsN) {                \
+	        switch(lhsN) {                                            \
+	            case 2: result = cFn##2(*(float2*)&lhsVal, *(float2*)&rhsVal); break; \
+	            case 3: result = cFn##3(*(float3*)&lhsVal, *(float3*)&rhsVal); break; \
+	            case 4: result = cFn##4(*(float4*)&lhsVal, *(float4*)&rhsVal); break; \
+	            default: {                                            \
+	                logEvent(ERROR, EXEC, "Invalid argument sizes to " opName); \
+	                throw;                                            \
+	            }                                                     \
+	        }                                                         \
+	        return makeNumber(a, result);                             \
+	    }                                                             \
+	    logEvent(ERROR, EXEC, "Invalid arguments to " opName);        \
+	    throw;                                                        \
 	}
 
-	// get arguments
-	value* lhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Invalid lhs arguments to vector hadamard");
-		throw;
+#define VEC_BINARY_VEC_OP(name, cFn, opName)                          \
+	value* native##name(arena* a, environment* env, value* args) {    \
+	    ARGS_BINARY(lhs, rhs, opName);                                \
+	    mat4 lhsVal, rhsVal, result;                                  \
+	    int lhsN = isVector((float*)&lhsVal, lhs);                    \
+	    int rhsN = isVector((float*)&rhsVal, rhs);                    \
+	    if(lhsN != -1 && rhsN != -1 && lhsN == rhsN) {                \
+	        DISPATCH_234_BIN(lhsN, float, &result, cFn, &lhsVal, &rhsVal, { \
+	            logEvent(ERROR, EXEC, "Invalid argument sizes to " opName); \
+	            throw;                                                \
+	        });                                                       \
+	        return vectorGet(a, (float*)&result, lhsN);               \
+	    }                                                             \
+	    logEvent(ERROR, EXEC, "Invalid arguments to " opName);        \
+	    throw;                                                        \
 	}
 
-	value* rhs = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid rhs arguments to vector hadamard");
-		throw;
+#define VEC_UNARY_SCA_OP(name, cFn, opName)                           \
+	value* native##name(arena* a, environment* env, value* args) {    \
+	    ARGS_UNARY(vec, opName);                                      \
+	    mat4 vecVal;                                                  \
+	    float result;                                                 \
+	    int vecN = isVector((float*)&vecVal, vec);                    \
+	    if(vecN != -1) {                                              \
+	        DISPATCH_234_RET(vecN, float, result, cFn, &vecVal, {     \
+	            logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+	            throw;                                                \
+	        });                                                       \
+	        return makeNumber(a, result);                             \
+	    }                                                             \
+	    logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+	    throw;                                                        \
 	}
 
-	// argument buffers
-	mat4 lhsVal;
-	mat4 rhsVal;
-	mat4 result;
-	
-	// check if vectors
-	int lhsN = isVector((float*)&lhsVal, lhs);
-	int rhsN = isVector((float*)&rhsVal, rhs);
-
-	if(lhsN != -1
-	&& rhsN != -1
-	&& lhsN == rhsN) {
-		switch(lhsN) {
-			case 2:
-				*(float2*)&result = vecHad2(*(float2*)&lhsVal, *(float2*)&rhsVal);
-				break;
-			case 3:
-				*(float3*)&result = vecHad3(*(float3*)&lhsVal, *(float3*)&rhsVal);
-				break;
-			case 4:
-				*(float4*)&result = vecHad4(*(float4*)&lhsVal, *(float4*)&rhsVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument sizes to vector hadamard");
-				throw;
-			}
-		}
-
-		return vectorGet(a, (float*)&result, lhsN);
+#define VEC_UNARY_VEC_OP(name, cFn, opName)                           \
+	value* native##name(arena* a, environment* env, value* args) {    \
+	    ARGS_UNARY(vec, opName);                                      \
+	    mat4 vecVal, result;                                          \
+	    int vecN = isVector((float*)&vecVal, vec);                    \
+	    if(vecN != -1) {                                              \
+	        DISPATCH_234_UN(vecN, float, &result, cFn, &vecVal, {     \
+	            logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+	            throw;                                                \
+	        });                                                       \
+	        return vectorGet(a, (float*)&result, vecN);               \
+	    }                                                             \
+	    logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+	    throw;                                                        \
 	}
 
-	logEvent(ERROR, EXEC, "Invalid arguments to vector hadamard");
-	throw;
-}
-
-value* nativeVecNormSqr(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector norm squared requires first ");
-		throw;
+#define MAT_UNARY_MAT_OP(name, cFn, opName)                           \
+	value* native##name(arena* a, environment* env, value* args) {    \
+	    ARGS_UNARY(mat, opName);                                      \
+	    mat4 matVal, result;                                          \
+	    int matN = isMatrix((float*)&matVal, mat);                    \
+	    if(matN != -1) {                                              \
+	        DISPATCH_234_UN(matN, mat, &result, cFn, &matVal, {       \
+	            logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+	            throw;                                                \
+	        });                                                       \
+	        return matrixGet(a, (float*)&result, matN);               \
+	    }                                                             \
+	    logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+	    throw;                                                        \
 	}
 
-	// get arguments
-	value* vec = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid argument to vector norm squared");
-		throw;
+#define MAT_UNARY_SCA_OP(name, cFn, opName)                           \
+	value* native##name(arena* a, environment* env, value* args) {    \
+	    ARGS_UNARY(mat, opName);                                      \
+	    mat4 matVal;                                                  \
+	    float result;                                                 \
+	    int matN = isMatrix((float*)&matVal, mat);                    \
+	    if(matN != -1) {                                              \
+	        DISPATCH_234_RET(matN, mat, result, cFn, &matVal, {       \
+	            logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+	            throw;                                                \
+	        });                                                       \
+	        return makeNumber(a, result);                             \
+	    }                                                             \
+	    logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+	    throw;                                                        \
 	}
 
-	// argument buffers
-	mat4 vecVal;
-	float result;
-	
-	// check if vector
-	int vecN = isVector((float*)&vecVal, vec);
-
-	if(vecN != -1) {
-		switch(vecN) {
-			case 2:
-				result = vecNormSqr2(*(float2*)&vecVal);
-				break;
-			case 3:
-				result = vecNormSqr3(*(float3*)&vecVal);
-				break;
-			case 4:
-				result = vecNormSqr4(*(float4*)&vecVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument size to vector norm squared");
-				throw;
-			}
-		}
-
-		return makeNumber(a, result);
-	}
-
-	logEvent(ERROR, EXEC, "Invalid argument to vector norm squared");
-	throw;
-}
-
-value* nativeVecNorm(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector norm requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* vec = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid argument to vector norm");
-		throw;
-	}
-
-	// argument buffers
-	mat4 vecVal;
-	float result;
-	
-	// check if vector
-	int vecN = isVector((float*)&vecVal, vec);
-
-	if(vecN != -1) {
-		switch(vecN) {
-			case 2:
-				result = vecNorm2(*(float2*)&vecVal);
-				break;
-			case 3:
-				result = vecNorm3(*(float3*)&vecVal);
-				break;
-			case 4:
-				result = vecNorm4(*(float4*)&vecVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument size to vector norm");
-				throw;
-			}
-		}
-
-		return makeNumber(a, result);
-	}
-
-	logEvent(ERROR, EXEC, "Invalid argument to vector norm");
-	throw;
-}
-
-value* nativeVecNormalized(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector normalize requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* vec = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid argument to vector normalize");
-		throw;
-	}
-
-	// argument buffers
-	mat4 vecVal;
-	mat4 result;
-	
-	// check if vector
-	int vecN = isVector((float*)&vecVal, vec);
-
-	if(vecN != -1) {
-		switch(vecN) {
-			case 2:
-				*(float2*)&result = vecNormalized2(*(float2*)&vecVal);
-				break;
-			case 3:
-				*(float3*)&result = vecNormalized3(*(float3*)&vecVal);
-				break;
-			case 4:
-				*(float4*)&result = vecNormalized4(*(float4*)&vecVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid arguments sizes to vector dot");
-				throw;
-			}
-		}
-
-		return vectorGet(a, (float*)&result, vecN);
-	}
-
-	logEvent(ERROR, EXEC, "Invalid arguments to vector dot");
-	throw;
-}
-
-value* nativeMatTran(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Matrix transpose requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* mat = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid argument to matrix transpose");
-		throw;
-	}
-
-	// argument buffers
-	mat4 matVal;
-	mat4 result;
-
-	// check if matrix
-	int matN = isMatrix((float*)&matVal, mat);
-
-	if(matN != -1) {
-		switch(matN) {
-			case 2:
-				*(mat2*)&result = matTran2(*(mat2*)&matVal);
-				break;
-			case 3:
-				*(mat3*)&result = matTran3(*(mat3*)&matVal);
-				break;
-			case 4:
-				*(mat4*)&result = matTran4(*(mat4*)&matVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument size to matrix transpose");
-				throw;
-			}
-		}
-
-		return matrixGet(a, (float*)&result, matN);
-	}
-
-	logEvent(ERROR, EXEC, "Invalid argument to matrix transpose");
-	throw;
-}
-
-value* nativeMatDet(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Matrix determinant requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* mat = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid argument to matrix determinant");
-		throw;
-	}
-
-	// argument buffers
-	mat4 matVal;
-	float result;
-
-	// check if matrix
-	int matN = isMatrix((float*)&matVal, mat);
-
-	if(matN != -1) {
-		switch(matN) {
-			case 2:
-				result = matDet2(*(mat2*)&matVal);
-				break;
-			case 3:
-				result = matDet3(*(mat3*)&matVal);
-				break;
-			case 4:
-				result = matDet4(*(mat4*)&matVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument size to matrix determinant");
-				throw;
-			}
-		}
-
-		return makeNumber(a, result);
-	}
-
-	logEvent(ERROR, EXEC, "Invalid argument to matrix determinant");
-	throw;
-}
-
-value* nativeMatInv(arena* a, environment* env, value* args) {
-	if(args->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Matrix inverse requires first argument");
-		throw;
-	}
-
-	// get arguments
-	value* mat = evaluateValue(a, env, args->cons.car);
-	args = args->cons.cdr;
-
-	if(args->type != VAL_NIL) {
-		logEvent(ERROR, EXEC, "Invalid argument to matrix inverse");
-		throw;
-	}
-
-	// argument buffers
-	mat4 matVal;
-	mat4 result;
-
-	// check if matrix
-	int matN = isMatrix((float*)&matVal, mat);
-
-	if(matN != -1) {
-		switch(matN) {
-			case 2:
-				*(mat2*)&result = matInv2(*(mat2*)&matVal);
-				break;
-			case 3:
-				*(mat3*)&result = matInv3(*(mat3*)&matVal);
-				break;
-			case 4:
-				*(mat4*)&result = matInv4(*(mat4*)&matVal);
-				break;
-			default: {
-				logEvent(ERROR, EXEC, "Invalid argument size to matrix inverse");
-				throw;
-			}
-		}
-
-		return matrixGet(a, (float*)&result, matN);
-	}
-
-	logEvent(ERROR, EXEC, "Invalid argument to matrix inverse");
-	throw;
-}
+VEC_BINARY_SCA_OP(VecDot,        vecDot,        "vector dot")
+VEC_BINARY_VEC_OP(VecHadamard,   vecHad,        "vector hadamard")
+VEC_UNARY_SCA_OP (VecNormSqr,    vecNormSqr,    "vector norm squared")
+VEC_UNARY_SCA_OP (VecNorm,       vecNorm,       "vector norm")
+VEC_UNARY_VEC_OP (VecNormalized, vecNormalized, "vector normalize")
+MAT_UNARY_MAT_OP (MatTran,       matTran,       "matrix transpose")
+MAT_UNARY_SCA_OP (MatDet,        matDet,        "matrix determinant")
+MAT_UNARY_MAT_OP (MatInv,        matInv,        "matrix inverse")
 
 value* nativeQuatAdd(arena* a, environment* env, value* args) {
 	if(args->type != VAL_CONS) {

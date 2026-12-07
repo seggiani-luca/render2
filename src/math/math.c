@@ -252,6 +252,24 @@ mat4 matPersp(float fov, float near, float far, float aspect) {
 	return r;
 }
 
+mat4 matOrtho(float left, float right,
+              float bottom, float top,
+              float near, float far) {
+    mat4 m = {0};
+
+    m.a =  2.0f / (right - left);
+    m.f =  2.0f / (top - bottom);
+    m.k = -2.0f / (far - near);
+
+    m.m = -(right + left) / (right - left);
+    m.n = -(top + bottom) / (top - bottom);
+    m.o = -(far + near) / (far - near);
+
+    m.p = 1.0f;
+
+    return m;
+}
+
 // -- quaternions
 
 quat quatIdent() {
@@ -473,4 +491,27 @@ float* mat4ExPosition(mat4* m) {
 
 float* mat4ExForward(mat4* m) {
 	return (float*)(&m->col[2]);
+}
+
+mat4 mat4LightProjection(mat4* m) {
+	// extract sun position fro sun vector
+	float3 forward = *(float3*)mat4ExForward(m);
+	float3 pos = vecMul3(forward, -SUN_DISTANCE);
+
+	// create sun transform matrix
+	mat4 trans = *m;
+	*(float3*)&trans.col[3] = pos;
+
+	// invert it to obtain view matrix 
+	mat4 view = matInv4(trans);
+
+    // create orthographic projection
+    mat4 proj = matOrtho(
+        -30.0f, 30.0f,
+        -30.0f, 30.0f,
+        0.1f, 100.0f
+    );
+
+	// return light projection matrix
+    return matMul4(proj, view);
 }

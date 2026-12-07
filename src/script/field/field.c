@@ -3,44 +3,25 @@
 #include "../../scene/scene.h"
 #include <string.h>
 
-value* intFieldGet(arena* a, const field* f) {
-	value* val = makeNumber(a, ((intField*)f)->val);
-	return val;
-}
-
-void intFieldSet(field* f, const value* val) {
-	if(val->type != VAL_NUMBER) {
-		logEvent(ERROR, EXEC, "Integer conversion requires number");
-		throw;
+// macro for numeric field get / set
+#define NUM_FIELD_IMPL(type, errName)                               \
+	value* type##FieldGet(arena* a, const field* f) {               \
+	    return makeNumber(a, ((type##Field*)f)->val);               \
+	}                                                               \
+	void type##FieldSet(field* f, const value* val) {               \
+	    ARG_CHECK(val, VAL_NUMBER, errName " conversion requires number"); \
+	    ((type##Field*)f)->val = val->number;                       \
 	}
 
-	((intField*)f)->val = val->number;
-}
-
-value* floatFieldGet(arena* a, const field* f) {
-	value* val = makeNumber(a, ((floatField*)f)->val);
-	return val;
-}
-
-void floatFieldSet(field* f, const value* val) {
-	if(val->type != VAL_NUMBER) {
-		logEvent(ERROR, EXEC, "Float conversion requires number");
-		throw;
-	}
-
-	((floatField*)f)->val = val->number;
-}
+NUM_FIELD_IMPL(int, "Integer")
+NUM_FIELD_IMPL(float, "Float")
 
 value* stringFieldGet(arena* a, const field* f) {
-	value* val = makeString(a, ((stringField*)f)->str);
-	return val;
+	return makeString(a, ((stringField*)f)->str);
 }
 
 void stringFieldSet(field* f, const value* val) {
-	if(val->type != VAL_STRING) {
-		logEvent(ERROR, EXEC, "String conversion requires string");
-		throw;
-	}
+	ARG_CHECK(val, VAL_STRING, "String conversion requires string");
 
 	// copy over
 	stringField* sf = (stringField*)f;
@@ -57,18 +38,7 @@ value* vectorGet(arena* a, void* vec, int n) {
 	float* values = vec;
 
 	for(int i = 0; i < n; i++) {
-		value* val = makeNumber(a, values[i]);
-		
-		// concatenate to list
-		value* node = makeCons(a,
-			val,
-			makeNil()
-		);
-
-		// append node
-		*tail = node;
-		tail = &node->cons.cdr;
-
+		CONS_APPEND(a, tail, makeNumber(a, values[i]));
 	}
 
 	return list;
@@ -76,36 +46,28 @@ value* vectorGet(arena* a, void* vec, int n) {
 
 // sets a vector
 void vectorSet(void* vec, int n, const value* val) {
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Vector must be list");
-		throw;
-	}
+	ARG_CHECK(val, VAL_CONS, "Vector must be list");
 
 	// get each component
 	float* values = vec;
 
 	for(int i = 0; i < n; i++) {
-        if(val->type != VAL_CONS) {
-            logEvent(ERROR, EXEC, "Vector requires %d elements", n);
-            throw;
-        }
-
-		value* elem = val->cons.car;
-		if(elem->type != VAL_NUMBER) {
-			logEvent(ERROR, EXEC, "Vector element must be number");
+		if(val->type != VAL_CONS) {
+			logEvent(ERROR, EXEC, "Vector requires %d elements", n);
 			throw;
 		}
 
+		value* elem = val->cons.car;
+		ARG_CHECK(elem, VAL_NUMBER, "Vector element must be number");
+
 		values[i] = elem->number;
-	
-		// advance
 		val = val->cons.cdr;
 	}
 
 	if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Vector must contain exactly %d elements", n);
-        throw;
-    }
+		logEvent(ERROR, EXEC, "Vector must contain exactly %d elements", n);
+		throw;
+	}
 }
 
 // macro for vector field serialization / deserialization
@@ -132,92 +94,64 @@ value* matrixGet(arena* a, void* vec, int n) {
 	value** rowTail = &list;
 
 	// add each row
-    float* values = vec;
+	float* values = vec;
 
-    for(int r = 0; r < n; r++) {
-		// create row
+	for(int r = 0; r < n; r++) {
 		value* row = NULL;
 		value** colTail = &row;
 
-        for(int c = 0; c < n; c++) {
-			value* val = makeNumber(a, values[r + c * n]);
-		
-			// concate to row 
-			value* colNode = makeCons(a,
-				val,
-				makeNil()
-			);
+		for(int c = 0; c < n; c++) {
+			CONS_APPEND(a, colTail, makeNumber(a, values[r + c * n]));
+		}
 
-			// append node 
-			*colTail = colNode;
-			colTail = &colNode->cons.cdr;
-        }
+		CONS_APPEND(a, rowTail, row);
+	}
 
-		// concate to list
-		value* rowNode = makeCons(a,
-			row,
-			makeNil()
-		);
-
-		// append row
-		*rowTail = rowNode;
-		rowTail = &rowNode->cons.cdr;
-    }
-
-    return list;
+	return list;
 }
 
 // deserializes a matrix
 void matrixSet(void* vec, int n, const value* val) {
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Matrix must be list");
-		throw;
-	}
+	ARG_CHECK(val, VAL_CONS, "Matrix must be list");
 
-    // get each entry
-    float* values = vec;
+	// get each entry
+	float* values = vec;
 
 	// go through rows
-    for(int r = 0; r < n; r++) {
-        if(val->type != VAL_CONS) {
-            logEvent(ERROR, EXEC, "Matrix requires %d rows", n);
-            throw;
-        }
+	for(int r = 0; r < n; r++) {
+		if(val->type != VAL_CONS) {
+			logEvent(ERROR, EXEC, "Matrix requires %d rows", n);
+			throw;
+		}
 
 		value* row = val->cons.car;
 
 		// go through columns (of row)
-        for(int c = 0; c < n; c++) {
+		for(int c = 0; c < n; c++) {
 			if(row->type != VAL_CONS) {
 				logEvent(ERROR, EXEC, "Matrix requires %d columns", n);
 				throw;
 			}
 
 			value* ent = row->cons.car;
-			if(ent->type != VAL_NUMBER) {
-				logEvent(ERROR, EXEC, "Matrix entry must be number");
-				throw;
-			}
+			ARG_CHECK(ent, VAL_NUMBER, "Matrix entry must be number");
 
-			values[r + c * n]  = ent->number;
-		
-			// advance
+			values[r + c * n] = ent->number;
 			row = row->cons.cdr;
 		}
-	
+
 		if(row->type != VAL_NIL) {
 			logEvent(ERROR, EXEC, "Matrix must contain exactly %d columns", n);
 			throw;
 		}
-	
-		// advance
+
 		val = val->cons.cdr;
 	}
 
 	if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Matrix must contain exactly %d rows", n);
-        throw;
-    }
+		logEvent(ERROR, EXEC, "Matrix must contain exactly %d rows", n);
+		throw;
+	}
 }
 
 // macro for matrix field serialization / deserialization
@@ -259,152 +193,64 @@ value* transformFieldGet(arena* a, const field* f) {
 		makeNil())));
 }
 
+// helper macro to pop and set a vector member from val
+#define FIELD_SET_VEC(target, dim, err) \
+	{                                   \
+	    CONS_NEXT(val, _elem, err);     \
+	    vectorSet((target), (dim), _elem); \
+	}
+
+// helper macro to pop and set a numeric member from val
+#define FIELD_SET_NUM(target, reqErr, typeErr) \
+	{                                          \
+	    CONS_NEXT(val, _elem, reqErr);         \
+	    ARG_CHECK(_elem, VAL_NUMBER, typeErr); \
+	    (target) = _elem->number;              \
+	}
+
 void transformFieldSet(field* f, const value* val) {
 	transformField* tf = (transformField*)f;
 
-	// set position
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Transform requires position");
-		throw;
-	}
-	value* pos = val->cons.car;
+	FIELD_SET_VEC(&tf->val.position, 3, "Transform requires position");
+	FIELD_SET_VEC(&tf->val.rotation, 4, "Transform requires rotation");
+	FIELD_SET_VEC(&tf->val.scale,    3, "Transform requires scale");
 
-	vectorSet(&tf->val.position, 3, pos);
-
-	val = val->cons.cdr;
-	
-	// set rotation 
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Transform requires rotation");
-		throw;
-	}
-	value* rot = val->cons.car;
-
-	vectorSet(&tf->val.rotation, 4, rot);
-
-	val = val->cons.cdr;
-
-	// set scale 
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Transform requires scale");
-		throw;
-	}
-	value* scale = val->cons.car;
-
-	vectorSet(&tf->val.scale, 3, scale);
-
-	val = val->cons.cdr;
-
-	if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Transform must contain exactly 3 elements");
-        throw;
-    }
+	CONS_END(val, "Transform must contain exactly 3 elements");
 }
 
 value* cameraFieldGet(arena* a, const field* f) {
-    const cameraField* cf = (const cameraField*)f;
+	const cameraField* cf = (const cameraField*)f;
 
-    value* focalLength = makeNumber(a, cf->val.focalLength);
-    value* iso = makeNumber(a, cf->val.iso);
-    value* shutterSpeed = makeNumber(a, cf->val.shutterSpeed);
-    value* aperture = makeNumber(a, cf->val.aperture);
-    value* near = makeNumber(a, cf->val.nearPlane);
-    value* far = makeNumber(a, cf->val.farPlane);
+	value* focalLength  = makeNumber(a, cf->val.focalLength);
+	value* iso          = makeNumber(a, cf->val.iso);
+	value* shutterSpeed = makeNumber(a, cf->val.shutterSpeed);
+	value* aperture     = makeNumber(a, cf->val.aperture);
+	value* near         = makeNumber(a, cf->val.nearPlane);
+	value* far          = makeNumber(a, cf->val.farPlane);
 
-    return makeCons(a, focalLength,
-        makeCons(a, iso,
-        makeCons(a, shutterSpeed,
-        makeCons(a, aperture,
-        makeCons(a, near,
-        makeCons(a, far,
-        makeNil()))))));
+	return makeCons(a, focalLength,
+		makeCons(a, iso,
+		makeCons(a, shutterSpeed,
+		makeCons(a, aperture,
+		makeCons(a, near,
+		makeCons(a, far,
+		makeNil()))))));
 }
 
+#define CAMERA_SET(member, label) \
+	FIELD_SET_NUM(cf->val.member, "Camera requires " label, "Camera " label " must be number")
+
 void cameraFieldSet(field* f, const value* val) {
-    cameraField* cf = (cameraField*)f;
+	cameraField* cf = (cameraField*)f;
 
-    // focal length
-    if(val->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Camera requires focal length");
-        throw;
-    }
-    value* focalLength = val->cons.car;
-    if(focalLength->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Camera focal length must be number");
-        throw;
-    }
-    cf->val.focalLength = focalLength->number;
-    val = val->cons.cdr;
+	CAMERA_SET(focalLength,  "focal length");
+	CAMERA_SET(iso,          "ISO");
+	CAMERA_SET(shutterSpeed, "shutter speed");
+	CAMERA_SET(aperture,     "aperture");
+	CAMERA_SET(nearPlane,    "near plane");
+	CAMERA_SET(farPlane,     "far plane");
 
-    // ISO
-    if(val->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Camera requires ISO");
-        throw;
-    }
-    value* iso = val->cons.car;
-    if(iso->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Camera ISO must be number");
-        throw;
-    }
-    cf->val.iso = iso->number;
-    val = val->cons.cdr;
-
-    // shutter speed
-    if(val->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Camera requires shutter speed");
-        throw;
-    }
-    value* shutterSpeed = val->cons.car;
-    if(shutterSpeed->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Camera shutter speed must be number");
-        throw;
-    }
-    cf->val.shutterSpeed = shutterSpeed->number;
-    val = val->cons.cdr;
-
-    // aperture
-    if(val->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Camera requires aperture");
-        throw;
-    }
-    value* aperture = val->cons.car;
-    if(aperture->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Camera aperture must be number");
-        throw;
-    }
-    cf->val.aperture = aperture->number;
-    val = val->cons.cdr;
-
-    // near plane
-    if(val->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Camera requires near plane");
-        throw;
-    }
-    value* near = val->cons.car;
-    if(near->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Camera near plane must be number");
-        throw;
-    }
-    cf->val.nearPlane = near->number;
-    val = val->cons.cdr;
-
-    // far plane
-    if(val->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Camera requires far plane");
-        throw;
-    }
-    value* far = val->cons.car;
-    if(far->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Camera far plane must be number");
-        throw;
-    }
-    cf->val.farPlane = far->number;
-    val = val->cons.cdr;
-
-    if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Camera must contain exactly 6 elements");
-        throw;
-    }
+	CONS_END(val, "Camera must contain exactly 6 elements");
 }
 
 value* atmosphereFieldGet(arena* a, const field* f) {
@@ -425,45 +271,13 @@ value* atmosphereFieldGet(arena* a, const field* f) {
 void atmosphereFieldSet(field* f, const value* val) {
 	atmosphereField* af = (atmosphereField*)f;
 
-	// set ambient 
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Atmosphere requires ambient");
-		throw;
-	}
-	value* amb = val->cons.car;
-
-	vectorSet(&af->val.ambient, 3, amb);
-
-	val = val->cons.cdr;
-	
-	// set sun
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Atmosphere requires sun");
-		throw;
-	}
-	value* sun = val->cons.car;
-
-	vectorSet(&af->val.sun, 3, sun);
-
-	val = val->cons.cdr;
-
-	// set background 
-	if(val->type != VAL_CONS) {
-		logEvent(ERROR, EXEC, "Atmosphere requires background");
-		throw;
-	}
-	value* bg = val->cons.car;
-
-	vectorSet(&af->val.background, 3, bg);
-
-	val = val->cons.cdr;
+	FIELD_SET_VEC(&af->val.ambient,    3, "Atmosphere requires ambient");
+	FIELD_SET_VEC(&af->val.sun,        3, "Atmosphere requires sun");
+	FIELD_SET_VEC(&af->val.background, 3, "Atmosphere requires background");
 
 	// TODO handle references
 
-	if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Atmosphere must contain exactly 3 elements");
-        throw;
-    }	
+	CONS_END(val, "Atmosphere must contain exactly 3 elements");
 }
 
 value* textureFieldGet(arena* a, const field* f) {

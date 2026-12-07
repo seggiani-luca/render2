@@ -1,7 +1,7 @@
 #ifndef SCRIPT_MATH_H
 #define SCRIPT_MATH_H
 
-#include "../lisp/lisp.h"
+#include "../script.h"
 
 // definition of native vector add function
 value* nativeVecAdd(arena* a, environment* env, value* args);

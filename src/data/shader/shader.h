@@ -63,6 +63,10 @@ typedef enum {
 	MODEL,
 	VIEW,
 	PROJECTION,
+	LIGHT,
+
+	// shadow map
+	SHADOW,
 
 	// exposure
 	EXPOSURE,
@@ -108,7 +112,8 @@ typedef enum {
 	UNIFORM_1F,
 	UNIFORM_3FV,
 	UNIFORM_MAT4,
-	UNIFORM_TEX
+	UNIFORM_TEX,
+	UNIFORM_TEX_RAW
 } uniformType;
 
 // shader uniform info 
@@ -136,6 +141,14 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 	[PROJECTION] = {
 		.name = "uProjection",
 		.type = UNIFORM_MAT4
+	},
+	[LIGHT] = {
+		.name = "uLight",
+		.type = UNIFORM_MAT4
+	},
+	[SHADOW] = {
+		.name = "uShadowMap",
+		.type = UNIFORM_TEX_RAW 
 	},
 	[EXPOSURE] = {
 		.name = "uExposure",

@@ -34,6 +34,13 @@
 #define SKY_VERT_PATH "dat/shader/internal/sky_vert.glsl"
 #define SKY_FRAG_PATH "dat/shader/internal/sky_frag.glsl"
 
+// paths for shadow mapper shaders 
+#define SHADOW_VERT_PATH "dat/shader/internal/shadow_vert.glsl"
+#define SHADOW_FRAG_PATH "dat/shader/internal/shadow_frag.glsl"
+
+// shadow map resolution
+#define SHADOW_MAP_RESOLUTION 1024
+
 // -- rendering
 
 // macro for OpenGL errors

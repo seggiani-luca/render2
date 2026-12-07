@@ -1,9 +1,19 @@
 #ifndef SCRIPT_H
 #define SCRIPT_H
 
+// setup for the Scheme execution engine
+#define USE_CUSTOM_NATIVE_ENTRIES
+#define USE_CUSTOM_TYPES
+
+// custom special forms 
 #define NUM_CUSTOM_NATIVE_ENTRIES 39
+
+// custom value types
+typedef enum {
+	VAL_ENTITY
+} customValueType;
+
 #include "lisp/lisp.h"
-#include "field/field.h"
 
 // forward declaration of scene and entity 
 typedef struct scene scene;

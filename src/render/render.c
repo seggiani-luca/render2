@@ -22,7 +22,16 @@ typedef struct {
 		GLuint skyVBO;
 
 		// skybox shader 
-		shader* shd;
+		shader* skyShader;
+
+		// shadow map
+		GLuint shadowMap;
+
+		// shadow FBO
+		GLuint shadowFBO;
+		
+		// shadow shader 
+		shader* shadowShader;
 	} gl;
 } renderingContext;
 
@@ -99,13 +108,72 @@ static void newRender(renderingContext* ctx) {
 	glEnableVertexAttribArray(0);
 	GL_ERR("skybox vertex attrib enable");
 
-	// import shader
+	// import skybox shader
 	dataRef* shd = shaderImport(SKY_VERT_PATH, SKY_FRAG_PATH);
 	if(!shd) {
 		logEvent(FATAL, IO, "Couldn't load default sky shader");
 		exit(1);
 	}
-	ctx->gl.shd = shd->data;
+	ctx->gl.skyShader = shd->data;
+
+	// initialize shadow map
+	glGenTextures(1, &ctx->gl.shadowMap);
+	GL_ERR("shadow map generation");
+	glBindTexture(GL_TEXTURE_2D, ctx->gl.shadowMap);
+	GL_ERR("shadow map binding");
+
+	glTexImage2D(
+		GL_TEXTURE_2D,
+		0,
+		GL_DEPTH_COMPONENT24,
+		SHADOW_MAP_RESOLUTION,
+		SHADOW_MAP_RESOLUTION,
+		0,
+		GL_DEPTH_COMPONENT,
+		GL_FLOAT,
+		NULL
+	);
+	GL_ERR("shadow map generation");
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    GL_ERR("shadow map filter");
+
+	float border[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, border);
+    GL_ERR("shadow map border");
+
+	// initialize shadow FBO
+	glGenFramebuffers(1, &ctx->gl.shadowFBO);
+	GL_ERR("shadow FBO generation");
+	glBindFramebuffer(GL_FRAMEBUFFER, ctx->gl.shadowFBO);
+	GL_ERR("shadow FBO binding")
+
+	glFramebufferTexture2D(
+		GL_FRAMEBUFFER,
+		GL_DEPTH_ATTACHMENT,
+		GL_TEXTURE_2D,
+		ctx->gl.shadowMap,
+		0
+	);
+	GL_ERR("shadow FBO generation");
+
+	glDrawBuffer(GL_NONE);
+	glReadBuffer(GL_NONE);
+	GL_ERR("shadow FBO attachment")
+
+	// unbind
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	// import shadow shader
+	shd = shaderImport(SHADOW_VERT_PATH, SHADOW_FRAG_PATH);
+	if(!shd) {
+		logEvent(FATAL, IO, "Couldn't load default shadow shader");
+		exit(1);
+	}
+	ctx->gl.shadowShader = shd->data;
 }
 
 // renders the skybox
@@ -117,7 +185,7 @@ static void doRenderSkybox(
 	float exposure
 ) {
 	// get shader
-	shader* shd = ctx->gl.shd;
+	shader* shd = ctx->gl.skyShader;
 
 	// extract translation from view matrix
 	view.d = 0.0f;
@@ -153,6 +221,38 @@ static void doRenderSkybox(
 	GL_ERR("sky draw call issue");
 }
 
+// renders the shadow mapper 
+static void doRenderShadows(
+	renderScene* rnd,
+	renderingContext* ctx,
+	mat4 light
+) {
+	// only the opaque queue for now
+	renderEntity* cur = rnd->opaque;
+	while(cur) {
+		// get shader
+		shader* shd = ctx->gl.shadowShader;
+
+		// setup program
+		glUseProgram(shd->program);
+		GL_ERR("shadow program selection");
+
+		// send transform matrices
+		sendUniform(shd, MODEL, &cur->transform);
+		sendUniform(shd, LIGHT, &light);
+
+		// setup VAO
+		glBindVertexArray(cur->mesh->vao);
+		GL_ERR("shadow draw call VAO binding");
+		
+		// issue draw call
+		glDrawArrays(GL_TRIANGLES, 0, cur->mesh->vertCount);
+		GL_ERR("shadow draw call issue");
+
+		cur = cur->next;
+	}
+}
+
 // actually renders a surface using the given material
 static void doRenderSurface(
 	meshSurface* surface,
@@ -163,7 +263,9 @@ static void doRenderSurface(
 	mat4 atmTrans,
 	mat4 view,
 	mat4 proj,
-	float exposure
+	float exposure,
+	mat4 light,
+	GLuint shadowMap
 ) {
 	// get shader
 	shader* shd = mat->shader;
@@ -179,6 +281,10 @@ static void doRenderSurface(
 	sendUniform(shd, MODEL,      &model.a);
 	sendUniform(shd, VIEW,       &view.a);
 	sendUniform(shd, PROJECTION, &proj.a);
+	sendUniform(shd, LIGHT, &light);
+
+	// send shadow map
+	sendUniform(shd, SHADOW, &shadowMap);
 
 	// send exposure
 	sendUniform(shd, EXPOSURE, &exposure);
@@ -242,7 +348,7 @@ static void render(window* win) {
 	renderScene* rnd = &scn->render;
 
 	// create OpenGL objects if needed
-	if(!ctx->gl.shd) newRender(ctx);
+	if(!ctx->gl.skyShader) newRender(ctx);
 
 	// update render scene if modified
 	if(scn->renderDirty) updateRenderScene(scn);
@@ -290,12 +396,27 @@ static void render(window* win) {
 	glDepthFunc(GL_LESS);
 	glDepthMask(GL_TRUE);
 
+	// render shadow map
+	glViewport(0, 0, SHADOW_MAP_RESOLUTION, SHADOW_MAP_RESOLUTION);
+	glBindFramebuffer(GL_FRAMEBUFFER, ctx->gl.shadowFBO);
+	glClear(GL_DEPTH_BUFFER_BIT);
+
+	// compute light transform and projection matrix
+	mat4 light = mat4LightProjection(&atmTrans); 
+	
+	// render each entities shadows
+	doRenderShadows(rnd, ctx, light);
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glViewport(0, 0, win->fbWidth, win->fbHeight);
+
 	// render opaque surfaces
 	glDisable(GL_BLEND);
 	glEnable(GL_DEPTH_TEST);
 
 	renderEntity* cur = rnd->opaque;
 	while(cur) {
+		// render using the currently supplied material
 		doRenderSurface(
 			cur->mesh,
 			cur->material,
@@ -305,7 +426,9 @@ static void render(window* win) {
 			atmTrans,
 			view,
 			proj,
-			exposure
+			exposure,
+			light,
+			ctx->gl.shadowMap
 		);
 
 		cur = cur->next;
@@ -328,7 +451,9 @@ static void render(window* win) {
 			atmTrans,
 			view,
 			proj,
-			exposure
+			exposure,
+			light,
+			ctx->gl.shadowMap
 		);
 
 		cur = cur->next;
@@ -344,13 +469,18 @@ static void freeRender(void* vCtx) {
 
 	renderingContext* ctx = (renderingContext*)vCtx;
 
-	if(ctx->gl.shd) {
+	if(ctx->gl.skyShader) {
 		// free VBOs and VAO
 		glDeleteBuffers(1, &ctx->gl.skyVBO);
 		glDeleteVertexArrays(1, &ctx->gl.skyVAO);
 
-		// free shader
-		shaderFree(ctx->gl.shd);
+		// free shadow FBO and map
+		glDeleteTextures(1, &ctx->gl.shadowMap);
+		glDeleteFramebuffers(1, &ctx->gl.shadowFBO);
+
+		// free shaders
+		shaderFree(ctx->gl.skyShader);
+		shaderFree(ctx->gl.shadowShader);
 	}
 
 	free(ctx);
@@ -360,7 +490,7 @@ winRenderCallback makeRenderCallback(scene* scn) {
 	// initialize context
 	renderingContext* ctx = xmalloc(sizeof(renderingContext));
 	ctx->scn = scn;
-	ctx->gl.shd = NULL; // flag via shader
+	ctx->gl.skyShader = NULL; // flag via shader
 
 	// return callback
 	return (winRenderCallback){
