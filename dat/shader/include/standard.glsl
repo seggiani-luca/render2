@@ -219,7 +219,7 @@ vec3 Ambient(
  * transformation matrix and shadow map, comparing depth of the current
  * fragment to recorded depth at the same light space point.
  */
-float ShadowOcclusion(vec3 worldPos, mat4 light, sampler2D shadow) {
+float ShadowOcclusion(vec3 worldPos, mat4 light, sampler2DShadow shadow) {
 	// project world point to light space point 
 	vec3 proj = (light * vec4(worldPos, 1.0)).xyz;
 
@@ -229,13 +229,9 @@ float ShadowOcclusion(vec3 worldPos, mat4 light, sampler2D shadow) {
 	   any(greaterThan(proj, vec3(1.0))))
 		return 0.0;
 
-	// get current and recorded depth
-	float recordedDepth = texture(shadow, proj.xy).r;
-	float currentDepth = proj.z;
+	// add bias to avoid acne
+	proj.z -= 0.003;
 
-	// bias to fix acne
-    float bias = 0.005;
-
-	// occlusion test
-	return currentDepth - bias > recordedDepth ? 1.0 : 0.0;
+	// hardware occlusion test
+    return 1.0 - texture(shadow, proj);
 }

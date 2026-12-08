@@ -46,7 +46,7 @@ uniform bool uHasRoughnessMap;    // roughness map flag   bool
 uniform bool uHasEmissionMap;     // emission map flag    bool
 uniform float uExposure;          // camera exposure      float
 uniform mat4 uLight;              // light space         matrix
-uniform sampler2D uShadow;        // shadow map          texture
+uniform sampler2DShadow uShadow;  // shadow map          texture
 
 void main() {
 	// sample textures
