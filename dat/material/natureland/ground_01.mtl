@@ -1,0 +1,19 @@
+# shaders
+
+vert dat/shader/standard_vert.glsl
+frag dat/shader/standard_frag.glsl
+
+# parameters
+
+opacity      1.00000
+albedo_color 1.000000 1.000000 1.000000
+roughness    1.000000 1.000000 1.000000
+metallic     0.000000 0.000000 0.000000
+emission     0.000000 0.000000 0.000000
+
+# textures
+
+albedo_map    dat/texture/natureland/ground_01/ground_01_albedo.tga
+roughness_map dat/texture/natureland/ground_01/ground_01_roughness.tga
+occlusion_map dat/texture/natureland/ground_01/ground_01_occlusion.tga
+normal_map    dat/texture/natureland/ground_01/ground_01_normal.tga

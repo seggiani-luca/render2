@@ -394,8 +394,7 @@ void sceneGui(window* win) {
 				sCtx->moving = NULL;
 
 				// make sure to update inspector
-				if(getEntityCallback(inspectorWin) == cur)
-					changeEntityCallback(inspectorWin, NULL);
+				changeEntityCallback(inspectorWin, NULL);
 
 				// remove entity from parent 
 				removeChild(cur->parent, cur);

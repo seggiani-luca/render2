@@ -450,6 +450,26 @@ typedef struct __attribute__((packed)) {
 	uint8_t imageDescriptor;
 } TGAheader;
 
+// orientation aware next index in TGA
+static size_t TGAindex(
+    size_t i,
+    size_t width,
+    size_t height,
+    int topOrigin,
+    int rightOrigin
+) {
+    size_t x = i % width;
+    size_t y = i / width;
+
+    if(rightOrigin)
+        x = width - 1 - x;
+
+    if(topOrigin)
+        y = height - 1 - y;
+
+    return y * width + x;
+}
+
 // swizzles bytes from TGA format to texture format
 static void TGAswizzle(uint8_t* src, uint8_t* target, int bpp, size_t i) {
 	uint8_t b = src[0];
@@ -489,7 +509,7 @@ int TGAdecode(texture* tex, FILE* file) {
 		goto fail;
 	}
 
-	// validate header (ignore orientation)
+	// validate header
 	if ((head.imageType != 2 && head.imageType != 10)
 	|| head.colorMapType != 0
 	|| (head.pixelDepth != 24 && head.pixelDepth != 32)
@@ -499,6 +519,10 @@ int TGAdecode(texture* tex, FILE* file) {
 		error = "TGA header invalid";
 		goto fail;
 	}
+
+	// extract orientation
+	int topOrigin   = head.imageDescriptor & 0x20;
+	int rightOrigin = head.imageDescriptor & 0x10;
 
 	// skip
 	if(fseek(file, head.idLength, SEEK_CUR) != 0) {
@@ -532,7 +556,10 @@ int TGAdecode(texture* tex, FILE* file) {
 			}
 
 			// swizzle and write
-			TGAswizzle(data, tex->data, bpp, i++);
+			TGAswizzle(
+				data, tex->data, bpp,
+				TGAindex(i++, head.width, head.height, topOrigin, rightOrigin)
+			);
 		}
 
 		// compressed
@@ -558,11 +585,17 @@ int TGAdecode(texture* tex, FILE* file) {
 			if(chunkType == TGA_RLE) {
 				// RLE
 				for(int j = 0; j < reps; j++) {
-					TGAswizzle(data + 1, tex->data, bpp, i++);
+					TGAswizzle(
+						data + 1, tex->data, bpp,
+						TGAindex(i++, head.width, head.height, topOrigin, rightOrigin)
+					);
 				}
 			} else if(chunkType == TGA_RAW) {
 				// raw
-				TGAswizzle(data + 1, tex->data, bpp, i++);
+				TGAswizzle(
+					data + 1, tex->data, bpp,
+					TGAindex(i++, head.width, head.height, topOrigin, rightOrigin)
+				);
 
 				for(int j = 0; j < reps - 1; j++) {
 					if(fread(data, bpp, 1, file) != 1) {
@@ -570,7 +603,10 @@ int TGAdecode(texture* tex, FILE* file) {
 						goto fail;
 					}
 
-					TGAswizzle(data, tex->data, bpp, i++);
+					TGAswizzle(
+						data, tex->data, bpp,
+						TGAindex(i++, head.width, head.height, topOrigin, rightOrigin)
+					);
 				}
 			}
 		}

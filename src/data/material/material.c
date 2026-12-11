@@ -31,6 +31,8 @@ void material_free(void* dat) {
 	if(mat->albedoMap) textureFree(mat->albedoMap);
 	if(mat->metallicMap) textureFree(mat->metallicMap);
 	if(mat->roughnessMap) textureFree(mat->roughnessMap);
+	if(mat->occlusionMap) textureFree(mat->occlusionMap);
+	if(mat->normalMap) textureFree(mat->normalMap);
 
 	free(dat);
 }

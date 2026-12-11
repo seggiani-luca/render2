@@ -2,6 +2,7 @@
 #include "../../render/render.h"
 #include "../../exception/exception.h"
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 #include <stddef.h>
 
@@ -86,7 +87,107 @@ static void generateGLSurface(meshSurface* surf) {
 	);
 	glEnableVertexAttribArray(3);
 
+	// vertex tangent attribute
+	glVertexAttribPointer(
+		4, 3, GL_FLOAT, GL_FALSE,
+		sizeof(vertex), (void*)offsetof(vertex, tx)
+	);
+	glEnableVertexAttribArray(4);
+
+	// vertex bitangent attribute
+	glVertexAttribPointer(
+		5, 3, GL_FLOAT, GL_FALSE,
+		sizeof(vertex), (void*)offsetof(vertex, bx)
+	);
+	glEnableVertexAttribArray(5);
+
 	GL_ERR("vertex attribute configuration");
+}
+
+// calculates tangent and bitangent vectors for all surfaces
+void generateTangentSpace(mesh* msh) {
+	for(size_t i = 0; i < msh->submeshCount; i++) {
+		meshSubmesh* sm = &msh->submeshes[i];
+
+		for(size_t j = 0; j < sm->surfaceCount; j++) {
+			meshSurface* sf = &sm->surfaces[j];
+
+			// compute tangent and bitangent vectors
+			for(size_t k = 0; k < sf->vertCount; k += 3) {
+				vertex* v1 = &sf->verts[k + 0];
+				vertex* v2 = &sf->verts[k + 1];
+				vertex* v3 = &sf->verts[k + 2];
+				
+				// compute delta vectors in 3D and UV space
+				float3 edge1 = vecSub3(
+				    (float3){v2->x, v2->y, v2->z},
+				    (float3){v1->x, v1->y, v1->z}
+				);	
+				float3 edge2 = vecSub3(
+				    (float3){v3->x, v3->y, v3->z},
+				    (float3){v1->x, v1->y, v1->z}
+				);
+				float2 deltaUV1 = {
+				    v2->u - v1->u,
+				    v2->v - v1->v
+				};
+				float2 deltaUV2 = {
+				    v3->u - v1->u,
+				    v3->v - v1->v
+				};
+
+				// inverse denominator
+				float det = deltaUV1.x * deltaUV2.y -
+				            deltaUV2.x * deltaUV1.y;	
+				if(fabsf(det) < 1e-8f) continue;
+	
+				float f = 1.0f / det;
+				
+				// tangent calculation
+				float tx = f * (deltaUV2.y * edge1.x - deltaUV1.y * edge2.x);
+				float ty = f * (deltaUV2.y * edge1.y - deltaUV1.y * edge2.y);
+				float tz = f * (deltaUV2.y * edge1.z - deltaUV1.y * edge2.z);
+				
+				// bitangent calculations
+				float bx = f * (-deltaUV2.x * edge1.x + deltaUV1.x * edge2.x);
+				float by = f * (-deltaUV2.x * edge1.y + deltaUV1.x * edge2.y);
+				float bz = f * (-deltaUV2.x * edge1.z + deltaUV1.x * edge2.z);
+
+				// accumulate on all vertices of triangle
+				for(int i = 0; i < 3; i++) {
+				    vertex* v = &sf->verts[k + i];
+				
+				    v->tx = tx;
+				    v->ty = ty;
+				    v->tz = tz;
+				
+				    v->bx = bx;
+				    v->by = by;
+				    v->bz = bz;
+				}
+			}
+
+			// go through, normalizing contributions
+			for(size_t k = 0; k < sf->vertCount; k++) {
+			    vertex* v = &sf->verts[k];
+			
+				float3 N = {v->nx, v->ny, v->nz};
+			    float3 T = {v->tx, v->ty, v->tz};
+			    float3 B_old = {v->bx, v->by, v->bz};
+			
+				// re-orthogonalize after transformation
+				T = vecNormalized3(vecSub3(T, vecMul3(N, vecDot3(N, T))));
+				float3 B = vecNormalized3(vecCross3(N, T));
+				
+				// preserve handedness
+				if(vecDot3(B, B_old) < 0.0f)
+				    B = vecMul3(B, -1.0f);
+			
+			    v->tx = T.x; v->ty = T.y; v->tz = T.z;
+			    v->bx = B.x; v->by = B.y; v->bz = B.z;
+			}
+		}
+	}
 }
 
 // generates OpenGL objects for all surfaces
@@ -95,10 +196,10 @@ void generateGLMeshes(mesh* msh) {
 	GLFWwindow* old = glfwGetCurrentContext();
 	glfwMakeContextCurrent(mainWin->gl);
 
-	for (size_t i = 0; i < msh->submeshCount; i++) {
+	for(size_t i = 0; i < msh->submeshCount; i++) {
 		meshSubmesh* sm = &msh->submeshes[i];
 
-		for (size_t j = 0; j < sm->surfaceCount; j++) {
+		for(size_t j = 0; j < sm->surfaceCount; j++) {
 			generateGLSurface(&sm->surfaces[j]);
 		}
 	}
@@ -124,10 +225,10 @@ void destroyGLMeshes(mesh* msh) {
 	GLFWwindow* old = glfwGetCurrentContext();
 	glfwMakeContextCurrent(mainWin->gl);
 
-	for (size_t i = 0; i < msh->submeshCount; i++) {
+	for(size_t i = 0; i < msh->submeshCount; i++) {
 		meshSubmesh* sm = &msh->submeshes[i];
 
-		for (size_t j = 0; j < sm->surfaceCount; j++) {
+		for(size_t j = 0; j < sm->surfaceCount; j++) {
 			destroyGLSurface(&sm->surfaces[j]);
 		}
 	}
@@ -137,12 +238,12 @@ void destroyGLMeshes(mesh* msh) {
 
 // frees mesh CPU-side allocations
 static void freeMeshData(mesh* msh) {
-	if (!msh) return;
+	if(!msh) return;
 
-	for (size_t i = 0; i < msh->submeshCount; i++) {
+	for(size_t i = 0; i < msh->submeshCount; i++) {
 		meshSubmesh* sm = &msh->submeshes[i];
 
-		for (size_t j = 0; j < sm->surfaceCount; j++) {
+		for(size_t j = 0; j < sm->surfaceCount; j++) {
 			free(sm->surfaces[j].verts);
 		}
 
@@ -157,12 +258,15 @@ void* mesh_import(FILE* file) {
 	mesh* new_mesh = xmalloc(sizeof(mesh));
 	memset(new_mesh, 0, sizeof(mesh));
 
-	if (!meshDecode(new_mesh, file)) {
+	if(!meshDecode(new_mesh, file)) {
 		logEvent(ERROR, IO, "Couldn't parse mesh");
 		freeMeshData(new_mesh);
 		free(new_mesh);
 		return NULL;
 	}
+
+	// generate tangent space
+	generateTangentSpace(new_mesh);
 
 	// generate OpenGL buffers
 	generateGLMeshes(new_mesh);

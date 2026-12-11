@@ -157,7 +157,7 @@ void guiTextN(
 	const char* str,
 	size_t len
 ) {
-	char c;
+	unsigned char c;
 	size_t n = 0;
 
 	// go through all characters

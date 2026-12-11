@@ -282,7 +282,13 @@ jsonElement* atmosphereFieldSerialize(const field* f) {
 	addJsonAtKey(elem, vectorSerialize(
 		&af->val.background, 3
 	), "background");
-	
+	addJsonAtKey(elem, vectorSerialize(
+		&af->val.fogColor, 3
+	), "fogColor");
+	addJsonAtKey(elem, newJsonNumber(
+		xmalloc, af->val.fogDensity
+	), "fogDensity");
+
 	// add cubemap
 	dataRef* cubemapRef = af->val.ambientMap;
 	if(cubemapRef) addJsonAtKey(elem, newJsonString(
@@ -322,6 +328,13 @@ void atmosphereFieldDeserialize(field* f, const jsonElement* elem) {
 	);
 	vectorDeserialize(&af->val.background, 3, getJsonAtKey(
 		elem, "background")
+	);
+	vectorDeserialize(&af->val.fogColor, 3, getJsonAtKey(
+		elem, "fogColor")
+	);
+
+	af->val.fogDensity = getJsonNumber(getJsonAtKey(
+		elem, "fogDensity")
 	);
 
 	// skybox
@@ -371,6 +384,21 @@ jsonElement* meshFieldSerialize(const field* f) {
 	addJsonAtKey(elem, newJsonNumber(
 		xmalloc, mf->submesh
 	), "submesh");
+
+	// additional useful info: slugs to point to needed materials
+	mesh* msh = ((mesh*)mf->ref->data);
+	if(!msh) return NULL;
+
+	meshSubmesh* smsh = getMeshSubmesh(msh, mf->submesh);
+	if(!smsh) return NULL;
+
+	jsonElement* mats = newJsonArray(xmalloc);
+	for(size_t i = 0; i < smsh->surfaceCount; i++) {
+		addJsonAtTail(mats, newJsonString(xmalloc, 
+			smsh->surfaces[i].name
+		));
+	}
+	addJsonAtKey(elem, mats, "slugs");
 
 	return elem;
 }

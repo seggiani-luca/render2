@@ -7,15 +7,15 @@ frag dat/shader/water_frag.glsl
 
 # parameters
 
-opacity      0.300000
-albedo_color 0.020100 0.150000 0.111200
-roughness    0.150000 0.150000 0.150000
+opacity      0.900000 
+albedo_color 0.0 0.022745 0.043529
+roughness    0.010000 0.010000 0.010000
 emission     0.000000 0.000000 0.000000
 
 # water
 
-amplitude  0.050000
-wavelength 0.500000
-speed      0.010000
+amplitude  0
+wavelength 15.0
+speed      1.0
 
 # textures

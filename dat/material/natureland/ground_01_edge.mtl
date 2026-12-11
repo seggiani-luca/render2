@@ -1,5 +1,3 @@
-blend opaque 
-
 # shaders
 
 vert dat/shader/standard_vert.glsl
@@ -15,5 +13,7 @@ emission     0.000000 0.000000 0.000000
 
 # textures
 
-albedo_map    dat/texture/jungle_grove/cliff_face_albedo.tga
-roughness_map dat/texture/jungle_grove/cliff_face_roughness.tga
+albedo_map    dat/texture/natureland/ground_01/ground_01_edge_albedo.tga
+roughness_map dat/texture/natureland/ground_01/ground_01_roughness.tga
+occlusion_map dat/texture/natureland/ground_01/ground_01_occlusion.tga
+normal_map    dat/texture/natureland/ground_01/ground_01_normal.tga

@@ -12,11 +12,12 @@ int floatUnitGui(
 	guiLayerId layId,
 	guiRect rect,
 	void* val,
-	const char* unit
+	const char* prefix, 
+	const char* suffix 
 ) {
 	// int to string
 	char str[GUI_OUT_BUF_SIZ];
-	snprintf(str, GUI_OUT_BUF_SIZ, "%g %s", *(float*)val, unit);
+	snprintf(str, GUI_OUT_BUF_SIZ, "%s%.4g%s", prefix, *(float*)val, suffix);
 
 	// update actual value on submit
 	char* in = guiEditBox(ctx, layId, rect, str, (uint64_t)val + 1);
@@ -61,6 +62,30 @@ VEC_FIELD_GUI(2)
 
 // 3D vector edit box
 VEC_FIELD_GUI(3)
+
+// 3D vector edit box with units
+int float3UnitGui(
+	guiContext *ctx,
+	guiLayerId layId,
+	guiRect rect,
+	void *val,
+	const char* unit
+) {
+	int n = 3;
+
+	// calculate float edit box span
+	float span = (rect.w - (n - 1) * 1 GUI_PAD) / n;
+	rect.w = span;
+
+	// make float edit boxes
+	int ret = 0;
+	for(int i = 0; i < n; i++) {
+		if(floatUnitGui(ctx, layId, rect, val + i * sizeof(float), "", unit)) ret = 1; 
+		rect.x += span + 1 GUI_PAD;
+	}
+
+	return ret;
+}
 
 // 4D vector edit box
 VEC_FIELD_GUI(4)
@@ -120,21 +145,21 @@ int transformGui(guiContext* ctx,
 	int ret = 0;
 
 	// position
-	if(float3Gui(ctx, layId, rect, ((float3*)val))) ret = 1;
+	if(float3UnitGui(ctx, layId, rect, ((float3*)val), " m")) ret = 1;
 	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
 	guiText(ctx, SCROLL, (guiPos){
 		2 GUI_PAD, 3 GUI_PAD
 	}, "Position");
 
 	// rotation
-	if(float3Gui(ctx, layId, rect, ((float3*)val) + 1)) ret = 1;
+	if(float3UnitGui(ctx, layId, rect, ((float3*)val) + 1, "\x9F")) ret = 1;
 	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
 	guiText(ctx, SCROLL, (guiPos){
 		2 GUI_PAD, 3 GUI_PAD 
 	}, "Rotation");
 
 	// scale
-	if(float3Gui(ctx, layId, rect, ((float3*)val) + 2)) ret = 1;
+	if(float3Gui(ctx, layId, rect, ((float3*)val) + 2), "x") ret = 1;
 	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
 	guiText(ctx, SCROLL, (guiPos){
 		2 GUI_PAD, 3 GUI_PAD 
@@ -159,7 +184,7 @@ int cameraGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val) {
 	}, "Optics");
 
     // focal length
-    if(floatUnitGui(ctx, layId, rect, &c->focalLength, "mm")) ret = 1;
+    if(floatUnitGui(ctx, layId, rect, &c->focalLength, "", " mm")) ret = 1;
     guiDown(ctx, layId, rect.h + 1 GUI_PAD);
     guiText(ctx, SCROLL, (guiPos){
         2 GUI_PAD, 3 GUI_PAD
@@ -173,18 +198,18 @@ int cameraGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val) {
     }, "ISO");
 
     // shutter speed
-    if(floatUnitGui(ctx, layId, rect, &c->shutterSpeed, "ms")) ret = 1;
+    if(floatUnitGui(ctx, layId, rect, &c->shutterSpeed, "", " ms")) ret = 1;
     guiDown(ctx, layId, rect.h + 1 GUI_PAD);
     guiText(ctx, SCROLL, (guiPos){
         2 GUI_PAD, 3 GUI_PAD
     }, "S. Speed");
 
     // aperture
-    if(floatGui(ctx, layId, rect, &c->aperture)) ret = 1;
+    if(floatUnitGui(ctx, layId, rect, &c->aperture, "f/", "")) ret = 1;
     guiDown(ctx, layId, rect.h + 1 GUI_PAD);
     guiText(ctx, SCROLL, (guiPos){
         2 GUI_PAD, 3 GUI_PAD
-    }, "F-stops");
+    }, "Aperture");
 
 	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
 	guiSeparator(ctx, SCROLL, (guiRect){
@@ -268,6 +293,24 @@ int atmosphereGui(
 	guiText(ctx, SCROLL, (guiPos){
 		2 GUI_PAD, 3 GUI_PAD
 	}, "Cubemap");
+
+	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
+	guiSeparator(ctx, SCROLL, (guiRect){
+		2 GUI_PAD, 3 GUI_PAD,
+		WIN_WIDTH - 4 GUI_PAD, GUI_TXT_HEIGHT
+	}, "Fog");
+	
+	if(float3Gui(ctx, layId, rect, &a->fogColor)) ret = 1;
+	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+	guiText(ctx, SCROLL, (guiPos){
+		2 GUI_PAD, 3 GUI_PAD
+	}, "Color");
+	
+	if(floatGui(ctx, layId, rect, &a->fogDensity)) ret = 1;
+	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+	guiText(ctx, SCROLL, (guiPos){
+		2 GUI_PAD, 3 GUI_PAD
+	}, "Density");
 
 	return ret;
 }

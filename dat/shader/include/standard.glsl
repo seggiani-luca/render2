@@ -235,3 +235,12 @@ float ShadowOcclusion(vec3 worldPos, mat4 light, sampler2DShadow shadow) {
 	// hardware occlusion test
     return 1.0 - texture(shadow, proj);
 }
+
+/*
+ * Simulates color loss due to fog. 
+ */
+vec3 FogColor(vec3 orig, float dist, vec3 fogColor, float fogDensity) {
+	float fog = 1.0 - exp(-fogDensity * dist);
+
+	return mix(orig, fogColor, clamp(fog, 0.0, 1.0));
+}

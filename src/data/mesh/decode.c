@@ -1,4 +1,3 @@
-
 #include "mesh.h"
 #include "../decode.h"
 #include "../../exception/exception.h"
@@ -113,6 +112,12 @@ static meshSurface* findSurface(
     meshSubmesh* sm,
     const char* name
 ) {
+    // remove "<submesh name>_" prefix when present
+    size_t prefixLen = strlen(sm->name);
+
+    if(!strncmp(name, sm->name, prefixLen) && name[prefixLen] == '_')
+        name += prefixLen + 1;
+
     for(size_t i = 0; i < sm->surfaceCount; i++) {
         if(!strcmp(sm->surfaces[i].name, name))
             return &sm->surfaces[i];

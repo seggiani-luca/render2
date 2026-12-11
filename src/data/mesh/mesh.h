@@ -14,6 +14,8 @@ typedef struct {
 	float x, y, z;    // position
 	float u, v;       // UV
 	float nx, ny, nz; // normal
+    float tx, ty, tz; // tangent
+    float bx, by, bz; // bitangent
 	float r, g, b;    // color
 } vertex;
 

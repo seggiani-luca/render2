@@ -1,5 +1,5 @@
 {
-	"name" : "Jungle Grove",
+	"name" : "Natureland",
 	"root" : [
 		{
 			"name" : "Camera",
@@ -9,15 +9,15 @@
 					"type" : "transform",
 					"value" : {
 						"position" : [
-							18.808277,
-							7.016781,
-							12.052421
+							-4.242331,
+							10.653978,
+							-16.988033
 						],
 						"rotation" : [
 							0.000000,
-							0.712375,
+							-0.925492,
 							0.000000,
-							-0.701805
+							0.378759
 						],
 						"scale" : [
 							1.000000,
@@ -33,7 +33,7 @@
 						"focalLength" : 20.000000,
 						"iso" : 400.000000,
 						"shutterSpeed" : 10.000000,
-						"aperture" : 5.600000,
+						"aperture" : 4.500000,
 						"nearPlane" : 0.020000,
 						"farPlane" : 3000.000000
 					}
@@ -46,7 +46,7 @@
 				{
 					"name" : "Lin. Speed",
 					"type" : "float",
-					"value" : 40.000000
+					"value" : 30.000000
 				},
 				{
 					"name" : "Rot. Speed",
@@ -86,33 +86,39 @@
 					"type" : "atmosphere",
 					"value" : {
 						"ambient" : [
-							0.500000,
-							0.700000,
-							2.000000
+							0.800000,
+							0.800000,
+							1.000000
 						],
 						"sun" : [
-							10.000000,
-							7.500000,
-							8.500000
+							5.300000,
+							4.800000,
+							4.800000
 						],
 						"background" : [
 							1.000000,
 							1.000000,
 							1.000000
 						],
-						"cubemap" : "dat/texture/jungle_grove/cubemap/jungle_grove_sky.hdr",
-						"skybox" : "dat/texture/jungle_grove/cubemap/jungle_grove_sky.hdr"
+						"fogColor" : [
+							0.300000,
+							0.400000,
+							0.500000
+						],
+						"fogDensity" : 0.001500,
+						"cubemap" : "dat/texture/natureland/sky/natureland_skies.hdr",
+						"skybox" : "dat/texture/natureland/sky/natureland_skies.hdr"
 					}
 				}
 			],
 			"children" : []
 		},
 		{
-			"name" : "Level",
+			"name" : "natureland",
 			"fields" : [],
 			"children" : [
 				{
-					"name" : "big_cliff_0",
+					"name" : "base.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -127,7 +133,7 @@
 									0.000000,
 									0.000000,
 									0.000000,
-									0.000000
+									1.000000
 								],
 								"scale" : [
 									1.000000,
@@ -140,24 +146,29 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 0.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 0.000000,
+								"slugs" : [
+									"ground_01",
+									"ground_01_edge",
+									"cliff_02"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/cliff_face.mtl",
-								"dat/material/jungle_grove/grassland.mtl",
-								"dat/material/jungle_grove/grass_strands.mtl"
+								"dat/material/natureland/ground_01.mtl",
+								"dat/material/natureland/ground_01_edge.mtl",
+								"dat/material/natureland/cliff_02.mtl"
 							]
 						}
 					],
 					"children" : []
 				},
 				{
-					"name" : "big_cliff_1",
+					"name" : "slope.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -172,7 +183,7 @@
 									0.000000,
 									0.000000,
 									0.000000,
-									0.000000
+									1.000000
 								],
 								"scale" : [
 									1.000000,
@@ -185,24 +196,25 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 1.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 1.000000,
+								"slugs" : [
+									"ground_01"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/cliff_face.mtl",
-								"dat/material/jungle_grove/grassland.mtl",
-								"dat/material/jungle_grove/grass_strands.mtl"
+								"dat/material/natureland/ground_01.mtl"
 							]
 						}
 					],
 					"children" : []
 				},
 				{
-					"name" : "base_floor",
+					"name" : "town_cliff_0.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -217,7 +229,7 @@
 									0.000000,
 									0.000000,
 									0.000000,
-									0.000000
+									1.000000
 								],
 								"scale" : [
 									1.000000,
@@ -230,24 +242,29 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 2.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 2.000000,
+								"slugs" : [
+									"ground_01",
+									"cliff_01",
+									"ground_01_edge"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/grassland.mtl",
-								"dat/material/jungle_grove/cliff_face.mtl",
-								"dat/material/jungle_grove/grass_strands.mtl"
+								"dat/material/natureland/ground_01.mtl",
+								"dat/material/natureland/cliff_01.mtl",
+								"dat/material/natureland/ground_01_edge.mtl"
 							]
 						}
 					],
 					"children" : []
 				},
 				{
-					"name" : "big_platform_0",
+					"name" : "town_cliff_1.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -262,7 +279,7 @@
 									0.000000,
 									0.000000,
 									0.000000,
-									0.000000
+									1.000000
 								],
 								"scale" : [
 									1.000000,
@@ -275,24 +292,27 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 3.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 3.000000,
+								"slugs" : [
+									"ground_02",
+									"cliff_02"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/cliff_face.mtl",
-								"dat/material/jungle_grove/grassland.mtl",
-								"dat/material/jungle_grove/grass_strands.mtl"
+								"dat/material/natureland/ground_02.mtl",
+								"dat/material/natureland/cliff_02.mtl"
 							]
 						}
 					],
 					"children" : []
 				},
 				{
-					"name" : "platform_0",
+					"name" : "town_cliff_2.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -307,7 +327,7 @@
 									0.000000,
 									0.000000,
 									0.000000,
-									0.000000
+									1.000000
 								],
 								"scale" : [
 									1.000000,
@@ -320,24 +340,27 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 4.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 4.000000,
+								"slugs" : [
+									"ground_02",
+									"cliff_02"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/cliff_face.mtl",
-								"dat/material/jungle_grove/grassland.mtl",
-								"dat/material/jungle_grove/grass_strands.mtl"
+								"dat/material/natureland/ground_02.mtl",
+								"dat/material/natureland/cliff_02.mtl"
 							]
 						}
 					],
 					"children" : []
 				},
 				{
-					"name" : "platform_1",
+					"name" : "town_cliff_3.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -352,7 +375,7 @@
 									0.000000,
 									0.000000,
 									0.000000,
-									0.000000
+									1.000000
 								],
 								"scale" : [
 									1.000000,
@@ -365,24 +388,29 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 5.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 5.000000,
+								"slugs" : [
+									"ground_01",
+									"ground_01_edge",
+									"cliff_02"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/cliff_face.mtl",
-								"dat/material/jungle_grove/grassland.mtl",
-								"dat/material/jungle_grove/grass_strands.mtl"
+								"dat/material/natureland/ground_01.mtl",
+								"dat/material/natureland/ground_01_edge.mtl",
+								"dat/material/natureland/cliff_02.mtl"
 							]
 						}
 					],
 					"children" : []
 				},
 				{
-					"name" : "platform_2",
+					"name" : "town_cliff_4.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -397,7 +425,7 @@
 									0.000000,
 									0.000000,
 									0.000000,
-									0.000000
+									1.000000
 								],
 								"scale" : [
 									1.000000,
@@ -410,53 +438,29 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 6.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 6.000000,
+								"slugs" : [
+									"ground_01",
+									"cliff_01",
+									"ground_01_edge"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/cliff_face.mtl",
-								"dat/material/jungle_grove/grassland.mtl",
-								"dat/material/jungle_grove/grass_strands.mtl"
+								"dat/material/natureland/ground_01.mtl",
+								"dat/material/natureland/cliff_01.mtl",
+								"dat/material/natureland/ground_01_edge.mtl"
 							]
 						}
 					],
 					"children" : []
-				}
-			]
-		},
-		{
-			"name" : "Water",
-			"fields" : [
+				},
 				{
-					"name" : "Transform",
-					"type" : "transform",
-					"value" : {
-						"position" : [
-							0.000000,
-							0.000000,
-							0.000000
-						],
-						"rotation" : [
-							0.000000,
-							0.000000,
-							0.000000,
-							1.000000
-						],
-						"scale" : [
-							1.000000,
-							1.000000,
-							1.000000
-						]
-					}
-				}
-			],
-			"children" : [
-				{
-					"name" : "water_mesh",
+					"name" : "rocks.001",
 					"fields" : [
 						{
 							"name" : "Transform",
@@ -484,15 +488,112 @@
 							"name" : "Mesh",
 							"type" : "mesh",
 							"value" : {
-								"mesh" : "dat/model/jungle_grove/jungle_grove_level.obj",
-								"submesh" : 8.000000
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 7.000000,
+								"slugs" : [
+									"cliff_02",
+									"cliff_01"
+								]
 							}
 						},
 						{
 							"name" : "Material",
 							"type" : "material",
 							"value" : [
-								"dat/material/jungle_grove/water.mtl"
+								"dat/material/natureland/cliff_02.mtl",
+								"dat/material/natureland/cliff_01.mtl"
+							]
+						}
+					],
+					"children" : []
+				},
+				{
+					"name" : "water_plane",
+					"fields" : [
+						{
+							"name" : "Transform",
+							"type" : "transform",
+							"value" : {
+								"position" : [
+									0.000000,
+									0.000000,
+									0.000000
+								],
+								"rotation" : [
+									0.000000,
+									0.000000,
+									0.000000,
+									1.000000
+								],
+								"scale" : [
+									1.000000,
+									1.000000,
+									1.000000
+								]
+							}
+						},
+						{
+							"name" : "Mesh",
+							"type" : "mesh",
+							"value" : {
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 8.000000,
+								"slugs" : [
+									"water"
+								]
+							}
+						},
+						{
+							"name" : "Material",
+							"type" : "material",
+							"value" : [
+								"dat/material/natureland/water.mtl"
+							]
+						}
+					],
+					"children" : []
+				},
+				{
+					"name" : "water_plane_large",
+					"fields" : [
+						{
+							"name" : "Transform",
+							"type" : "transform",
+							"value" : {
+								"position" : [
+									0.000000,
+									0.000000,
+									0.000000
+								],
+								"rotation" : [
+									0.000000,
+									0.000000,
+									0.000000,
+									1.000000
+								],
+								"scale" : [
+									1.000000,
+									1.000000,
+									1.000000
+								]
+							}
+						},
+						{
+							"name" : "Mesh",
+							"type" : "mesh",
+							"value" : {
+								"mesh" : "dat/model/natureland/natureland.obj",
+								"submesh" : 9.000000,
+								"slugs" : [
+									"water_far"
+								]
+							}
+						},
+						{
+							"name" : "Material",
+							"type" : "material",
+							"value" : [
+								"dat/material/natureland/water_far.mtl"
 							]
 						}
 					],

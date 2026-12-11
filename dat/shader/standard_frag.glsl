@@ -45,6 +45,7 @@ in vec3 vNormal;                  // vertex normal       x, y, z
 in vec3 vColor;                   // vertex color        r, g, b
 in vec3 vViewDir;                 // view vector         x, y, z
 in vec3 vWorldPos;                // world position      x, y, z
+in mat3 vTBN;                     // tangent matrix      mat3
 
                                   // output              format
 out vec4 oColor;                  // out color           r, g, b, d
@@ -58,6 +59,8 @@ uniform vec3 uMetallic;           // metallic factor     r, g, b (g, b unused)
 uniform sampler2D uMetallicMap;   // metallic map        texture 
 uniform vec3 uRoughness;          // roughness factor    r, g, b (g, b unused) 
 uniform sampler2D uRoughnessMap;  // roughness map       texture 
+uniform sampler2D uOcclusionMap;  // occlusion map       texture 
+uniform sampler2D uNormalMap;     // normal map          texture 
 uniform vec3 uSunDir;             // sun direction       x, y, z
 uniform vec3 uSunCol;             // sun tint            r, g, b
 uniform vec3 uAmbientCol;         // ambient tint        r, g, b
@@ -67,9 +70,13 @@ uniform bool uHasAlbedoMap;       // albedo map flag     bool
 uniform bool uHasMetallicMap;     // metallic map flag   bool
 uniform bool uHasRoughnessMap;    // roughness map flag  bool
 uniform bool uHasEmissionMap;     // emission map flag   bool
+uniform bool uHasOcclusionMap;    // occlusion map flag  bool
+uniform bool uHasNormalMap;       // normal map flag     bool
 uniform float uExposure;          // camera exposure     float
 uniform mat4 uLight;              // light space         matrix
 uniform sampler2DShadow uShadow;  // shadow map          texture
+uniform vec3 uFogColor;           // fog color           color
+uniform float uFogDensity;        // fog density         float
 
 void main() {
 	// alpha clip
@@ -81,9 +88,11 @@ void main() {
 	vec3  emission  = sampleTexture(vUV, vec3(uEmission), uEmissionMap, uHasEmissionMap);
 	float metallic  = sampleTexture(vUV, uMetallic, uMetallicMap, uHasMetallicMap).r;
 	float roughness = sampleTexture(vUV, uRoughness, uRoughnessMap, uHasRoughnessMap).r;
-	
+	float occlusion = sampleTexture(vUV, vec3(1), uOcclusionMap, uHasOcclusionMap).r;
+	vec3  normal    = sampleNormal(vUV, uNormalMap, uHasNormalMap) * 0.4;
+
 	// preliminary definitions
-	vec3 N = normalize(vNormal);  // n
+	vec3 N = normalize(vTBN * normal);
 	vec3 L = normalize(uSunDir);  // \omega_i of the sun 
 	vec3 V = normalize(vViewDir); // \omega_o
 	vec3 H = normalize(L + V);
@@ -94,7 +103,7 @@ void main() {
 		albedo, metallic, roughness,
 		uAmbientCol, uAmbientMap, uHasAmbientMap
 	);
-	vec3 Lo = ambient;
+	vec3 Lo = ambient * occlusion;
 
 	// compute shadow occlusion
 	float shadow = ShadowOcclusion(vWorldPos, uLight, uShadow);
@@ -108,6 +117,9 @@ void main() {
 
 	// calculate final color
 	vec3 color = Lo;
+
+	// fog color
+	color = FogColor(color, length(vViewDir), uFogColor, uFogDensity);
 
     // tonemap final color and output it
 	color = tonemap(color * uExposure);

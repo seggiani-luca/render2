@@ -704,6 +704,31 @@ entity* newCameraEntity(const char* name) {
 	return e;
 }
 
+// helper to get material path from model
+int materialPath(
+    char *dst,
+    size_t dstSize,
+    const char *modelPath,
+    const char *materialName
+) {
+    const char *prefix = "dat/model/";
+    const char *relative = modelPath;
+
+    if(strncmp(modelPath, prefix, strlen(prefix)) == 0)
+        relative += strlen(prefix);
+
+    int written = snprintf(
+        dst,
+        dstSize,
+        "dat/material/%.*s/%s.mtl",
+        (int)(strrchr(relative, '/') ? strrchr(relative, '/') - relative : 0),
+        relative,
+        materialName
+    );
+
+    return written >= 0 && (size_t)written < dstSize;
+}
+
 entity* importObjEntity(const char* path) {
 	// import mesh
 	dataRef* meshRef = meshImport(path);
@@ -751,9 +776,24 @@ entity* importObjEntity(const char* path) {
 			child, REN_MATERIAL_NAME
 		);
 
-		// fill with default materials up to needed size
+		// try to lookup material, otherwise use default
 		for(size_t j = 0; j < sm->surfaceCount; j++) {
-			dataRef* ref = materialImport(DEF_MATERIAL);
+			// estimate material path
+			meshSurface* srf = &sm->surfaces[j];
+			char material_path[DAT_PATH_SIZ];
+
+			int conv = materialPath(
+				material_path, sizeof(material_path),
+				path,
+				srf->name
+			);
+			if(conv) logEvent(INFO, IO,
+				"Trying to load material at %s", material_path); 
+
+			// try to lookup material
+			dataRef* ref = NULL;
+			if(conv) ref = materialImport(material_path);
+			if(!ref) ref = materialImport(DEF_MATERIAL);
 			if(!ref) {
 				freeEntity(child);
 				freeEntity(parent);

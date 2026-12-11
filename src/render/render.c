@@ -297,6 +297,10 @@ static void doRenderSurface(
 	// send exposure
 	sendUniform(shd, EXPOSURE, &exposure);
 
+	// send fog
+	sendUniform(shd, FOG_COLOR, &atmInfo->fogColor);
+	sendUniform(shd, FOG_DENSITY, &atmInfo->fogDensity);
+
 	// send camera
 	sendUniform(shd, CAMERA_POSITION, mat4ExPosition(&camTrans));
 	
@@ -334,6 +338,10 @@ static void doRenderSurface(
 	
 	// send subsurface
 	sendUniform(shd, SUBSURFACE_COLOR, &mat->subsurfCol.r);
+
+	// send to 2004
+	sendUniform(shd, OCCLUSION_MAP, mat->occlusionMap);
+	sendUniform(shd, NORMAL_MAP, mat->normalMap);
 	
 	// setup VAO
 	glBindVertexArray(surface->vao);

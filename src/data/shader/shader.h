@@ -71,6 +71,10 @@ typedef enum {
 	// exposure
 	EXPOSURE,
 
+	// fog
+	FOG_COLOR,
+	FOG_DENSITY,
+
 	// camera info
 	CAMERA_POSITION,
 
@@ -97,14 +101,18 @@ typedef enum {
 	ROUGHNESS,
 	ROUGHNESS_MAP,
 	SUBSURFACE_COLOR,
+	OCCLUSION_MAP,
+	NORMAL_MAP,
 	HAS_ALBEDO_MAP,
 	HAS_EMISSION_MAP,
 	HAS_METALLIC_MAP,
 	HAS_ROUGHNESS_MAP,
+	HAS_OCCLUSION_MAP,
+	HAS_NORMAL_MAP,
 } shaderUniform;
 
 // number of shader uniforms
-#define NUM_UNIFORMS (HAS_ROUGHNESS_MAP + 1)
+#define NUM_UNIFORMS (HAS_NORMAL_MAP + 1)
 
 // types of shader uniforms
 typedef enum {
@@ -152,6 +160,14 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 	},
 	[EXPOSURE] = {
 		.name = "uExposure",
+		.type = UNIFORM_1F
+	},
+	[FOG_COLOR] = {
+		.name = "uFogColor",
+		.type = UNIFORM_3FV
+	},
+	[FOG_DENSITY] = {
+		.name = "uFogDensity",
 		.type = UNIFORM_1F
 	},
 	[CAMERA_POSITION] = {
@@ -227,6 +243,16 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 		.name = "uSubsurfCol",
 		.type = UNIFORM_3FV
 	},
+	[OCCLUSION_MAP] = {
+		.name = "uOcclusionMap",
+		.auxil = HAS_OCCLUSION_MAP,
+		.type = UNIFORM_TEX,
+	},
+	[NORMAL_MAP] = {
+		.name = "uNormalMap",
+		.auxil = HAS_NORMAL_MAP,
+		.type = UNIFORM_TEX,
+	},
 	[HAS_ALBEDO_MAP] = {
 		.name = "uHasAlbedoMap",
 		.type = UNIFORM_1I
@@ -237,6 +263,14 @@ static const uniformInfo uniformInfos[NUM_UNIFORMS] = {
 	},
 	[HAS_ROUGHNESS_MAP] = {
 		.name = "uHasRoughnessMap",
+		.type = UNIFORM_1I
+	},
+	[HAS_OCCLUSION_MAP] = {
+		.name = "uHasOcclusionMap",
+		.type = UNIFORM_1I
+	},
+	[HAS_NORMAL_MAP] = {
+		.name = "uHasNormalMap",
 		.type = UNIFORM_1I
 	}
 };

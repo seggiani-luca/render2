@@ -88,10 +88,12 @@ int materialDecode(material* mat, FILE* file) {
 		parseFloatKey(line, "subsurface_color", 3, (float*)&mat->subsurfCol);
 
 		// textures
-		if (!parseTex(line, "albedo_map", &mat->albedoMap, 1))       return 0;
-		if (!parseTex(line, "metallic_map", &mat->metallicMap, 0))   return 0;
-		if (!parseTex(line, "roughness_map", &mat->roughnessMap, 0)) return 0;
-		if (!parseTex(line, "emission_map", &mat->emissionMap, 1))   return 0;
+		if (!parseTex(line, "albedo_map",     &mat->albedoMap,    1)) return 0;
+		if (!parseTex(line, "metallic_map",   &mat->metallicMap,  0)) return 0;
+		if (!parseTex(line, "roughness_map",  &mat->roughnessMap, 0)) return 0;
+		if (!parseTex(line, "emission_map",   &mat->emissionMap,  1)) return 0;
+		if (!parseTex(line, "occlusion_map",  &mat->occlusionMap, 0)) return 0;
+		if (!parseTex(line, "normal_map",     &mat->normalMap,    0)) return 0;
 	}
 
 	// load matching shader

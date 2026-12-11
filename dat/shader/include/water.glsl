@@ -57,7 +57,7 @@ vec3 WaterAmbient(
 	vec3 Lt = irradiance(
 		-N,
 		ambientCol, ambientMap, hasAmbientMap
-	);
+	) * 0.2; // completely irrealistic but looks better
 
 	// calculate reflected ambient lighting
     vec2 envBRDF = EnvBRDFApprox(N, V, roughness);

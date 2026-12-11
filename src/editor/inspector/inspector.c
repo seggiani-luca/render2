@@ -261,7 +261,7 @@ int atmosphereFieldGui(const field* f, guiContext* ctx) {
 		ICO_ATMOS,
 		atmosphereGui,
 		&((atmosphereField*)f)->val,
-		7
+		10
 	);
 }
 

@@ -47,6 +47,8 @@ uniform bool uHasEmissionMap;     // emission map flag    bool
 uniform float uExposure;          // camera exposure      float
 uniform mat4 uLight;              // light space         matrix
 uniform sampler2DShadow uShadow;  // shadow map          texture
+uniform vec3 uFogColor;           // fog color           color
+uniform float uFogDensity;        // fog density         float
 
 void main() {
 	// sample textures
@@ -78,6 +80,9 @@ void main() {
 	
 	// calculate final color
 	vec3 color = Lo;
+	
+	// fog color
+	color = FogColor(color, length(vViewDir), uFogColor, uFogDensity);
 
     // tonemap final color and output it
 	color = tonemap(color * uExposure);

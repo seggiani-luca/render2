@@ -43,6 +43,12 @@ vec3 sampleTexture(vec2 uv, vec3 val, sampler2D tex, bool flag) {
 	return val;
 }
 
+// helper to sample normal from texture
+vec3 sampleNormal(vec2 uv, sampler2D tex, bool flag) {
+	if(flag) return texture(tex, uv).rgb * 2.0 - 1.0;
+	return vec3(0.0, 0.0, 1.0);
+}
+
 // helper to sample irradiance from cubemap, approximated as last mipmap
 vec3 irradiance(
 	vec3 N,

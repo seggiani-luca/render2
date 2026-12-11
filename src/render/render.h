@@ -106,6 +106,12 @@ typedef struct {
 	// background color
 	color background;
 
+	// fog color
+	color fogColor;
+
+	// fog density
+	float fogDensity;
+
 	// background cubemap 
 	dataRef* backgroundMap;
 } atmosphere;

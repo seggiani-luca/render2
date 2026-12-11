@@ -49,9 +49,15 @@ typedef struct {
 	
 	// roughness map 
 	texture* roughnessMap;
-	
+		
 	// subsurface color
 	color subsurfCol;
+	
+	// normal map 
+	texture* normalMap;
+	
+	// occlusion map 
+	texture* occlusionMap;
 } material;
 
 // print material info
