@@ -82,7 +82,10 @@ void main() {
 	vec3 color = Lo;
 	
 	// fog color
-	color = FogColor(color, length(vViewDir), uFogColor, uFogDensity);
+	color = FogColor(
+		color, vViewDir, uFogColor, uFogDensity,
+		uAmbientMap, uHasAmbientMap
+	);
 
     // tonemap final color and output it
 	color = tonemap(color * uExposure);

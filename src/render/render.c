@@ -212,8 +212,8 @@ static void doRenderSkybox(
 	sendUniform(shd, EXPOSURE, &exposure);
 
 	// send cubemap
-	sendUniform(shd, ALBEDO_COLOR, &atmInfo->background.r);
-	sendUniform(shd, ALBEDO_MAP,   atmInfo->backgroundMap ? atmInfo->backgroundMap->data : NULL);
+	sendUniform(shd, AMBIENT_COLOR, &atmInfo->background.r);
+	sendUniform(shd, AMBIENT_MAP,   atmInfo->backgroundMap ? atmInfo->backgroundMap->data : NULL);
 
 	// setup VAO
 	glBindVertexArray(ctx->gl.skyVAO);

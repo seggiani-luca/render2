@@ -17,20 +17,20 @@ in vec3 skyDir;                 // in sky vector     x, y, z
 out vec4 oColor;                // out               r, g, b
 
                                 // uniform           format
-uniform vec3 uAlbedoCol;        // diffuse           r, g, b
-uniform sampler2D uAlbedoMap;   // diffuse map       texture
-uniform bool uHasAlbedoMap;     // diffuse map flag  bool
+uniform vec3 uAmbientCol;       // diffuse           r, g, b
+uniform sampler2D uAmbientMap;  // diffuse map       texture
+uniform bool uHasAmbientMap;    // diffuse map flag  bool
 uniform float uExposure;        // camera exposure   float
 
 void main() {
     // discard if no diffuse map is assigned
-    if(!uHasAlbedoMap) discard;
+    if(!uHasAmbientMap) discard;
 
     // normalize direction and convert it to equirectangular UV coordinates
     vec2 skyUV = dirToEquirectUV(normalize(skyDir));
 
     // sample diffuse map and apply color multiplier
-    vec3 color = uAlbedoCol * textureLod(uAlbedoMap, skyUV, 0.0).rgb;
+    vec3 color = uAmbientCol * textureLod(uAmbientMap, skyUV, 0.0).rgb;
 
     // tonemap final color and output it
 	color = tonemap(color * uExposure);

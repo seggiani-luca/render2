@@ -1,5 +1,8 @@
 #include "dat/shader/include/standard.glsl"
 
+// a value, 0 to 1, which encodes approximate water depth: 0 is shallow, 1 is deepest
+#define WATER_DEPTH 0.6
+
 /*
  * Water shading approximation. It is expressed as:
  *
@@ -21,7 +24,7 @@ vec3 WaterBRDF(
 	vec3 F  = FresnelSchlick(F0, H, V);
 
 	// calculate transmission and reflection
-	vec3 Lt = albedo;
+	vec3 Lt = albedo * (1 - WATER_DEPTH);
     vec3 Lr = SpecularCookTorrance(
         N, V, L, H, a, F0, roughness
     );
@@ -57,7 +60,7 @@ vec3 WaterAmbient(
 	vec3 Lt = irradiance(
 		-N,
 		ambientCol, ambientMap, hasAmbientMap
-	) * 0.2; // completely irrealistic but looks better
+	) * (1 - WATER_DEPTH); // completely irrealistic but looks better
 
 	// calculate reflected ambient lighting
     vec2 envBRDF = EnvBRDFApprox(N, V, roughness);

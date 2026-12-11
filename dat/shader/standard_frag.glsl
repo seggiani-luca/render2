@@ -89,7 +89,7 @@ void main() {
 	float metallic  = sampleTexture(vUV, uMetallic, uMetallicMap, uHasMetallicMap).r;
 	float roughness = sampleTexture(vUV, uRoughness, uRoughnessMap, uHasRoughnessMap).r;
 	float occlusion = sampleTexture(vUV, vec3(1), uOcclusionMap, uHasOcclusionMap).r;
-	vec3  normal    = sampleNormal(vUV, uNormalMap, uHasNormalMap) * 0.4;
+	vec3  normal    = sampleNormal(vUV, uNormalMap, uHasNormalMap);
 
 	// preliminary definitions
 	vec3 N = normalize(vTBN * normal);
@@ -119,7 +119,10 @@ void main() {
 	vec3 color = Lo;
 
 	// fog color
-	color = FogColor(color, length(vViewDir), uFogColor, uFogDensity);
+	color = FogColor(
+		color, vViewDir, uFogColor, uFogDensity,
+		uAmbientMap, uHasAmbientMap
+	);
 
     // tonemap final color and output it
 	color = tonemap(color * uExposure);

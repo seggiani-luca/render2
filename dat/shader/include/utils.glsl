@@ -43,9 +43,12 @@ vec3 sampleTexture(vec2 uv, vec3 val, sampler2D tex, bool flag) {
 	return val;
 }
 
+// strength of normal mapping
+#define NORMAL_DEPTH 0.4
+
 // helper to sample normal from texture
 vec3 sampleNormal(vec2 uv, sampler2D tex, bool flag) {
-	if(flag) return texture(tex, uv).rgb * 2.0 - 1.0;
+	if(flag) return normalize((texture(tex, uv).rgb * 2.0 - 1.0) * NORMAL_DEPTH);
 	return vec3(0.0, 0.0, 1.0);
 }
 
@@ -86,4 +89,30 @@ vec3 reflection(
  */
 vec3 tonemap(vec3 color) {
     return color / (color + vec3(1.0));
+}
+
+// sky LOD to use for fog
+#define FOG_LOD 2
+
+/*
+ * Simulates color loss due to fog. 
+ */
+vec3 FogColor(
+	vec3 orig, vec3 view, vec3 fogColor, float fogDensity,
+	sampler2D ambientMap, bool hasAmbientMap) {
+	// calculate exponential density at point
+	float fog = 1.0 - exp(-fogDensity * length(view));
+
+	// sample at horizon
+	view.y = 0;
+	view = normalize(view);
+
+	// fade to skybox
+	vec3 col = fogColor;	
+	if(hasAmbientMap) {
+		vec2 coords = dirToEquirectUV(-view);
+		col *= textureLod(ambientMap, coords, FOG_LOD).rgb;
+	}
+
+	return mix(orig, col, clamp(fog, 0.0, 1.0));
 }

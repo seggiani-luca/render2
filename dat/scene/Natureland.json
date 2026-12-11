@@ -9,15 +9,15 @@
 					"type" : "transform",
 					"value" : {
 						"position" : [
-							-4.242331,
-							10.653978,
-							-16.988033
+							48.712105,
+							7.680469,
+							19.764133
 						],
 						"rotation" : [
 							0.000000,
-							-0.925492,
+							0.361158,
 							0.000000,
-							0.378759
+							0.932503
 						],
 						"scale" : [
 							1.000000,
@@ -101,11 +101,11 @@
 							1.000000
 						],
 						"fogColor" : [
-							0.300000,
-							0.400000,
-							0.500000
+							1.000000,
+							1.000000,
+							1.000000
 						],
-						"fogDensity" : 0.001500,
+						"fogDensity" : 0.005000,
 						"cubemap" : "dat/texture/natureland/sky/natureland_skies.hdr",
 						"skybox" : "dat/texture/natureland/sky/natureland_skies.hdr"
 					}
