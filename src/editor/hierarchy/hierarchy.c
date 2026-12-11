@@ -391,16 +391,14 @@ void sceneGui(window* win) {
 
 				// make sure to update inspector
 				changeEntityCallback(inspectorWin, NULL);
-
-				// remove entity from parent 
-				removeChild(cur->parent, cur);
-				
+	
 				// flag dirty
 				dirtScene(cur, DIRT_DELETE);
-
-				// free entity
+	
+				// remove entity from parent 
+				removeChild(cur->parent, cur);
 				freeEntity(cur);
-				
+	
 				// tree is not really valid anymore, redraw at next iteration
 				return;
 			} break;

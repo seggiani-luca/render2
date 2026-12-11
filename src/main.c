@@ -74,6 +74,10 @@ scene* mainScene;
 
 // main game loop
 int mainLoop() {
+		// run editor
+		if(!winUpdate(hierarchyWin)) return 0;
+		if(!winUpdate(inspectorWin)) return 0;
+		
 		// rebirth scene if necessary
 		if(mainScene->reborn) {
 			birthScene(mainScene);
@@ -98,10 +102,8 @@ int mainLoop() {
 		// reset dirt state
 		cleanScene(mainScene);
 
-		// update windows
-		if(!winUpdate(mainWin))      return 0;
-		if(!winUpdate(hierarchyWin)) return 0;
-		if(!winUpdate(inspectorWin)) return 0;
+		// render main window 
+		if(!winUpdate(mainWin)) return 0;
 
 		return 1;
 }

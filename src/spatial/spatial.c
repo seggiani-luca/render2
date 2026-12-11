@@ -201,6 +201,16 @@ void updateSpatialIndex(scene* scn, spatialIndex* idx) {
 }
 
 void resetSpatialIndex(spatialIndex* idx) {
+    if(!idx) return;
+
+    // destroy owned representations
+    for(size_t i = 0; i < PROXY_SIZE_STEP; i++) {
+        spatialProxy* proxy = &idx->proxies[i];
+
+        if(proxy->active == PROXY_ACTIVE)
+            idx->cbacks->free(proxy->entity, idx->cbacks->ctx);
+    }
+
 	idx->proxyCount = 0;
 	memset(idx->proxies, 0, PROXY_SIZE_STEP * sizeof(spatialProxy));
 }

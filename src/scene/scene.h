@@ -51,7 +51,7 @@ typedef struct scene scene;
 // creates a new scene
 scene* newScene(const char* name);
 
-// dirties up a scene
+// dirties up a scene, notifies of a change
 void dirtScene(entity* ent, dirtEventType type);
 
 // cleans a scene 

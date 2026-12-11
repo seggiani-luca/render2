@@ -77,7 +77,7 @@ void birthScene(scene* s) {
 static void dirtDescendants(entity* ent, dirtEventType type) {
 	entity* cur = ent->child;
 	while(cur) {
-        addDirtEvent(ownerScene(ent), cur->id, DIRT_MOVE);
+        addDirtEvent(ownerScene(ent), cur->id, type);
         dirtDescendants(cur, type);
 		cur = cur->peer;
 	}
@@ -95,8 +95,8 @@ void dirtScene(entity* ent, dirtEventType type) {
     addDirtEvent(scn, ent->id, type);
 
 	// on moves, propagate down
-    if(type == DIRT_MOVE)
-        dirtDescendants(ent, type);
+    if(type == DIRT_MOVE || type == DIRT_DELETE)
+		dirtDescendants(ent, type);
 }
 
 void cleanScene(scene* s) {
