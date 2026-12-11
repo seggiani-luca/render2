@@ -771,8 +771,7 @@ jsonElement* serializeScene(const scene* scn) {
 // deserializes a scene from a JSON element 
 void deserializeScene(scene* scn, const jsonElement* elem) {
 	// rewind render scene and set as dirty
-	rewindRenderScene(scn);
-	dirtScene(scn);
+	resetScene(scn);
 		
 	// free scene children
 	freeEntityChildren(&scn->root);

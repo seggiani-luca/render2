@@ -7,13 +7,14 @@
 // -- script 
 
 // material data type
-typedef struct {
+struct script {
 	// text buffer
 	char* buf;
 
 	// AST of script 
 	scriptContext* ctx;
-} script;
+};
+typedef struct script script;
 
 // print script info
 void scriptPrint(void* dat);

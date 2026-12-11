@@ -262,7 +262,7 @@ value* nativeSetField(arena* a, environment* env, value* args) {
 	setFieldValue(fld, val);
 
 	// flag dirty
-	dirtScene(ownerScene(curEnt));
+	dirtScene(curEnt, DIRT_MODIFY);
 
 	return makeNil();
 }
@@ -351,7 +351,7 @@ nativeEnvEntry customNativeEntriesHelper[NUM_CUSTOM_NATIVE_ENTRIES] = {
 	{ .key = "require-field",        .fn = nativeRequireField },
 };
 
-// -- execution
+// -- execution 
 
 // populate script environment
 void populateEnvironment(float deltaTime, script* scr) {
@@ -362,86 +362,180 @@ void populateEnvironment(float deltaTime, script* scr) {
 	addToFrame(scr->ctx->env->scriptFrame, SELF_NAME, selfEntity);
 }
 
-void scriptStart(entity* ent) {
-	INIT_JUMPS;
-	
-	curEnt = ent;
+void scripts(scene* scn, const char* hook, float deltaTime) {
+    if(!scn) return;
 
-	// go through all fields
-	field* cur = ent->root;
-	while(cur) {
-		// advance first
-		field* fld = cur;
-		cur = cur->next;
+	// go through executables 
+    spatialIter iter = spatialAll(&scn->script.index);
+    scriptEntity* sent = NULL;
+    while(spatialNext(&iter, (void**)&sent)) {
+        // recover source entity
+        curEnt = entityFromId(sent->id);
+        if(!curEnt) continue;
 
-		// is script?
-		if(fld->vtable != &scriptFieldVtable) continue;
-		scriptField* scrField = (scriptField*)fld;
-		if(!scrField->ref) continue;
-		
-		// get script
-		script* scr = scrField->ref->data;
-		rewindScript(scr->ctx);
-		
-		// populate environment
-		populateEnvironment(0.0f, scr);
+        // execute attached scripts
+        for(size_t i = 0; i < MAX_ENTITY_SCRIPTS; i++) {
+            script* scr = sent->scr[i];
+            if(!scr) break;
 
-		// start hook
-		if(!evaluateFuncFromScript(scr->ctx, START_HOOK))
-			logEvent(ERROR, EXEC, "Couldn't start entity \"%s\"", ent->name);
-	}
+            INIT_JUMPS;
+
+			// prepare script for execution
+            rewindScript(scr->ctx);
+            populateEnvironment(deltaTime, scr);
+
+			// execute requested hook
+            if(!evaluateFuncFromScript(scr->ctx, hook))
+                logEvent(ERROR, EXEC,
+                    "Couldn't execute hook \"%s\" on entity \"%s\"",
+                    hook, curEnt->name);
+        }
+    }
+
+    curEnt = NULL;
 }
 
-void scriptsStart(entity* ent) {
-	// start entity
-	scriptStart(ent);
-	
-	// start children
-	entity* cur = ent->child;
-	while(cur) {
-		scriptsStart(cur);
-		cur = cur->peer;
-	}
-}
-
-void scriptUpdate(entity* ent, float deltaTime) {
-	INIT_JUMPS;
+void scriptForceStart(entity* ent, scriptField* field) {
+	if(!field->ref) return;
+	script* scr = field->ref->data;	
 
 	curEnt = ent;
 
-	// go through all fields
-	field* cur = ent->root;
-	while(cur) {
-		// advance first
-		field* fld = cur;
-		cur = cur->next;
+	// run it	
+	INIT_JUMPS;
 
-		// is script?
-		if(fld->vtable != &scriptFieldVtable) continue;
-		scriptField* scrField = (scriptField*)fld;
-		if(!scrField->ref) continue;
-		
-		// get script
-		script* scr = scrField->ref->data;
-		rewindScript(scr->ctx);
+	// prepare script for execution
+	rewindScript(scr->ctx);
+	populateEnvironment(0.0f, scr); // null delta
 
-		// populate environment
-		populateEnvironment(deltaTime, scr);
+	// execute requested hook
+	if(!evaluateFuncFromScript(scr->ctx, START_HOOK))
+		logEvent(ERROR, EXEC,
+			"Couldn't bootstrap start on entity \"%s\"",
+			curEnt->name);
 
-		// start hook
-		if(!evaluateFuncFromScript(scr->ctx, UPDATE_HOOK))
-			logEvent(ERROR, EXEC, "Couldn't update entity \"%s\"", ent->name);
-	}
+	curEnt = NULL;
 }
 
-void scriptsUpdate(entity* ent, float deltaTime) {
-	// update entity
-	scriptUpdate(ent, deltaTime);
+// -- views 
+
+void* scriptFilter(
+    scene* scn __attribute__((unused)),
+    entity* ent,
+    void* ctx __attribute__((unused))
+) {
+	// allocate entity first
+    scriptEntity* sent = xcalloc(1, sizeof(scriptEntity));
+    sent->id = ent->id;
+
+	// look for scripts
+    field* cur = ent->root;
+    while(cur) {
+        if(cur->vtable == &scriptFieldVtable) {
+            scriptField* sf = (scriptField*)cur;
+
+			// found one
+            if(sf->ref) {
+                size_t i = 0;
+                while(i < MAX_ENTITY_SCRIPTS && sent->scr[i])
+                    i++;
+
+				// guard max scripts
+                if(i == MAX_ENTITY_SCRIPTS) {
+                    logEvent(WARN, EXEC,
+                        "Entity \"%s\" exceeds maximum script count",
+                        ent->name);
+                    break;
+                }
+
+                sent->scr[i] = sf->ref->data;
+            }
+        }
+
+        cur = cur->next;
+    }
+
+    // don't index entities without scripts
+    if(!sent->scr[0]) {
+        free(sent);
+        return NULL;
+    }
+
+    return sent;
+}
+
+void scriptFreeC(
+	void* ent __attribute__((unused)),
+	void* ctx __attribute__((unused)) 
+) {
+    free(ent);
+}
+
+void scriptPrintC(
+	scene* scn __attribute__((unused)),
+	void* ent,
+	void* ctx __attribute__((unused))
+) {
+    scriptEntity* sent = ent;
+
+    printf("Entity ID: %u\n", sent->id);
+    for(size_t i = 0; i < MAX_ENTITY_SCRIPTS; i++) {
+        if(!sent->scr[i]) break;
+        printf("Script: %p\n", (void*)sent->scr[i]);
+    }
+}
+
+// script spatial callbacks
+spatialCallbacks scriptSpatialCbacks = {
+	.filter = scriptFilter,
+	.free = scriptFreeC,
+	.print = scriptPrintC,
+	.ctx = NULL
+};
+
+
+void newScriptScene(scene* scn) {
+	// work on script scene
+	if(!scn) return;
+	scriptScene* scr = &scn->script;
 	
-	// update children
-	entity* cur = ent->child;
-	while(cur) {
-		scriptsUpdate(cur, deltaTime);
-		cur = cur->peer;
-	}
+	// create spatial indices
+	scr->index = newSpatialIndex(&scriptSpatialCbacks);
 }
+
+void updateScriptScene(scene* scn) {
+	// work on script scene
+	if(!scn) return;
+	scriptScene* scr = &scn->script;
+	
+	// update spatial indices
+	updateSpatialIndex(scn, &scr->index);
+}
+
+void resetScriptScene(scene* scn) {
+	// work on script scene
+	if(!scn) return;
+	scriptScene* scr = &scn->script;
+	
+	// reset spatial indices
+	resetSpatialIndex(&scr->index);
+}
+
+void freeScriptScene(scene* scn) {
+	// work on script scene
+	if(!scn) return;
+	scriptScene* scr = &scn->script;
+
+	// free spatial indices
+	freeSpatialIndex(&scr->index);
+}
+
+void printScriptScene(scene* scn) {
+	// work on script scene
+	if(!scn) return;
+	scriptScene* scr = &scn->script;
+
+	// print spatial indices
+	printSpatialIndex(&scr->index);
+}
+

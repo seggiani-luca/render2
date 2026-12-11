@@ -35,7 +35,8 @@ typedef struct {
 typedef enum {
 	NONE = 0,
 	MODIFY = 1,
-	DELETE = 2
+	DELETE = 2,
+	MOVE = 3
 } inspAction;
 
 // -- field primitives
@@ -92,7 +93,7 @@ int fieldGui(
 	guiDown(ctx, SCROLL, height + 1 GUI_PAD);
 
 	// signal if modified
-	if(ret) act = MODIFY;
+	if(ret) act = (gui == transformGui) ? MOVE : MODIFY;
 
 	return act;
 }
@@ -418,8 +419,7 @@ void addFieldGui(window* win) {
 			appendField(ent, f->ctor(name));
 
 			// flag dirty
-			scene* scn = ownerScene(ent);
-			dirtScene(scn);
+			dirtScene(ent, DIRT_MODIFY);
 
 			// should close
 			glfwSetWindowShouldClose(win->gl, 1);
@@ -519,18 +519,19 @@ void entityGui(window* win) {
 				removeField(ent, f->name);
 				
 				// flag dirty
-				scene* scn = ownerScene(ent);
-				dirtScene(scn);
+				dirtScene(ent, DIRT_MODIFY);
 			} break;
 			case MODIFY: {
-				// if script, start
 				if(f->vtable == &scriptFieldVtable) {
-					scriptStart(ent);
+					scriptForceStart(ent, (scriptField*)f);
 				}
 
 				// flag dirty
-				scene* scn = ownerScene(ent);
-				dirtScene(scn);
+				dirtScene(ent, DIRT_MODIFY);
+			} break;
+			case MOVE: {
+				// flag extra dirty
+				dirtScene(ent, DIRT_MOVE);
 			} break;
 			default: break;
 		}

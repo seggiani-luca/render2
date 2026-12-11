@@ -2,6 +2,7 @@
 #define SCENE_H
 
 #include "entity/entity.h"
+#include "../spatial/spatial.h"
 
 // macro for getting owner by member
 #define container_of(ptr, type, member) \
@@ -29,13 +30,21 @@ struct scene {
 	// root of scene hierarchy
 	entity root;
 
+	// script state
+	scriptScene script;
+	
 	// rendering state
 	renderScene render;
-	int renderDirty;
 	
 	// physics state
 	physicsScene physics;
-	int physicsDirty;
+
+	// should the scene be initialized?
+	int reborn;
+
+	// change state
+	int dirty;
+	dirtEventBuffer dirtBuf;
 };
 typedef struct scene scene;
 
@@ -43,10 +52,19 @@ typedef struct scene scene;
 scene* newScene(const char* name);
 
 // dirties up a scene
-void dirtScene(scene* s);
+void dirtScene(entity* ent, dirtEventType type);
+
+// cleans a scene 
+void cleanScene(scene* s);
 
 // initializes new scene with default entities 
 void initDefaultScene(scene* s);
+
+// resets a scene
+void resetScene(scene* s);
+
+// called to initialize a scene which was just reborn
+void birthScene(scene* s);
 
 // frees a scene
 void freeScene(scene* s);

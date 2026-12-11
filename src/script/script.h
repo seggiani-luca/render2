@@ -14,6 +14,7 @@ typedef enum {
 } customValueType;
 
 #include "lisp/lisp.h"
+#include "../spatial/spatial.h"
 
 // forward declaration of scene and entity 
 typedef struct scene scene;
@@ -32,16 +33,53 @@ typedef struct entity entity;
 
 // -- execution
 
-// starts a script in scene
-void scriptStart(entity* ent);
+// executes scripts on a scene
+void scripts(scene* scn, const char* hook, float deltaTime);
 
-// starts all scripts in scene
-void scriptsStart(entity* ent);
+// forward declaration of script field
+typedef struct scriptField scriptField;
 
-// updates a script 
-void scriptUpdate(entity* ent, float deltaTime);
+// executes a single script's start on an entity,
+// needed to jumpstart scripts from editor
+void scriptForceStart(entity* ent, scriptField* field);
 
-// updates all scripts in scene
-void scriptsUpdate(entity* ent, float deltaTime);
+// -- views 
+
+// maximum number of scripts an entity can hold
+#define MAX_ENTITY_SCRIPTS 16
+
+// forward declaration of script
+typedef struct script script;
+
+// an entity, which can be executed 
+struct scriptEntity {
+	// entity id	
+    uint32_t id;
+
+	// list of entity scripts
+	script* scr[MAX_ENTITY_SCRIPTS];
+};
+typedef struct scriptEntity scriptEntity;
+
+// an execution view of a scene
+typedef struct {
+	// execution index
+	spatialIndex index;
+} scriptScene;
+
+// creates execution view of a scene
+void newScriptScene(scene* scn);
+
+// updates execution view of a scene
+void updateScriptScene(scene* scn);
+
+// resets execution view of a scene
+void resetScriptScene(scene* scn);
+
+// frees execution view of a scene
+void freeScriptScene(scene* scn);
+
+// prints execution view of a scene
+void printScriptScene(scene* scn);
 
 #endif

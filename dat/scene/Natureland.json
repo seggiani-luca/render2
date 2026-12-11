@@ -9,15 +9,15 @@
 					"type" : "transform",
 					"value" : {
 						"position" : [
-							48.712105,
-							7.680469,
-							19.764133
+							-0.180823,
+							10.999647,
+							-13.677926
 						],
 						"rotation" : [
 							0.000000,
-							0.361158,
+							-0.930311,
 							0.000000,
-							0.932503
+							0.366767
 						],
 						"scale" : [
 							1.000000,
@@ -33,7 +33,7 @@
 						"focalLength" : 20.000000,
 						"iso" : 400.000000,
 						"shutterSpeed" : 10.000000,
-						"aperture" : 4.500000,
+						"aperture" : 5.000000,
 						"nearPlane" : 0.020000,
 						"farPlane" : 3000.000000
 					}
@@ -105,7 +105,7 @@
 							1.000000,
 							1.000000
 						],
-						"fogDensity" : 0.005000,
+						"fogDensity" : 0.003000,
 						"cubemap" : "dat/texture/natureland/sky/natureland_skies.hdr",
 						"skybox" : "dat/texture/natureland/sky/natureland_skies.hdr"
 					}

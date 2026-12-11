@@ -332,12 +332,13 @@ field* materialNew(const char* name);
 VTABLE_DECL(script)
 
 // script field data
-typedef struct {
+ struct scriptField{
 	field base;
 
 	// script pointer
 	dataRef* ref;
-} scriptField;
+};
+typedef struct scriptField scriptField;
 
 // creates a new script field
 field* scriptNew(const char* name);
@@ -393,6 +394,12 @@ struct entity {
 
 	// number of children
 	int childCount;
+
+	// transform cache (ugly but fast)
+	struct {
+		mat4 transform;
+		int valid;
+	} cache;
 };
 typedef struct entity entity;
 

@@ -74,7 +74,6 @@ void addChildGui(window* win) {
 	}
 	guiContext* ctx = &aCtx->gui;
 	entity* ent = aCtx->ent;
-	scene* scn = aCtx->scn;
 	char* name = aCtx->name;
 
 	// update input state
@@ -102,7 +101,7 @@ void addChildGui(window* win) {
 		ctx->in.dataSet = 0;
 		
 		// flag dirty
-		dirtScene(scn);
+		dirtScene(new, DIRT_CREATE);
 
 		// should close
 		glfwSetWindowShouldClose(win->gl, 1);
@@ -184,7 +183,7 @@ void addChildGui(window* win) {
 			if(new) appendChild(ent, new);
 
 			// flag dirty
-			dirtScene(scn);
+			dirtScene(new, DIRT_CREATE);
 
 			// should close
 			glfwSetWindowShouldClose(win->gl, 1);
@@ -309,9 +308,6 @@ void sceneGui(window* win) {
 		// load scene
 		deserializeSceneFile(scn, sCtx->load);
 		ctx->in.dataSet = 0;
-
-		// call script init hook
-		scriptsStart(&scn->root);
 	}
 
 	// push background
@@ -399,11 +395,11 @@ void sceneGui(window* win) {
 				// remove entity from parent 
 				removeChild(cur->parent, cur);
 				
+				// flag dirty
+				dirtScene(cur, DIRT_DELETE);
+
 				// free entity
 				freeEntity(cur);
-
-				// flag dirty
-				dirtScene(scn);
 				
 				// tree is not really valid anymore, redraw at next iteration
 				return;
@@ -411,7 +407,7 @@ void sceneGui(window* win) {
 
 			case MOVE: {
 				// start move
-				sCtx->moving = cur;			
+				sCtx->moving = cur;	
 			} break;
 
 			case INSPECT: {
@@ -425,7 +421,7 @@ void sceneGui(window* win) {
 					sCtx->moving = NULL;
 				
 					// flag dirty
-					dirtScene(scn);
+					dirtScene(cur, DIRT_MOVE);
 				}
 				else {
 					// view

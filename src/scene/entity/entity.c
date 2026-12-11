@@ -644,6 +644,9 @@ entity* newEntity(const char* name) {
 	e->parent = e->child = e->peer = NULL;
 	e->childCount = 0;
 
+	// setup cache
+	e->cache.valid = 0;
+
 	// assign ID
 	for(int i = 0; i < (0x1 << 16); i++) {
 		if(entityMap[i].ent) continue;

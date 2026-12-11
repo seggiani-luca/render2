@@ -1,10 +1,13 @@
 #include "exception/exception.h"
 #include "data/data.h"
 #include "input/input.h"
-#include "time/time.h"
+#include "physics/physics.h"
+#include "render/render.h"
+#include "script/script.h"
 #include "scene/scene.h"
 #include "editor/editor.h"
 #include "../lib/window/window.h"
+#include "time/time.h"
 
 // -- windows
 
@@ -66,9 +69,46 @@ void centerWindows(window* a, window* b, window* c) {
 
 // -- main
 
+// main game scene
+scene* mainScene;
+
+// main game loop
+int mainLoop() {
+		// rebirth scene if necessary
+		if(mainScene->reborn) {
+			birthScene(mainScene);
+			scripts(mainScene, START_HOOK, 0.0f); // null delta
+		}
+
+		// script update
+		if(mainScene->dirty == 1) updateScriptScene(mainScene);
+		scripts(mainScene, UPDATE_HOOK, deltaTime());
+
+		// physics update
+		if(mainScene->dirty == 1) updatePhysicsScene(mainScene);
+		physics(mainScene);
+
+		// render update
+		if(mainScene->dirty == 1) updateRenderScene(mainScene);
+		// render() call done in winUpdate() callback
+
+		// reset input
+		inputReset();
+
+		// reset dirt state
+		cleanScene(mainScene);
+
+		// update windows
+		if(!winUpdate(mainWin))      return 0;
+		if(!winUpdate(hierarchyWin)) return 0;
+		if(!winUpdate(inspectorWin)) return 0;
+
+		return 1;
+}
+
 int main() {
 	// create scene
-	scene* mainScene = newScene("Main Scene");
+	mainScene = newScene("Main Scene");
 	
 	// create main window
 	mainWin = winNew(
@@ -103,22 +143,8 @@ int main() {
 	// init default scene
 	initDefaultScene(mainScene);
 	
-	// script init hook
-	scriptsStart(&mainScene->root);
-
-	// main loop 
-	for(;;) {
-		// script update hook 
-		scriptsUpdate(&mainScene->root, deltaTime());
-	
-		// reset input
-		inputReset();
-
-		// update windows
-		if(!winUpdate(mainWin))      break;
-		if(!winUpdate(hierarchyWin)) break;
-		if(!winUpdate(inspectorWin)) break;
-	}
+	// main loop
+	while(mainLoop());
 
 	// free scene
 	freeScene(mainScene);

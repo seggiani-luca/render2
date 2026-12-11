@@ -2,7 +2,7 @@
 #define PHYSICS_H
 
 #include "../math/math.h"
-#include "../arena/arena.h"
+#include "../spatial/spatial.h"
 
 // forward declaration of scene 
 typedef struct scene scene;
@@ -32,18 +32,18 @@ struct physicsEntity {
 	// entity transformation
 	mat4 transform;
 
-	// next physics entity in list
-	struct physicsEntity* next;
+	// rigidbody of entity
+	// TODO
+
+	// collider of entity
+	// TODO
 };
 typedef struct physicsEntity physicsEntity;
 
 // a physics view of a scene
 typedef struct {
-	// arena allocator
-	arena a;
-
-	// root of scene hierarchy
-	physicsEntity* root;
+	// physics spatial index
+	spatialIndex index;
 } physicsScene;
 
 // creates physics view of a scene
@@ -52,10 +52,10 @@ void newPhysicsScene(scene* scn);
 // updates physics view of a scene
 void updatePhysicsScene(scene* scn);
 
-// rewinds physics view of a scene 
-void rewindPhysicsScene(scene* scn);
+// resets physics view of a scene
+void resetPhysicsScene(scene* scn);
 
-// frees physics view of a scene 
+// frees physics view of a scene
 void freePhysicsScene(scene* scn);
 
 // prints physics view of a scene

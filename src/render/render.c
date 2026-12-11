@@ -228,37 +228,43 @@ static void doRenderSkybox(
 
 // renders the shadow mapper 
 static void doRenderShadows(
-	renderScene* rnd,
-	renderingContext* ctx,
-	mat4 light
+    renderScene* rnd,
+    renderingContext* ctx,
+    mat4 light
 ) {
-	// only the opaque queue for now
-	renderEntity* cur = rnd->opaque;
-	while(cur) {
-		// get shader
-		shader* shd = ctx->gl.shadowShader;
+	// get shader
+    shader* shd = ctx->gl.shadowShader;
 
-		// setup program
-		glUseProgram(shd->program);
-		GL_ERR("shadow program selection");
+    glUseProgram(shd->program);
+    GL_ERR("shadow program selection");
 
-		// send transform matrices
-		sendUniform(shd, MODEL, &cur->transform);
-		sendUniform(shd, LIGHT, &light);
-	
-		// send albedo (for alpha clipping)
-		sendUniform(shd, ALBEDO_MAP, cur->material->albedoMap);
+	// send light transform matrix
+    sendUniform(shd, LIGHT, &light);
 
-		// setup VAO
-		glBindVertexArray(cur->mesh->vao);
-		GL_ERR("shadow draw call VAO binding");
-		
-		// issue draw call
-		glDrawArrays(GL_TRIANGLES, 0, cur->mesh->vertCount);
-		GL_ERR("shadow draw call issue");
+	// go through opaques only for now
+    spatialIter iter = spatialAll(&rnd->opaque);
+    renderEntity* cur = NULL;
+    while(spatialNext(&iter, (void**)&cur)) {
+		// send model matrix 
+        sendUniform(shd, MODEL, &cur->transform);
 
-		cur = cur->next;
-	}
+		// send all surfaces 
+        for(size_t i = 0; i < cur->sm->surfaceCount; i++) {
+            meshSurface* surface = &cur->sm->surfaces[i];
+            material* mat = materialBlockGet(cur->block, i);
+            if(!mat || mat->blend != BLEND_OPAQUE)
+                continue;
+
+			// send albedo map for alpha clipping
+            sendUniform(shd, ALBEDO_MAP, mat->albedoMap);
+
+            glBindVertexArray(surface->vao);
+            GL_ERR("shadow draw call VAO binding");
+
+            glDrawArrays(GL_TRIANGLES, 0, surface->vertCount);
+            GL_ERR("shadow draw call issue");
+        }
+    }
 }
 
 // actually renders a surface using the given material
@@ -366,9 +372,6 @@ static void render(window* win) {
 	// create OpenGL objects if needed
 	if(!ctx->gl.skyShader) newRender(ctx);
 
-	// update render scene if modified
-	if(scn->renderDirty) updateRenderScene(scn);
-
 	// get scene data
 	camera* camInfo = rnd->camera.info;
 	mat4 camTrans = rnd->camera.transform;
@@ -434,25 +437,32 @@ static void render(window* win) {
 	// render opaque surfaces
 	glDisable(GL_BLEND);
 	glEnable(GL_DEPTH_TEST);
+	glDepthMask(GL_TRUE);
 
-	renderEntity* cur = rnd->opaque;
-	while(cur) {
-		// render using the currently supplied material
-		doRenderSurface(
-			cur->mesh,
-			cur->material,
-			cur->transform,
-			camTrans,
-			atmInfo,
-			atmTrans,
-			view,
-			proj,
-			exposure,
-			light,
-			ctx->gl.shadowMap
-		);
+	// go through opaques
+	spatialIter iter = spatialAll(&rnd->opaque);
+	renderEntity* cur = NULL;
+	while(spatialNext(&iter, (void**)&cur)) {
+		for(size_t i = 0; i < cur->sm->surfaceCount; i++) {
+			meshSurface* surface = &cur->sm->surfaces[i];
+			material* mat = materialBlockGet(cur->block, i);
+			if(!mat || mat->blend != BLEND_OPAQUE)
+				continue;
 
-		cur = cur->next;
+			doRenderSurface(
+				surface,
+				mat,
+				cur->transform,
+				camTrans,
+				atmInfo,
+				atmTrans,
+				view,
+				proj,
+				exposure,
+				light,
+				ctx->gl.shadowMap
+			);
+		}
 	}
 
 	// render transparent surfaces
@@ -460,25 +470,34 @@ static void render(window* win) {
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glDepthMask(GL_FALSE);
 
-	cur = rnd->transparent;
-	while(cur) {
-		// render using the currently supplied material
-		doRenderSurface(
-			cur->mesh,
-			cur->material,
-			cur->transform,
-			camTrans,
-			atmInfo,
-			atmTrans,
-			view,
-			proj,
-			exposure,
-			light,
-			ctx->gl.shadowMap
-		);
+	// go through transparents 
+	iter = spatialAll(&rnd->transparent);
+	cur = NULL;
+	while(spatialNext(&iter, (void**)&cur)) {
+		for(size_t i = 0; i < cur->sm->surfaceCount; i++) {
+			meshSurface* surface = &cur->sm->surfaces[i];
+			material* mat = materialBlockGet(cur->block, i);
+			if(!mat || mat->blend != BLEND_TRANSPARENT)
+				continue;
 
-		cur = cur->next;
+			doRenderSurface(
+				surface,
+				mat,
+				cur->transform,
+				camTrans,
+				atmInfo,
+				atmTrans,
+				view,
+				proj,
+				exposure,
+				light,
+				ctx->gl.shadowMap
+			);
+		}
 	}
+
+	glDepthMask(GL_TRUE);
+	glDisable(GL_BLEND);
 
 	// restore state
 	glDepthMask(GL_TRUE);
@@ -532,255 +551,193 @@ float getCameraExposure(camera* cam) {
 	return ev * cam->shutterSpeed;
 }
 
-// -- views
+// -- spatial index
 
-// max depth of scenes
-#define SCN_MAX_DEPTH 16
-
-// rendering scene iterator
+// rendering spatial callback context
 typedef struct {
-	sceneIter base;
+	blendMode mode;
+} renderSpatialCallbackCtx;
 
-	// last depth 
-	int lastDepth;
+// gets world position of entity, for rendering
+// takes a flag to force recalculation, otherwise gets cached
+mat4 worldPosition(entity* ent, int force) {
+	if(!ent) return matEye4();
+    
+	// get transform
+	field* transformF = getField(ent, REN_TRANSFORM_NAME);
+	if(!transformF) return matEye4();
+	transform transform = ((transformField*)transformF)->val;
 
-	// stack of transforms
-	struct {
-		// stack vector
-		mat4 vec[SCN_MAX_DEPTH];
+	// root is base case
+	if(strcmp(ent->name, ROOT_NAME) == 0) {
+		return matEye4();
+	}
 
-		// stack current pointer
-		int cur;
-	} stack;
-} renderSceneIter;
+	// should recompute?
+	if(force || !ent->cache.valid) {
+		// get own and parent transform
+		mat4 local = transformToMat4(transform);
+		mat4 global = worldPosition(ent->parent, 0);
 
-// gets a rendering scene iterator for a scene
-static renderSceneIter getRenderScIter(scene* s) {
-	sceneIter base = getScIter(s);
-
-	return (renderSceneIter){
-		.base = base,
-
-		// root transform
-		.stack.vec[0] = transformToMat4(transformIdent()),
-
-		// reset stack
-		.lastDepth = 0,
-		.stack.cur = 0	
-	};
+        // compose and cache
+        ent->cache.transform = matMul4(global, local);
+        ent->cache.valid = 1;
+	}
+	
+	// return cache
+	return ent->cache.transform;
 }
 
-// advances a render scene iterator
-static entity* renderScIterNext(renderSceneIter* it) {
-	entity* new = scIterNext(&it->base);
-	if(!new) return NULL;
-
-	// compute delta
-	int depthDelta = it->base.depth - it->lastDepth;
-
-	// update stack cursor
-	it->stack.cur += depthDelta;
-	if(it->stack.cur < 1 || it->stack.cur >= SCN_MAX_DEPTH) return NULL;
+void* renderFilter(
+	scene* scn __attribute__((unused)),
+	entity* ent,
+	void* ctx
+) {
+	renderSpatialCallbackCtx* rctx = (renderSpatialCallbackCtx*)ctx;
 
 	// get transform
-	field* f = getField(new, REN_TRANSFORM_NAME);
-	transform tf;
-	if(f) tf = ((transformField*)f)->val;
-	else tf = transformIdent();
+    field* transformF = getField(ent, REN_TRANSFORM_NAME);
+	if(!transformF) return NULL;
 
-	// convert to matrix 
-	mat4 local = transformToMat4(tf);
+	// get world position
+    mat4 transform = worldPosition(ent, 1);
 
-	// compose with previous transform
-	it->stack.vec[it->stack.cur] =
-		matMul4(it->stack.vec[it->stack.cur - 1], local);
+    // opaque pass owns scene-level render state
+    if(rctx->mode == BLEND_OPAQUE) {
+		// get camera and atmosphere
+        cameraField* cameraF =
+            (cameraField*)getField(ent, REN_CAMERA_NAME);
+        atmosphereField* atmosF =
+            (atmosphereField*)getField(ent, REN_ATMOSPHERE_NAME);
 
-	it->lastDepth = it->base.depth;
-	return new;
+		// populate scene camera
+        if(cameraF) {
+            scn->render.camera.info = &cameraF->val;
+            scn->render.camera.transform = transform;
+        }
+
+		// populate scene atmosphere
+        if(atmosF) {
+            scn->render.atmosphere.info = &atmosF->val;
+            scn->render.atmosphere.transform = transform;
+        }
+    }
+
+	// get mesh  and material block
+    meshField* meshF = (meshField*)getField(ent, REN_MESH_NAME);
+    materialField* matF = (materialField*)getField(ent, REN_MATERIAL_NAME);
+
+	// check transform, mesh and material block
+    mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
+    if(!msh || !matF) return NULL;
+
+	// get submesh
+    meshSubmesh* sm = getMeshSubmesh(msh, meshF->submesh);
+    if(!sm) return NULL;
+
+    // check whether this entity has at least one valid surface for this pass.
+    int found = 0;
+    for(size_t i = 0; i < sm->surfaceCount; i++) {
+        material* mat = materialBlockGet(&matF->block, i);
+        if(mat && mat->blend == rctx->mode) {
+            found = 1;
+            break;
+        }
+    }
+    if(!found) return NULL;
+
+	// create entity
+    renderEntity* rent = xmalloc(sizeof(renderEntity));
+    rent->transform = transform;
+    rent->sm = sm;
+    rent->block = &matF->block;
+
+    return rent;
 }
 
-// gets current transform from render scene iterator
-static mat4 renderScTransform(const renderSceneIter* it) {
-	return it->stack.vec[it->stack.cur];
+void renderFree(void* ent, void* ctx __attribute__((unused)) ) {
+    free(ent);
 }
 
-// appends render entity to render scene
-static void appendRenderEntity(renderList* list, renderEntity* ent) {
-	// append
-	ent->next = *list;
-	*list = ent;
+void renderPrint(
+	scene* scn __attribute__((unused)),
+	void* ent,
+	void* ctx __attribute__((unused))
+) {
+    renderEntity* rent = ent;
+
+    printf("Submesh: %p\n", (void*)rent->sm);
+    printf("Material block: %p\n", (void*)rent->block);
+    printf("Transform:\n");
+    matPrint4(rent->transform);
 }
+
+// rendering spatial callbacks
+renderSpatialCallbackCtx opaqueSpatialCbackCtx = {
+	.mode = BLEND_OPAQUE
+};
+spatialCallbacks opaqueSpatialCbacks = {
+	.filter = renderFilter,
+	.free = renderFree,
+	.print = renderPrint,
+	.ctx = &opaqueSpatialCbackCtx
+};
+renderSpatialCallbackCtx transparentSpatialCbackCtx = {
+	.mode = BLEND_TRANSPARENT 
+};
+spatialCallbacks transparentSpatialCbacks = {
+	.filter = renderFilter,
+	.free = renderFree,
+	.print = renderPrint,
+	.ctx = &transparentSpatialCbackCtx
+};
 
 void newRenderScene(scene* scn) {
+	// work on render scene
 	if(!scn) return;
-
 	renderScene* rnd = &scn->render;
-	memset(rnd, 0, sizeof(renderScene));
 
-	// create arena
-	rnd->a = newArena();
+	// create spatial indices
+	rnd->opaque = newSpatialIndex(&opaqueSpatialCbacks);
+	rnd->transparent = newSpatialIndex(&transparentSpatialCbacks);
 }
 
 void updateRenderScene(scene* scn) {
+	// work on render scene
 	if(!scn) return;
-
 	renderScene* rnd = &scn->render;
-
-	// rewind scene
-	rewindRenderScene(scn);
-	scn->renderDirty = 0;
-
-	// go through scene hierarchy
-	renderSceneIter iter = getRenderScIter(scn);
-	do {
-		entity* cur = iter.base.cur;
-		mat4 curTrans = renderScTransform(&iter);
-
-		// get transform (field)
-		field* transformF = getField(cur, REN_TRANSFORM_NAME);
-
-		// get mesh (field)
-		meshField* meshF = (meshField*)getField(cur, REN_MESH_NAME);
-		mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
-		int submshIdx = meshF ? meshF->submesh : 0;
-
-		// get material (field)
-		materialField* matF = (materialField*)getField(cur, REN_MATERIAL_NAME);
-		materialBlock* mats = matF ? &matF->block : NULL;
-
-		// get camera (field)
-		cameraField* cameraF = (cameraField*)getField(cur, REN_CAMERA_NAME);
-		camera* cam = cameraF ? &cameraF->val : NULL;
-
-		// get atmosphere (field)
-		atmosphereField* atmosF = (atmosphereField*)getField(cur, REN_ATMOSPHERE_NAME);
-		atmosphere* atm = atmosF ? &atmosF->val : NULL;
-
-		// check camera
-		if(transformF && cam) {
-			rnd->camera.info = cam;
-			rnd->camera.transform = curTrans;
-		}
-
-		// check atmosphere
-		if(atm) {
-			rnd->atmosphere.info = atm;
-			rnd->atmosphere.transform = curTrans;
-		}
-
-		// check renderable entity
-		if(transformF && msh && mats) {
-			meshSubmesh* submesh = getMeshSubmesh(msh, submshIdx);
-			if(!submesh) continue;
-
-			// iterate over submesh surfaces
-			for(size_t i = 0; i < submesh->surfaceCount; i++) {
-				meshSurface* surface = &submesh->surfaces[i];
-
-				// get corresponding material
-				material* mat = materialBlockGet(mats, i);
-				if(!mat) continue;
-
-				// create render entity
-				renderEntity* ent = arenaAlloc(&rnd->a, sizeof(renderEntity));
-				ent->transform = curTrans;
-				ent->mesh = surface;
-				ent->material = mat;
-				ent->next = NULL;
-
-				// classify by blend mode
-				switch(mat->blend) {
-					case BLEND_OPAQUE:
-						appendRenderEntity(&rnd->opaque, ent);
-						break;
-					case BLEND_TRANSPARENT:
-						appendRenderEntity(&rnd->transparent, ent);
-						break;
-					default: break;
-				}
-			}
-		}
-	} while(renderScIterNext(&iter));
+	
+	// update spatial indices
+	updateSpatialIndex(scn, &rnd->opaque);
+	updateSpatialIndex(scn, &rnd->transparent);
 }
 
-void rewindRenderScene(scene* scn) {
+void resetRenderScene(scene* scn) {
+	// work on render scene
 	if(!scn) return;
-
 	renderScene* rnd = &scn->render;
-
-	// reset arena
-	resetArena(&rnd->a);
-
-	// clear everything after arena
-	memset((char*)rnd + sizeof(rnd->a), 0,
-		sizeof(*rnd) - sizeof(rnd->a));
+	
+	// reset spatial indices
+	resetSpatialIndex(&rnd->opaque);
+	resetSpatialIndex(&rnd->transparent);
 }
 
 void freeRenderScene(scene* scn) {
+	// work on render scene
 	if(!scn) return;
-
 	renderScene* rnd = &scn->render;
-
-	// free arena
-	freeArena(&rnd->a);
-}
-
-// prints a render list
-void printRenderList(renderList list) {
-	// render entities
-	renderEntity* cur = list;
-	while(cur) {
-		printf("Mesh: %p\n", (void*)cur->mesh);
-		printf("Material: %p\n", (void*)cur->material);
-
-		printf("Transform:\n");
-		matPrint4(cur->transform);
-
-		printf("\n");
-		cur = cur->next;
-	}
+	
+	// free spatial indices
+	freeSpatialIndex(&rnd->opaque);
+	freeSpatialIndex(&rnd->transparent);
 }
 
 void printRenderScene(scene* scn) {
+	// work on render scene
 	if(!scn) return;
-
 	renderScene* rnd = &scn->render;
-
-	printf("%s (Render View):\n", scn->name);
-
-	// print camera
-	if(rnd->camera.info) {
-		printf("Camera Info: Focal length: %f, ISO: %f, Shutter Speed: %f, Aperture: %f, Near: %f, Far: %f",
-			rnd->camera.info->focalLength,
-			rnd->camera.info->iso,
-			rnd->camera.info->shutterSpeed,
-			rnd->camera.info->aperture,
-			rnd->camera.info->nearPlane,
-			rnd->camera.info->farPlane);
-
-		printf("Camera Transform:\n");
-		matPrint4(rnd->camera.transform);
-		printf("\n");
-	}
-
-	// atmosphere
-	if(rnd->atmosphere.info) {
-		printf("Atmosphere Info: Ambient: %f, %f, %f\n",
-			rnd->atmosphere.info->ambient.r,
-			rnd->atmosphere.info->ambient.g,
-			rnd->atmosphere.info->ambient.b);
-
-		printf("Atmosphere Transform:\n");
-		matPrint4(rnd->atmosphere.transform);
-		printf("\n");
-	}
-
-	// render lists
-	printf("Opaque entities:\n");
-	printRenderList(rnd->opaque);
 	
-	printf("Transparent entities:\n");
-	printRenderList(rnd->transparent);
-
-	printf("\n");
+	// print spatial indices
+	printSpatialIndex(&rnd->opaque);
+	printSpatialIndex(&rnd->transparent);
 }

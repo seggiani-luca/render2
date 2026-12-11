@@ -33,17 +33,75 @@ scene* newScene(const char* name) {
 	entityMap[0].ent = &s->root;
 
 	// initialize views
+	newScriptScene(s);
 	newRenderScene(s);
-	s->renderDirty = 1;
 	newPhysicsScene(s);
-	s->physicsDirty = 1;
+
+	// initialize dirt buffer
+	s->reborn = 1;
+	s->dirty = 0;
+	s->dirtBuf.top= 0;
 
 	return s;
 }
 
-void dirtScene(scene* s) {
-	s->renderDirty = 1;
-	s->physicsDirty = 1;
+void resetScene(scene* s) {
+	if(!s) return;
+	
+	resetScriptScene(s);
+	resetRenderScene(s);
+	resetPhysicsScene(s);
+
+	s->reborn = 1;
+}
+
+void birthScene(scene* s) {
+	if(!s) return;
+	if(!s->reborn) return;
+
+	// prepare for script start 
+	updateScriptScene(s);
+
+    // force update of spatial structures
+    sceneIter iter = getScIter(s);
+    do {
+        entity* cur = iter.cur;
+        addDirtEvent(s, cur->id, DIRT_CREATE);
+    } while(scIterNext(&iter));
+
+	s->reborn = 0;
+	s->dirty = 1;
+}
+
+// dirt all descendants of an entity
+static void dirtDescendants(entity* ent, dirtEventType type) {
+	entity* cur = ent->child;
+	while(cur) {
+        addDirtEvent(ownerScene(ent), cur->id, DIRT_MOVE);
+        dirtDescendants(cur, type);
+		cur = cur->peer;
+	}
+}
+
+void dirtScene(entity* ent, dirtEventType type) {
+    if(!ent) return;
+
+	// get owner
+    scene* scn = ownerScene(ent);
+    if(!scn) return;
+
+	// set dirt state
+    scn->dirty = 1;
+    addDirtEvent(scn, ent->id, type);
+
+	// on moves, propagate down
+    if(type == DIRT_MOVE)
+        dirtDescendants(ent, type);
+}
+
+void cleanScene(scene* s) {
+	resetDirtEvents(s);
+	s->dirty = 0;
 }
 
 void initDefaultScene(scene* s) {
@@ -84,6 +142,7 @@ void freeScene(scene* s) {
 	// free views
 	freeRenderScene(s);
 	freePhysicsScene(s);
+	freeScriptScene(s);
 
 	// free scene
 	freeEntityChildren(&s->root);

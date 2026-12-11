@@ -159,7 +159,7 @@ int transformGui(guiContext* ctx,
 	}, "Rotation");
 
 	// scale
-	if(float3Gui(ctx, layId, rect, ((float3*)val) + 2), "x") ret = 1;
+	if(float3Gui(ctx, layId, rect, ((float3*)val) + 2)) ret = 1;
 	guiDown(ctx, layId, rect.h + 1 GUI_PAD);
 	guiText(ctx, SCROLL, (guiPos){
 		2 GUI_PAD, 3 GUI_PAD 

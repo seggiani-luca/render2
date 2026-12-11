@@ -2,7 +2,7 @@
 #define RENDER_H
 
 #include "../math/math.h"
-#include "../arena/arena.h"
+#include "../spatial/spatial.h"
 #include "../data/texture/texture.h"
 #include "../data/mesh/mesh.h"
 #include "../data/material/material.h"
@@ -123,25 +123,16 @@ struct renderEntity {
 	// entity transformation
 	mat4 transform;
 
-	// submesh of entity
-	meshSurface* mesh;
+	// submesh to render
+	meshSubmesh* sm;
 
-	// material block of entity
-	material* material;
-
-	// next render entity in list
-	struct renderEntity* next;
+	// material block of submesh
+	materialBlock* block;	
 };
 typedef struct renderEntity renderEntity;
 
-// rendering list
-typedef renderEntity* renderList;
-
 // a rendering view of a scene
 typedef struct {
-	// arena allocator
-	arena a;
-
 	// scene camera
 	struct {
 		// camera field
@@ -160,11 +151,11 @@ typedef struct {
 		mat4 transform;
 	} atmosphere;
 
-	// opaque render list 
-	renderList opaque;
+	// opaque spatial index 
+	spatialIndex opaque;
 	
-	// transparent render list 
-	renderList transparent;
+	// transparent spatial index 
+	spatialIndex transparent;
 } renderScene;
 
 // creates rendering view of a scene
@@ -173,8 +164,8 @@ void newRenderScene(scene* scn);
 // updates rendering view of a scene
 void updateRenderScene(scene* scn);
 
-// rewinds rendering view of a scene
-void rewindRenderScene(scene* scn);
+// resets rendering view of a scene
+void resetRenderScene(scene* scn);
 
 // frees rendering view of a scene
 void freeRenderScene(scene* scn);
