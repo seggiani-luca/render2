@@ -46,7 +46,7 @@ void scriptForceStart(entity* ent, scriptField* field);
 // -- views 
 
 // maximum number of scripts an entity can hold
-#define MAX_ENTITY_SCRIPTS 16
+#define ENT_SCRIPTS_SIZE_STEP 16
 
 // forward declaration of script
 typedef struct script script;
@@ -57,7 +57,13 @@ struct scriptEntity {
     uint32_t id;
 
 	// list of entity scripts
-	script* scr[MAX_ENTITY_SCRIPTS];
+	script** scripts;
+
+	// number of entity scripts
+	size_t count;
+
+	// capacity for entity scripts
+	size_t capacity;
 };
 typedef struct scriptEntity scriptEntity;
 

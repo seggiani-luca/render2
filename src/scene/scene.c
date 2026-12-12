@@ -41,6 +41,7 @@ scene* newScene(const char* name) {
 	s->reborn = 1;
 	s->dirty = 0;
 	s->dirtBuf.top= 0;
+	s->dirtBuf.capacity = 0;
 
 	return s;
 }
@@ -143,6 +144,9 @@ void freeScene(scene* s) {
 	freeRenderScene(s);
 	freePhysicsScene(s);
 	freeScriptScene(s);
+
+	// free dirt buffer
+	freeDirtEvents(s);
 
 	// free scene
 	freeEntityChildren(&s->root);

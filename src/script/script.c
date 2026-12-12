@@ -374,8 +374,8 @@ void scripts(scene* scn, const char* hook, float deltaTime) {
         if(!curEnt) continue;
 
         // execute attached scripts
-        for(size_t i = 0; i < MAX_ENTITY_SCRIPTS; i++) {
-            script* scr = sent->scr[i];
+        for(size_t i = 0; i < sent->capacity; i++) {
+            script* scr = sent->scripts[i];
             if(!scr) break;
 
             INIT_JUMPS;
@@ -419,14 +419,42 @@ void scriptForceStart(entity* ent, scriptField* field) {
 
 // -- views 
 
+// insert script in script entity
+void insertScript(scriptEntity* ent, script* scr) {
+	// full?
+    if(ent->count == ent->capacity) {
+		// reallocate 
+        size_t oldCap = ent->capacity;
+        size_t newCap = oldCap ? oldCap * 2 : ENT_SCRIPTS_SIZE_STEP;
+        ent->scripts = xrealloc(ent->scripts, newCap * sizeof(script*));
+    	ent->capacity = newCap;
+
+		// zero out
+		for(size_t i = oldCap; i < newCap; i++) ent->scripts[i] = NULL;
+	}
+
+	// insert
+	for(size_t i = 0 ; i < ent->capacity; i++) {
+		if(!ent->scripts[i]) {
+			ent->scripts[i] = scr;
+			ent->count++;
+
+			return;
+		}
+	}
+}
+
 void* scriptFilter(
     scene* scn __attribute__((unused)),
     entity* ent,
     void* ctx __attribute__((unused))
 ) {
 	// allocate entity first
-    scriptEntity* sent = xcalloc(1, sizeof(scriptEntity));
+    scriptEntity* sent = xmalloc(sizeof(scriptEntity));
     sent->id = ent->id;
+	sent->count = 0;
+	sent->capacity = 0;
+	sent->scripts = NULL;
 
 	// look for scripts
     field* cur = ent->root;
@@ -435,28 +463,14 @@ void* scriptFilter(
             scriptField* sf = (scriptField*)cur;
 
 			// found one
-            if(sf->ref) {
-                size_t i = 0;
-                while(i < MAX_ENTITY_SCRIPTS && sent->scr[i])
-                    i++;
-
-				// guard max scripts
-                if(i == MAX_ENTITY_SCRIPTS) {
-                    logEvent(WARN, EXEC,
-                        "Entity \"%s\" exceeds maximum script count",
-                        ent->name);
-                    break;
-                }
-
-                sent->scr[i] = sf->ref->data;
-            }
+            if(sf->ref) insertScript(sent, sf->ref->data);
         }
 
         cur = cur->next;
     }
 
     // don't index entities without scripts
-    if(!sent->scr[0]) {
+    if(sent->count == 0) {
         free(sent);
         return NULL;
     }
@@ -465,10 +479,13 @@ void* scriptFilter(
 }
 
 void scriptFreeC(
-	void* ent __attribute__((unused)),
+	void* ent,
 	void* ctx __attribute__((unused)) 
 ) {
-    free(ent);
+    scriptEntity* sent = ent;
+	
+	free(sent->scripts);
+    free(sent);
 }
 
 void scriptPrintC(
@@ -479,9 +496,9 @@ void scriptPrintC(
     scriptEntity* sent = ent;
 
     printf("Entity ID: %u\n", sent->id);
-    for(size_t i = 0; i < MAX_ENTITY_SCRIPTS; i++) {
-        if(!sent->scr[i]) break;
-        printf("Script: %p\n", (void*)sent->scr[i]);
+    for(size_t i = 0; i < sent->capacity; i++) {
+        if(!sent->scripts[i]) break;
+        printf("Script: %p\n", (void*)sent->scripts[i]);
     }
 }
 
@@ -492,7 +509,6 @@ spatialCallbacks scriptSpatialCbacks = {
 	.print = scriptPrintC,
 	.ctx = NULL
 };
-
 
 void newScriptScene(scene* scn) {
 	// work on script scene

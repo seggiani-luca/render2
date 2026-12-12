@@ -84,15 +84,18 @@ struct dirtEvent {
 typedef struct dirtEvent dirtEvent;
 
 // dirty buffer size
-#define DIRT_SIZE_STEP 1024 
+#define DIRT_SIZE_STEP 1024
 
 // buffer of dirt events
 struct dirtEventBuffer {
 	// buffer of dirt events
-	dirtEvent buf[DIRT_SIZE_STEP];
+	dirtEvent* buf;
 
-	// front and rear pointers in buffer
+	// top of the event stack 
 	size_t top; 
+
+	// high water mark 
+	size_t capacity;
 };
 typedef struct dirtEventBuffer dirtEventBuffer;
 
@@ -105,10 +108,13 @@ dirtEvent* pollDirtEvent(scene* scn);
 // reset dirt event buffer 
 void resetDirtEvents(scene* scn);
 
+// free dirt event buffer 
+void freeDirtEvents(scene* scn);
+
 // -- spatial index 
 
 // proxy buffer size
-#define PROXY_SIZE_STEP 1024 
+#define PROXY_SIZE_STEP 2 
 
 // spatial filtering callbacks to run on entities
 typedef struct {
@@ -150,13 +156,20 @@ struct spatialProxy {
 };
 typedef struct spatialProxy spatialProxy;
 
+// load factor numerator and denominator for spatial proxy map
+#define LOAD_FACTOR_NUM   3
+#define LOAD_FACTOR_DENOM 4
+
 // a spatial index which allows spatial queries and traversal
 struct spatialIndex {
 	// proxies are generic entities in the map
 	spatialProxy* proxies;
 
-	// number of proxies 
+	// number of proxies
 	size_t proxyCount;
+	
+	// capacity for proxies 
+	size_t proxyCapacity;
 
 	// spatial callbacks for index
 	spatialCallbacks* cbacks;
