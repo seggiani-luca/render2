@@ -19,6 +19,12 @@ typedef struct {
 	float3 upper;
 } aabb;
 
+// default empty bound definition
+extern aabb emptyBounds;
+
+// checks if bounds are empty
+int areEmptyBounds(aabb box);
+
 // true if b is entirely contained in a
 int aabbContains(aabb a, aabb b);
 
@@ -30,6 +36,9 @@ aabb aabbUnion(aabb a, aabb b);
 
 // surface area, useful for BVH insertion heuristics
 float aabbSurfaceArea(aabb box);
+
+// gets the AABB of an OBB obtained by transforming an AABB 
+aabb aabbToWorld(aabb box, mat4 transform);
 
 // typedef of plane
 typedef struct {
@@ -208,7 +217,8 @@ typedef struct {
 	// prints an indexed entity 
     void (*print)(scene* scn, void* ent, void* ctx);
 
-    // retrieves the entity's world-space bounds
+    // retrieves the entity's world-space bounds,
+	// return emptyBounds on non-geometric objects
     aabb (*bounds)(scene* scn, void* ent, void* ctx);
 } spatialCallbacks;
 
@@ -240,8 +250,8 @@ typedef struct spatialProxy spatialProxy;
 #define LOAD_FACTOR_NUM   3
 #define LOAD_FACTOR_DENOM 4
 
-// a spatial index which allows spatial queries and traversal
-struct spatialIndex {
+// spatial map within the index
+struct spatialMap {
 	// proxies are generic entities in the map
 	spatialProxy* proxies;
 
@@ -250,9 +260,37 @@ struct spatialIndex {
 	
 	// capacity for proxies 
 	size_t proxyCapacity;
+};
+typedef struct spatialMap spatialMap;
 
+// creates a new spatial map
+spatialMap* mapNew();
+
+// resets an existing spatial map
+void mapReset(spatialMap* map, spatialCallbacks* cbacks);
+
+// frees a spatial map
+void mapFree(spatialMap* map, spatialCallbacks* cbacks);
+
+// gets proxy from spatial map
+spatialProxy* mapGet(spatialMap* map, uint32_t id);
+
+// sets entity at certain id in spatial map
+spatialProxy* mapSet(spatialMap* map, uint32_t id, void* ent, spatialCallbacks* cbacks);
+
+// removes entity at certain id from spatial map
+int mapRemove(spatialMap* map, uint32_t id, spatialCallbacks* cbacks);
+
+// debug prints a spatial map
+void mapPrint(spatialMap* map, spatialCallbacks* cbacks);
+
+// a spatial index which allows spatial queries and traversal
+struct spatialIndex {
 	// spatial callbacks for index
 	spatialCallbacks* cbacks;
+
+	// map
+	spatialMap* map;
 
 	// BVH index 
 	spatialBvh* bvh;
@@ -276,13 +314,25 @@ void printSpatialIndex(spatialIndex* idx);
 
 // -- queries
 
+// fixed buffer capacity for spatial query results
+#define SPATIAL_QUERY_CAPACITY 4096
+
 // spatial iterator typedef
 struct spatialIter {
 	// spatial index 
     spatialIndex* idx;
 
-	// TODO temporary, traversal through BVH likely cleaner 
+	// cursor in results or map
     size_t cursor;
+
+	// number of query results
+	size_t count;
+
+	// whether iterating all proxies in map
+	int all;
+
+	// fixed buffer for BVH query results
+	uintptr_t results[SPATIAL_QUERY_CAPACITY];
 };
 typedef struct spatialIter spatialIter;
 
@@ -292,13 +342,7 @@ int spatialNext(spatialIter* it, void** result);
 // queries a spatial iterator for all entities in the index 
 spatialIter spatialAll(spatialIndex* idx);
 
-// queries a spatial iterator for entities in an AABB box 
-spatialIter spatialBounds(spatialIndex* idx, aabb bounds);
-
-// queries a spatial iterator for entities in a frustum 
-spatialIter spatialFrustum(spatialIndex* idx, frustum f);
-
-// queries a spatial iterator for entities intersecting a ray 
-spatialIter spatialRay(spatialIndex* idx, ray r);
+// queries a spatial iterator with a configurable predicate
+spatialIter spatialQuery(spatialIndex* idx, bvhQueryFunc func, void* ctx);
 
 #endif

@@ -3,6 +3,7 @@
 
 #include "../math/math.h"
 #include "../spatial/spatial.h"
+#include "../data/mesh/mesh.h"
 
 // forward declaration of scene 
 typedef struct scene scene;
@@ -32,8 +33,6 @@ void physics(scene* scn);
 struct rigidBody {
 	// mass of body
 	float mass;
-
-	// TODO geometry
 };
 typedef struct rigidBody rigidBody;
 
@@ -67,6 +66,9 @@ struct physicsEntity {
 
 	// collider of entity
 	collider* col;
+
+	// mesh to base collider on
+	meshSubmesh* sm;
 };
 typedef struct physicsEntity physicsEntity;
 

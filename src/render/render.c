@@ -1,5 +1,6 @@
 #include "render.h"
 #include "../scene/scene.h"
+#include "../gizmo/gizmo.h"
 #include "../time/time.h"
 #include "../exception/exception.h"
 #include <math.h>
@@ -179,6 +180,32 @@ static void newRender(renderingContext* ctx) {
 		exit(1);
 	}
 	ctx->gl.shadowShader = shd->data;
+}
+
+// frees a render context
+static void freeRender(void* vCtx) {
+	if(!vCtx) return;
+
+	renderingContext* ctx = (renderingContext*)vCtx;
+
+	if(ctx->gl.skyShader) {
+		// free VBOs and VAOs
+		glDeleteBuffers(1, &ctx->gl.skyVBO);
+		glDeleteVertexArrays(1, &ctx->gl.skyVAO);
+
+		// free shadow FBO and map
+		glDeleteTextures(1, &ctx->gl.shadowMap);
+		glDeleteFramebuffers(1, &ctx->gl.shadowFBO);
+
+		// free shaders
+		shaderFree(ctx->gl.skyShader);
+		shaderFree(ctx->gl.shadowShader);
+	}
+
+	// free gizmos
+	freeGizmo();
+
+	free(ctx);
 }
 
 // renders the skybox
@@ -496,34 +523,12 @@ static void render(window* win) {
 		}
 	}
 
-	glDepthMask(GL_TRUE);
-	glDisable(GL_BLEND);
-
 	// restore state
 	glDepthMask(GL_TRUE);
 	glDisable(GL_BLEND);
-}
-// frees a render context
-static void freeRender(void* vCtx) {
-	if(!vCtx) return;
 
-	renderingContext* ctx = (renderingContext*)vCtx;
-
-	if(ctx->gl.skyShader) {
-		// free VBOs and VAO
-		glDeleteBuffers(1, &ctx->gl.skyVBO);
-		glDeleteVertexArrays(1, &ctx->gl.skyVAO);
-
-		// free shadow FBO and map
-		glDeleteTextures(1, &ctx->gl.shadowMap);
-		glDeleteFramebuffers(1, &ctx->gl.shadowFBO);
-
-		// free shaders
-		shaderFree(ctx->gl.skyShader);
-		shaderFree(ctx->gl.shadowShader);
-	}
-
-	free(ctx);
+	// draw gizmos
+	drawGizmos(view, proj);
 }
 
 winRenderCallback makeRenderCallback(scene* scn) {
@@ -642,6 +647,22 @@ void renderPrint(
     matPrint4(rent->transform);
 }
 
+aabb renderBounds(
+	scene* scn __attribute__((unused)),
+	void* ent,
+	void* ctx __attribute__((unused))
+) {
+    renderEntity* rent = ent;
+
+	// get mesh bounds
+	aabb meshBounds = rent->sm->bounds;
+
+	// convert to world bounds
+	aabb worldBounds = aabbToWorld(meshBounds, rent->transform);
+
+	return worldBounds; 
+}
+
 // rendering spatial callbacks
 renderSpatialCallbackCtx opaqueSpatialCbackCtx = {
 	.mode = BLEND_OPAQUE
@@ -650,6 +671,7 @@ spatialCallbacks opaqueSpatialCbacks = {
 	.filter = renderFilter,
 	.free = renderFree,
 	.print = renderPrint,
+	.bounds = renderBounds,
 	.ctx = &opaqueSpatialCbackCtx
 };
 renderSpatialCallbackCtx transparentSpatialCbackCtx = {
@@ -659,6 +681,7 @@ spatialCallbacks transparentSpatialCbacks = {
 	.filter = renderFilter,
 	.free = renderFree,
 	.print = renderPrint,
+	.bounds = renderBounds,
 	.ctx = &transparentSpatialCbackCtx
 };
 

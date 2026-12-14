@@ -2,6 +2,7 @@
 #include "../decode.h"
 #include "../../exception/exception.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -103,7 +104,7 @@ static meshSubmesh* findSubmesh(mesh* msh, const char* name) {
 	meshSubmesh* sm = &msh->submeshes[msh->submeshCount++];
 	memset(sm, 0, sizeof(meshSubmesh));
 	snprintf(sm->name, sizeof(sm->name), "%s", name);
-
+	
 	return sm;
 }
 
@@ -132,11 +133,19 @@ static meshSurface* findSurface(
     memset(surf, 0, sizeof(meshSurface));
     snprintf(surf->name, sizeof(surf->name), "%s", name);
 
+	// initialize bounds
+	sm->bounds.upper.x = -INFINITY;
+	sm->bounds.upper.y = -INFINITY;
+	sm->bounds.upper.z = -INFINITY;
+	sm->bounds.lower.x =  INFINITY;
+	sm->bounds.lower.y =  INFINITY;
+	sm->bounds.lower.z =  INFINITY;
+
     return surf;
 }
 
 // appends a vertex to a surface
-static void appendVertex(meshSurface* surf, vertex vert) {
+static void appendVertex(meshSubmesh* sm, meshSurface* surf, vertex vert) {
 	// check if fits
 	if(surf->vertCount >= surf->vertCapacity) {
 		surf->vertCapacity = surf->vertCapacity
@@ -152,6 +161,11 @@ static void appendVertex(meshSurface* surf, vertex vert) {
 
 	// append
 	surf->verts[surf->vertCount++] = vert;
+
+	// update submesh bounds
+	float3 vec = (float3){ vert.x, vert.y, vert.z };
+	sm->bounds.lower = vecMin3(sm->bounds.lower, vec);
+	sm->bounds.upper = vecMax3(sm->bounds.upper, vec);
 }
 
 // -- decoder
@@ -332,7 +346,7 @@ int meshDecode(mesh* msh, FILE* file) {
 					vert.nx = 1.0f;
 				}
 
-				appendVertex(currentSurface, vert);
+				appendVertex(currentSubmesh, currentSurface, vert);
 			}
 		}
 	}

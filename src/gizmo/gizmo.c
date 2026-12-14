@@ -1,0 +1,180 @@
+#include "gizmo.h"
+#include "../scene/scene.h"
+
+// context for gizmo rendering 
+typedef struct {
+	// substruct for OpenGL specific context
+	struct {
+		// VAO for cube gizmo 
+		GLuint cubeVAO;
+
+		// VBO for cube gizmo 
+		GLuint cubeVBO;
+
+		// EBO for cube gizmo
+		GLuint cubeEBO;
+
+		// gizmo shader 
+		shader* shader;
+	} gl;
+} gizmoContext;
+
+// global gizmo context
+gizmoContext gizmoCtx = {0};
+
+// initializes gizmo OpenGL data
+static void newGizmo() {
+	static const float cubeVerts[] = {
+		-1, -1, -1,
+		 1, -1, -1,
+		 1,  1, -1,
+		-1,  1, -1,
+		-1, -1,  1,
+		 1, -1,  1,
+		 1,  1,  1,
+		-1,  1,  1
+	};
+
+	static const GLuint cubeEdges[] = {
+		0, 1,  1, 2,  2, 3,  3, 0,
+		4, 5,  5, 6,  6, 7,  7, 4,
+		0, 4,  1, 5,  2, 6,  3, 7
+	};
+
+	// initialize basic cube VAO
+	glGenVertexArrays(1, &gizmoCtx.gl.cubeVAO);
+	GL_ERR("gizmo cube VAO generation");
+	glBindVertexArray(gizmoCtx.gl.cubeVAO);
+	GL_ERR("gizmo cube VAO binding");
+
+	// initialize basic cube VBO
+	glGenBuffers(1, &gizmoCtx.gl.cubeVBO);
+	GL_ERR("gizmo cube VBO generation");
+	glBindBuffer(GL_ARRAY_BUFFER, gizmoCtx.gl.cubeVBO);
+	GL_ERR("gizmo cube VBO binding");
+	glBufferData(
+		GL_ARRAY_BUFFER,
+		sizeof(cubeVerts),
+		cubeVerts,
+		GL_STATIC_DRAW
+	);
+	GL_ERR("gizmo cube VBO data");
+
+	// initialize cube EBO
+	glGenBuffers(1, &gizmoCtx.gl.cubeEBO);
+	GL_ERR("gizmo cube EBO generation");
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gizmoCtx.gl.cubeEBO);
+	GL_ERR("gizmo cube EBO binding");
+	glBufferData(
+		GL_ELEMENT_ARRAY_BUFFER,
+		sizeof(cubeEdges),
+		cubeEdges,
+		GL_STATIC_DRAW
+	);
+	GL_ERR("gizmo cube EBO data");
+
+	// cube vertex attribute
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+	GL_ERR("gizmo cube vertex attrib");
+	glEnableVertexAttribArray(0);
+	GL_ERR("gizmo cube vertex attrib enable");
+
+	// import gizmo shader
+	dataRef* shd = shaderImport(GIZMO_VERT_PATH, GIZMO_FRAG_PATH);
+	if(!shd) {
+		logEvent(FATAL, IO, "Couldn't load default gizmo shader");
+		exit(1);
+	}
+	gizmoCtx.gl.shader = shd->data;
+}
+
+// frees a gizmo context
+void freeGizmo() {
+	if(gizmoCtx.gl.shader) {
+		// free VBOs, VAOs and EBOs
+		glDeleteBuffers(1, &gizmoCtx.gl.cubeVBO);
+		glDeleteBuffers(1, &gizmoCtx.gl.cubeEBO);
+		glDeleteVertexArrays(1, &gizmoCtx.gl.cubeVAO);
+
+		// free shader
+		shaderFree(gizmoCtx.gl.shader);
+	}
+}
+
+// draws a cube gizmo
+void drawCubeGizmo(
+	mat4 view,
+	mat4 proj,
+	color col,
+	float3 center,
+	float3 extent
+) {
+	// get shader
+	shader* shd = gizmoCtx.gl.shader;
+	
+	// setup program
+	glUseProgram(shd->program);
+	GL_ERR("gizmo program selection");
+
+	// send transform matrices
+	sendUniform(shd, VIEW,       &view.a);
+	sendUniform(shd, PROJECTION, &proj.a);
+	
+	// send color 
+	sendUniform(shd, ALBEDO_COLOR, &col.r);
+
+	// create model matrix
+	transform transform;
+	transform.position = center;
+	transform.rotation = quatIdent();
+	transform.scale = extent;
+
+	mat4 model = transformToMat4(transform);
+
+	// send model matrix
+	sendUniform(shd, MODEL, &model.a);
+
+	// draw a test gizmo
+	glBindVertexArray(gizmoCtx.gl.cubeVAO);
+	GL_ERR("cube gizmo draw call VAO binding");
+	glDrawElements(GL_LINES, 24, GL_UNSIGNED_INT, 0);
+	GL_ERR("cube gixmo draw call issue");
+}
+
+// hook into main scene
+extern scene* mainScene;
+
+// gizmo a BVH
+void gizmoBVH(
+	mat4 view,
+	mat4 proj,
+	bvhNode* root
+) {
+	if(root) {
+		// compute center / extent representation
+		float3 center = vecDiv3(
+			vecAdd3(root->bounds.lower, root->bounds.upper), 2.0f
+		);
+		float3 extent = vecDiv3(
+			vecSub3(root->bounds.upper, root->bounds.lower), 2.0f
+		);
+
+		// color leaves differently
+		color col = (root->left || root->right) ? COLOR_ORANGE : COLOR_LIME;
+
+		// gizmo it
+		drawCubeGizmo(view, proj, col, center, extent);
+
+		// descend
+		gizmoBVH(view, proj, root->left);
+		gizmoBVH(view, proj, root->right);
+	}
+}
+
+void drawGizmos(mat4 view, mat4 proj) {
+	// create OpenGL objects if needed
+	if(!gizmoCtx.gl.shader) newGizmo();
+
+	// draw the scene's opaque rendering BVH
+	gizmoBVH(view, proj, mainScene->render.opaque.bvh->root);
+}

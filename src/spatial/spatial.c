@@ -6,6 +6,21 @@
 
 // -- primitives
 
+aabb emptyBounds = {
+	.lower = (float3){ 0.0f, 0.0f, 0.0f },
+	.upper = (float3){ 0.0f, 0.0f, 0.0f }
+};
+
+int areEmptyBounds(aabb box) {
+	return
+		box.lower.x == 0.0f &&
+		box.lower.y == 0.0f &&
+		box.lower.z == 0.0f &&
+		box.upper.x == 0.0f &&
+		box.upper.y == 0.0f &&
+		box.upper.z == 0.0f;
+}
+
 int aabbContains(aabb a, aabb b) {
 	int lower =
 		(b.lower.x >= a.lower.x) &&
@@ -46,14 +61,44 @@ float aabbSurfaceArea(aabb box) {
 	       2 * sub.y * sub.z;
 }
 
+aabb aabbToWorld(aabb box, mat4 transform) {
+	// compute center / extent representation
+	float3 center = vecDiv3(
+		vecAdd3(box.lower, box.upper), 2.0f
+	);
+	float3 extent = vecDiv3(
+		vecSub3(box.upper, box.lower), 2.0f
+	);
+
+	// compute new center
+	float4 newCenter4 = matVec4(transform,
+		(float4){ center.x, center.y, center.z, 1.0f }
+	);
+	float3 newCenter = *(float3*)&newCenter4;
+
+	// compute new extents
+	mat3 absTransform = matAbs3((mat3){
+		transform.a, transform.b, transform.c,
+		transform.e, transform.f, transform.g,
+		transform.i, transform.j, transform.k
+	});
+	float3 newExtent = matVec3(absTransform, extent);
+
+	aabb r = {
+		.lower = vecSub3(newCenter, newExtent),
+		.upper = vecAdd3(newCenter, newExtent)
+	};
+	return r;
+}
+
 int aabbIntersectsHalfSpace(aabb box, plane p) {
     float3 positive = {
-        .x = p.normal.x >= 0 ? box.upper.x : box.lower.x,
-        .y = p.normal.y >= 0 ? box.upper.y : box.lower.y,
-        .z = p.normal.z >= 0 ? box.upper.z : box.lower.z
+        .x = p.normal.x >= 0.0f ? box.upper.x : box.lower.x,
+        .y = p.normal.y >= 0.0f ? box.upper.y : box.lower.y,
+        .z = p.normal.z >= 0.0f ? box.upper.z : box.lower.z
     };
 
-    return vecDot3(p.normal, positive) + p.distance >= 0;
+    return vecDot3(p.normal, positive) + p.distance >= 0.0f;
 }
 
 int aabbIntersectsFrustum(aabb box, frustum f) {
@@ -74,7 +119,7 @@ int aabbIntersectsRay(aabb box, ray r) {
 	// go through all axes
     for(int i = 0; i < 3; i++) {
 		// early containment check 
-        if(r.direction.dat[i] == 0) {
+        if(r.direction.dat[i] == 0.0f) {
             if(r.point.dat[i] < box.lower.dat[i] 
 			|| r.point.dat[i] > box.upper.dat[i]) {
                 return 0;
@@ -176,6 +221,8 @@ static void bvhRefit(bvhNode* node) {
 
 bvhNode* bvhAdd(spatialBvh* tree, uintptr_t object, aabb bounds) {
 	if(!tree) return 0;
+
+	if(areEmptyBounds(bounds)) return NULL;
 
 	// create leaf
 	bvhNode* leaf = xmalloc(sizeof(bvhNode));
@@ -441,24 +488,40 @@ void freeDirtEvents(scene* scn) {
 	free(buf->buf);
 }
 
-// -- spatial index
+// -- spatial map
 
-spatialIndex newSpatialIndex(spatialCallbacks* cbacks) {
-	// allocate
-	spatialIndex idx;
+spatialMap* mapNew() {
+	spatialMap* map = xmalloc(sizeof(spatialMap));
+	map->proxies = xcalloc(PROXY_SIZE_STEP, sizeof(spatialProxy));
+	map->proxyCount = 0;
+	map->proxyCapacity = PROXY_SIZE_STEP;
 
-	// setup map
-	idx.proxies = xcalloc(PROXY_SIZE_STEP, sizeof(spatialProxy));
-	idx.proxyCount = 0;
-	idx.proxyCapacity = PROXY_SIZE_STEP;
+	return map;
+}
 
-	// setup callbacks
-	idx.cbacks = cbacks;
+void mapReset(spatialMap* map, spatialCallbacks* cbacks) {
+	if(!map) return;
 
-	// setup BVH
-	idx.bvh = bvhNew();
+	// destroy owned representations
+	if(cbacks && cbacks->free) {
+		for(size_t i = 0; i < map->proxyCapacity; i++) {
+			spatialProxy* proxy = &map->proxies[i];
 
-	return idx;
+			if(proxy->active == PROXY_ACTIVE)
+				cbacks->free(proxy->entity, cbacks->ctx);
+		}
+	}
+
+	map->proxyCount = 0;
+	memset(map->proxies, 0, map->proxyCapacity * sizeof(spatialProxy));
+}
+
+void mapFree(spatialMap* map, spatialCallbacks* cbacks) {
+	if(!map) return;
+
+	mapReset(map, cbacks);
+	free(map->proxies);
+	free(map);
 }
 
 // quick hash for proxies
@@ -473,14 +536,14 @@ static size_t hashId(uint32_t id, size_t capacity) {
 }
 
 // helper for map reashing 
-static void mapRehash(spatialIndex* idx, spatialProxy* proxy) {
+static void mapRehash(spatialMap* map, spatialProxy* proxy) {
 	// first valid bucket
-    size_t start = hashId(proxy->id, idx->proxyCapacity);
+    size_t start = hashId(proxy->id, map->proxyCapacity);
 
 	// lok for free slot
-    for(size_t i = 0; i < idx->proxyCapacity; i++) {
-        size_t pos = (start + i) % idx->proxyCapacity;
-        spatialProxy* p = &idx->proxies[pos];
+    for(size_t i = 0; i < map->proxyCapacity; i++) {
+        size_t pos = (start + i) % map->proxyCapacity;
+        spatialProxy* p = &map->proxies[pos];
 
 		// only if free
         if(p->active != PROXY_ACTIVE) {
@@ -488,7 +551,7 @@ static void mapRehash(spatialIndex* idx, spatialProxy* proxy) {
             *p = *proxy; 
 
 			// update count
-            idx->proxyCount++;
+            map->proxyCount++;
             
 			return;
         }
@@ -496,16 +559,16 @@ static void mapRehash(spatialIndex* idx, spatialProxy* proxy) {
 }
 
 // gets proxy from map
-spatialProxy* mapGet(spatialIndex* idx, uint32_t id) {
-    if(!idx) return 0;
+spatialProxy* mapGet(spatialMap* map, uint32_t id) {
+    if(!map) return 0;
 
 	// first valid bucket 
-    size_t start = hashId(id, idx->proxyCapacity);
+    size_t start = hashId(id, map->proxyCapacity);
 
 	// look for free slot
-    for(size_t i = 0; i < idx->proxyCapacity; i++) {
-        size_t pos = (start + i) % idx->proxyCapacity;
-        spatialProxy* proxy = &idx->proxies[pos];
+    for(size_t i = 0; i < map->proxyCapacity; i++) {
+        size_t pos = (start + i) % map->proxyCapacity;
+        spatialProxy* proxy = &map->proxies[pos];
 
 		// replace if already exists
 		if(proxy->active == PROXY_ACTIVE && proxy->id == id) {
@@ -520,12 +583,12 @@ spatialProxy* mapGet(spatialIndex* idx, uint32_t id) {
 }
 
 // sets entity at certain id
-spatialProxy* mapSet(spatialIndex* idx, uint32_t id, void* ent) {
-    if(!idx) return 0;
+spatialProxy* mapSet(spatialMap* map, uint32_t id, void* ent, spatialCallbacks* cbacks) {
+    if(!map) return 0;
     if(!ent) return 0;
 
 	// first valid bucket 
-    size_t start = hashId(id, idx->proxyCapacity);
+    size_t start = hashId(id, map->proxyCapacity);
 
 	// first deleted bucket
     size_t deleted = SIZE_MAX;
@@ -534,15 +597,16 @@ spatialProxy* mapSet(spatialIndex* idx, uint32_t id, void* ent) {
 	int grow = 0;
 
 	// look for free slot
-    for(size_t i = 0; i < idx->proxyCapacity; i++) {
-        size_t pos = (start + i) % idx->proxyCapacity;
-        spatialProxy* proxy = &idx->proxies[pos];
+    for(size_t i = 0; i < map->proxyCapacity; i++) {
+        size_t pos = (start + i) % map->proxyCapacity;
+        spatialProxy* proxy = &map->proxies[pos];
 
 		// replace if already exists
 		if(proxy->active == PROXY_ACTIVE && proxy->id == id) {
 			// don't alias
 			if(proxy->entity != ent) {
-				idx->cbacks->free(proxy->entity, idx->cbacks->ctx);
+				if(cbacks && cbacks->free)
+					cbacks->free(proxy->entity, cbacks->ctx);
 				proxy->entity = ent;
 			}
 
@@ -558,7 +622,7 @@ spatialProxy* mapSet(spatialIndex* idx, uint32_t id, void* ent) {
         if(proxy->active == PROXY_EMPTY) {
 			// did we have a deleted slot?
             if(deleted != SIZE_MAX) {
-                proxy = &idx->proxies[deleted];
+                proxy = &map->proxies[deleted];
 			}
 
 			// create proxy
@@ -569,7 +633,7 @@ spatialProxy* mapSet(spatialIndex* idx, uint32_t id, void* ent) {
             };
 
 			// update count
-            idx->proxyCount++;
+            map->proxyCount++;
 			
 			grow = 1;
 			break;
@@ -578,7 +642,7 @@ spatialProxy* mapSet(spatialIndex* idx, uint32_t id, void* ent) {
 
 	// no free ones, try the deleted slot
 	if(!grow && deleted != SIZE_MAX) {
-		spatialProxy* proxy = &idx->proxies[deleted];
+		spatialProxy* proxy = &map->proxies[deleted];
 
 		*proxy = (spatialProxy) {
 			.id = id,
@@ -587,7 +651,7 @@ spatialProxy* mapSet(spatialIndex* idx, uint32_t id, void* ent) {
 		};
 
 		// update count
-		idx->proxyCount++;
+		map->proxyCount++;
 		
 		grow = 1;
 	}
@@ -595,47 +659,47 @@ spatialProxy* mapSet(spatialIndex* idx, uint32_t id, void* ent) {
 	// check if the map should grow
 	if(grow) {
 		// calculate load factor
-		int overload = (idx->proxyCount    * LOAD_FACTOR_DENOM)
-		             > (idx->proxyCapacity * LOAD_FACTOR_NUM);
+		int overload = (map->proxyCount    * LOAD_FACTOR_DENOM)
+		             > (map->proxyCapacity * LOAD_FACTOR_NUM);
 
 		if(overload) {
 			// grow map
-			size_t oldCap = idx->proxyCapacity;
+			size_t oldCap = map->proxyCapacity;
 			size_t newCap = oldCap * 2;
 
-			spatialProxy* oldMap = idx->proxies;
+			spatialProxy* oldMap = map->proxies;
 			spatialProxy* newMap = xcalloc(newCap, sizeof(spatialProxy));
 			
 			// set new map
-			idx->proxies = newMap;
-			idx->proxyCount = 0;
-			idx->proxyCapacity = newCap;
+			map->proxies = newMap;
+			map->proxyCount = 0;
+			map->proxyCapacity = newCap;
 
 			// rehash 
 			for(size_t i = 0; i < oldCap; i++) {
 				spatialProxy* p = &oldMap[i];
 
-				if(p->active == PROXY_ACTIVE) mapRehash(idx, p);
+				if(p->active == PROXY_ACTIVE) mapRehash(map, p);
 			}
 
 			free(oldMap);
 		}
 
-		return mapGet(idx, id);
+		return mapGet(map, id);
 	} else return NULL;
 }
 
 // removes entity at certain id
-int mapRemove(spatialIndex* idx, uint32_t id) {
-    if(!idx) return 0;
+int mapRemove(spatialMap* map, uint32_t id, spatialCallbacks* cbacks) {
+    if(!map) return 0;
 
 	// first valid bucket 
-    size_t start = hashId(id, idx->proxyCapacity);
+    size_t start = hashId(id, map->proxyCapacity);
 
 	// look for free slot
-    for(size_t i = 0; i < idx->proxyCapacity; i++) {
-        size_t pos = (start + i) % idx->proxyCapacity;
-        spatialProxy* proxy = &idx->proxies[pos];
+    for(size_t i = 0; i < map->proxyCapacity; i++) {
+        size_t pos = (start + i) % map->proxyCapacity;
+        spatialProxy* proxy = &map->proxies[pos];
 
 		// empty means done
         if(proxy->active == PROXY_EMPTY)
@@ -643,16 +707,63 @@ int mapRemove(spatialIndex* idx, uint32_t id) {
 
 		// found it
         if(proxy->active == PROXY_ACTIVE && proxy->id == id) {
-			idx->cbacks->free(proxy->entity, idx->cbacks->ctx);
+			if(cbacks && cbacks->free)
+				cbacks->free(proxy->entity, cbacks->ctx);
 			proxy->entity = NULL;
 			proxy->active = PROXY_DELETED;
-			idx->proxyCount--;
+			map->proxyCount--;
 			
 			return 1;
         }
     }
 
     return 0;
+}
+
+void mapPrint(spatialMap* map, spatialCallbacks* cbacks) {
+	if(!map) {
+		printf("Map: (null)\n");
+		return;
+	}
+
+	printf("Map (%zu proxies):\n", map->proxyCount);
+
+	// go through map, printing
+	for(size_t i = 0; i < map->proxyCapacity; i++) {
+		spatialProxy* proxy = &map->proxies[i];
+
+		if(proxy->active != PROXY_ACTIVE)
+			continue;
+
+		printf("[%zu] Entity ID: %u\n", i, proxy->id);
+
+		// print domain specific state
+		if(cbacks && cbacks->print) {
+			cbacks->print(
+				NULL,
+				proxy->entity,
+				cbacks->ctx
+			);
+		}
+	}
+}
+
+// -- spatial index
+
+spatialIndex newSpatialIndex(spatialCallbacks* cbacks) {
+	// allocate
+	spatialIndex idx;
+
+	// setup map
+	idx.map = mapNew();
+
+	// setup callbacks
+	idx.cbacks = cbacks;
+
+	// setup BVH
+	idx.bvh = bvhNew();
+
+	return idx;
 }
 
 void updateSpatialIndex(scene* scn, spatialIndex* idx) {
@@ -671,48 +782,78 @@ void updateSpatialIndex(scene* scn, spatialIndex* idx) {
 
 		// update map
 		switch(ev->type) {
+
+			// MODIFY and MOVE are handled the same: the difference is that
+			// MOVE gets propagated upwards to parents when marked 
 			case DIRT_MOVE:
 			case DIRT_MODIFY: {
-				spatialProxy* proxy = mapGet(idx, ev->id);
-				if(!proxy) {
-					logEvent(ERROR, SCENE, "BVH became inconsistent at modify of id %d", ev->id);
-					continue;
-				}
-				bvhNode* node = proxy->bvh;
+				// first check if we already tracked this entity
+				spatialProxy* proxy = mapGet(idx->map, ev->id);
 
-    			if(ent) {
-					spatialProxy* newProxy = mapSet(idx, ev->id, ent);
-					newProxy->bvh = bvhUpdate(idx->bvh, node, ev->id,
-						idx->cbacks->bounds(scn, ent, idx->cbacks->ctx)
-					);
-				} else {
-					bvhRemove(idx->bvh, proxy->bvh);
-					mapRemove(idx, ev->id);
-				}
-				break;
-			}
+				// if we did, get the current BVH node
+				bvhNode* node = proxy ? proxy->bvh : NULL;
 
+				// entity means we should add
+				if(ent) {
+					// update the map 
+					spatialProxy* newProxy = mapSet(idx->map, ev->id, ent, idx->cbacks);
+
+					// get the updated bounds 
+					aabb bounds = idx->cbacks->bounds(scn, ent, idx->cbacks->ctx);
+
+					// check if the bounds are empty 
+					if(areEmptyBounds(bounds)) {
+						// if it was in BVH, remove from it 
+						if(node) bvhRemove(idx->bvh, node);
+						newProxy->bvh = NULL;
+					} else {
+						// if it was in BVH, update in it 
+						if(node) newProxy->bvh = bvhUpdate(idx->bvh, node, ev->id, bounds);
+
+						// otherwise add to it
+						else     newProxy->bvh = bvhAdd(idx->bvh, ev->id, bounds);
+					}
+
+				// NULL entity means it's not to be tracked anymore:
+				// if we tracked it, remove it
+				} else if(proxy) {
+					// remove from BVH if present
+					if(node) bvhRemove(idx->bvh, node);
+
+					// remove from map
+					mapRemove(idx->map, ev->id, idx->cbacks);
+				}
+			} break;
+
+			// CREATE means the entity was never seen before in the index
 			case DIRT_CREATE: {
-    			if(ent) {
-					spatialProxy* newProxy = mapSet(idx, ev->id, ent);
-					newProxy->bvh = bvhAdd(idx->bvh, ev->id,
-						idx->cbacks->bounds(scn, ent, idx->cbacks->ctx)
-					);
-				}
-				break;
-			}
+				if(ent) {
+					// add to the the map 
+					spatialProxy* newProxy = mapSet(idx->map, ev->id, ent, idx->cbacks);
 
+					// get the bounds
+					aabb bounds = idx->cbacks->bounds(scn, ent, idx->cbacks->ctx);
+
+					// check if the bounds are empty: if they aren't, add to BVH
+					if(!areEmptyBounds(bounds)) newProxy->bvh = bvhAdd(idx->bvh, ev->id, bounds);
+
+					// otherwise don't
+					else                        newProxy->bvh = NULL;
+				}
+			} break;
+
+			// DELETE means we deleted this entity
 			case DIRT_DELETE: {
-				spatialProxy* proxy = mapGet(idx, ev->id);
-				if(!proxy) {
-					logEvent(ERROR, SCENE, "BVH became inconsistent at delete of id %d", ev->id);
-					continue;
-				}
+				// first check if we already tracked this entity
+				spatialProxy* proxy = mapGet(idx->map, ev->id);
+				if(!proxy) break; 
 
-				bvhRemove(idx->bvh, proxy->bvh);
-				mapRemove(idx, ev->id);
-				break;
-			}
+				// remove from BVH if it was there 
+				if(proxy->bvh) bvhRemove(idx->bvh, proxy->bvh);
+
+				// remove from map
+				mapRemove(idx->map, ev->id, idx->cbacks);
+			} break;
 
 			default: break;
 		}
@@ -722,16 +863,8 @@ void updateSpatialIndex(scene* scn, spatialIndex* idx) {
 void resetSpatialIndex(spatialIndex* idx) {
     if(!idx) return;
 
-    // destroy owned representations
-    for(size_t i = 0; i < idx->proxyCapacity; i++) {
-        spatialProxy* proxy = &idx->proxies[i];
-
-        if(proxy->active == PROXY_ACTIVE)
-            idx->cbacks->free(proxy->entity, idx->cbacks->ctx);
-    }
-
-	idx->proxyCount = 0;
-	memset(idx->proxies, 0, idx->proxyCapacity * sizeof(spatialProxy));
+    // reset map
+    mapReset(idx->map, idx->cbacks);
 
 	// reset BVH
 	bvhReset(idx->bvh);
@@ -740,43 +873,20 @@ void resetSpatialIndex(spatialIndex* idx) {
 void freeSpatialIndex(spatialIndex* idx) {
     if(!idx) return;
 
-    // destroy owned representations
-    for(size_t i = 0; i < idx->proxyCapacity; i++) {
-        spatialProxy* proxy = &idx->proxies[i];
-
-        if(proxy->active == PROXY_ACTIVE)
-            idx->cbacks->free(proxy->entity, idx->cbacks->ctx);
-    }
+    // free map
+    mapFree(idx->map, idx->cbacks);
 
     // free BVH
 	bvhFree(idx->bvh);
-
-    free(idx->proxies);
 }
 
 void printSpatialIndex(spatialIndex* idx) {
     if(!idx) return;
 
-    printf("Spatial Index (%zu proxies)\n", idx->proxyCount);
+    printf("Spatial Index:\n");
 
-	// go through map, printing
-    for(size_t i = 0; i < idx->proxyCapacity; i++) {
-        spatialProxy* proxy = &idx->proxies[i];
-
-        if(proxy->active != PROXY_ACTIVE)
-            continue;
-
-        printf("[%zu] Entity ID: %u\n", i, proxy->id);
-
-		// print domain specific state
-        if(idx->cbacks->print) {
-            idx->cbacks->print(
-                NULL,
-                proxy->entity,
-                idx->cbacks->ctx
-            );
-		}
-    }
+	// print map
+    mapPrint(idx->map, idx->cbacks);
 
 	// print BVH
 	bvhPrint(idx->bvh);
@@ -785,38 +895,62 @@ void printSpatialIndex(spatialIndex* idx) {
 // -- queries
 
 int spatialNext(spatialIter* it, void** result) {
-	// TODO temporary, traversal through BVH likely cleaner
-	if(!it || !it->idx || !result) return 0;
+	if(!it || !it->idx || !it->idx->map || !result) return 0;
 
-    while(it->cursor < it->idx->proxyCapacity) {
-        spatialProxy* proxy = &it->idx->proxies[it->cursor++];
+	// on all entries, use the map
+	if(it->all) {
+		while(it->cursor < it->idx->map->proxyCapacity) {
+			spatialProxy* proxy = &it->idx->map->proxies[it->cursor++];
 
-        if(proxy->active != PROXY_ACTIVE)
-            continue;
+			if(proxy->active != PROXY_ACTIVE)
+				continue;
 
-        *result = proxy->entity;
-        return 1;
-    }
+			*result = proxy->entity;
+			return 1;
+		}
 
-    return 0;
+		return 0;
+	}
+
+	// otherwise use the result buffer of the spatial query
+	while(it->cursor < it->count) {
+		uint32_t id = (uint32_t)it->results[it->cursor++];
+		spatialProxy* proxy = mapGet(it->idx->map, id);
+		if(!proxy) continue;
+
+		*result = proxy->entity;
+		return 1;
+	}
+
+	return 0;
 }
 
 spatialIter spatialAll(spatialIndex* idx) {
-	// TODO temporary, traversal through BVH likely cleaner 
 	return (spatialIter) {
         .idx = idx,
-        .cursor = 0
+        .cursor = 0,
+		.count = 0,
+		.all = 1
     };
 }
 
-spatialIter spatialBounds(spatialIndex* idx, aabb bounds) {
+spatialIter spatialQuery(spatialIndex* idx, bvhQueryFunc func, void* ctx) {
+	spatialIter it = {
+		.idx = idx,
+		.cursor = 0,
+		.count = 0,
+		.all = 0
+	};
 
-}
+	if(idx && idx->bvh) {
+		it.count = bvhQuery(
+			idx->bvh,
+			it.results,
+			SPATIAL_QUERY_CAPACITY,
+			func,
+			ctx
+		);
+	}
 
-spatialIter spatialFrustum(spatialIndex* idx, frustum f) {
-
-}
-
-spatialIter spatialRay(spatialIndex* idx, ray r) {
-
+	return it;
 }

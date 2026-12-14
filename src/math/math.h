@@ -82,6 +82,31 @@ typedef union {
 	float dat[3];
 } color;
 
+// basic color definitions
+#define COLOR_WHITE   ((color){1.0f, 1.0f, 1.0f})
+#define COLOR_BLACK   ((color){0.0f, 0.0f, 0.0f})
+#define COLOR_RED     ((color){1.0f, 0.0f, 0.0f})
+#define COLOR_GREEN   ((color){0.0f, 1.0f, 0.0f})
+#define COLOR_BLUE    ((color){0.0f, 0.0f, 1.0f})
+
+// secondary colors
+#define COLOR_YELLOW  ((color){1.0f, 1.0f, 0.0f})
+#define COLOR_CYAN    ((color){0.0f, 1.0f, 1.0f})
+#define COLOR_MAGENTA ((color){1.0f, 0.0f, 1.0f})
+
+// neutral colors
+#define COLOR_GRAY    ((color){0.5f, 0.5f, 0.5f})
+#define COLOR_DARK_GRAY ((color){0.25f, 0.25f, 0.25f})
+#define COLOR_LIGHT_GRAY ((color){0.75f, 0.75f, 0.75f})
+
+// debug colors
+#define COLOR_ORANGE  ((color){1.0f, 0.5f, 0.0f})
+#define COLOR_PURPLE  ((color){0.6f, 0.2f, 0.8f})
+#define COLOR_PINK    ((color){1.0f, 0.4f, 0.6f})
+#define COLOR_LIME    ((color){0.5f, 1.0f, 0.0f})
+#define COLOR_TEAL    ((color){0.0f, 0.5f, 0.5f})
+#define COLOR_BROWN   ((color){0.45f, 0.25f, 0.1f})
+
 // -- matrices
 
 #define MAT_DECL(n, ...)                          \
@@ -93,6 +118,9 @@ typedef union {
 	                                              \
 	/* identity matrix */                         \
 	mat##n matEye##n();                           \
+	                                              \
+	/* absolute matrix */                         \
+	mat##n matAbs##n(mat##n m);                   \
 	                                              \
 	/* matrix from row major array */             \
 	mat##n makeMat##n(float f[n * n]);            \

@@ -449,9 +449,32 @@ void* scriptFilter(
     entity* ent,
     void* ctx __attribute__((unused))
 ) {
-	// allocate entity first
+	// get transform
+    field* transformF = getField(ent, PHS_TRANSFORM_NAME);
+
+	// get world position, default if no transform
+    mat4 transform = transformF ? worldPosition(ent, 1) : matEye4();
+
+	// get collider and mesh
+    colliderField* colF = (colliderField*)getField(ent, PHS_COLLIDER_NAME);
+    meshField* meshF = (meshField*)getField(ent, REN_MESH_NAME);
+
+	// check mesh
+    mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
+	
+	// get submesh
+    meshSubmesh* sm = msh ? getMeshSubmesh(msh, meshF->submesh) : NULL;
+
+	// note that collider, mesh and transform are allowed to be NULL
+
+	// allocate entity
     scriptEntity* sent = xmalloc(sizeof(scriptEntity));
     sent->id = ent->id;
+	sent->transform = transform;
+	sent->col = colF ? &colF->val : NULL;
+	sent->sm = sm;
+	
+	// setup script table
 	sent->count = 0;
 	sent->capacity = 0;
 	sent->scripts = NULL;
@@ -502,11 +525,40 @@ void scriptPrintC(
     }
 }
 
+aabb scriptBounds(
+	scene* scn __attribute__((unused)),
+	void* ent,
+	void* ctx __attribute__((unused))
+) {
+    scriptEntity* sent = ent;
+
+	// only if collider and submesh are defined
+	if(!sent->col || !sent->sm) return emptyBounds;
+
+	// get mesh bounds
+	aabb meshBounds = sent->sm->bounds;
+
+	// add collider skin
+	float skin = sent->col->skin;
+	meshBounds.lower = vecSub3(meshBounds.lower,
+		(float3){ skin, skin, skin }
+	);
+	meshBounds.upper = vecAdd3(meshBounds.upper,
+		(float3){ skin, skin, skin }
+	);
+
+	// convert to world bounds
+	aabb worldBounds = aabbToWorld(meshBounds, sent->transform);
+
+	return worldBounds; 
+}
+
 // script spatial callbacks
 spatialCallbacks scriptSpatialCbacks = {
 	.filter = scriptFilter,
 	.free = scriptFreeC,
 	.print = scriptPrintC,
+	.bounds = scriptBounds,
 	.ctx = NULL
 };
 

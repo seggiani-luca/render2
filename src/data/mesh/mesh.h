@@ -2,6 +2,7 @@
 #define DATA_MESH_H
 
 #include "../data.h"
+#include "../../spatial/spatial.h"
 #include "../../../lib/glad/glad.h"
 
 // -- meshes 
@@ -50,6 +51,9 @@ typedef struct meshSubmesh {
 
 	// number of surfaces
 	size_t surfaceCount;
+
+	// submesh bounds
+	aabb bounds;
 } meshSubmesh;
 
 // mesh data type. that is a range of submeshes

@@ -100,6 +100,13 @@ float3 vecCross3(float3 v1, float3 v2) {
 	    return m;                                                       \
 	}                                                                   \
 	                                                                    \
+	mat##n matAbs##n(mat##n m) {                                        \
+	    mat##n r;                                                       \
+	    for(int i = 0; i < n; i++) for(int j = 0; j < n; j++)           \
+	            r.col[i].dat[j] = fabsf(m.col[i].dat[j]);               \
+	    return r;                                                       \
+	}                                                                   \
+	                                                                    \
 	mat##n makeMat##n(float f[n * n]) {                                 \
 	    mat##n m;                                                       \
 	    for(int i = 0; i < n; i++) for(int j = 0; j < n; j++)           \

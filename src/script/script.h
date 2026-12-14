@@ -1,6 +1,10 @@
 #ifndef SCRIPT_H
 #define SCRIPT_H
 
+#include "../spatial/spatial.h"
+#include "../physics/physics.h"
+#include "../data/mesh/mesh.h"
+
 // setup for the Scheme execution engine
 #define USE_CUSTOM_NATIVE_ENTRIES
 #define USE_CUSTOM_TYPES
@@ -14,7 +18,6 @@ typedef enum {
 } customValueType;
 
 #include "lisp/lisp.h"
-#include "../spatial/spatial.h"
 
 // forward declaration of scene and entity 
 typedef struct scene scene;
@@ -52,7 +55,7 @@ void scriptForceStart(entity* ent, scriptField* field);
 typedef struct script script;
 
 // an entity, which can be executed 
-struct scriptEntity {
+struct scriptEntity {	
 	// entity id	
     uint32_t id;
 
@@ -64,6 +67,15 @@ struct scriptEntity {
 
 	// capacity for entity scripts
 	size_t capacity;
+
+	// entity transformation
+	mat4 transform;
+
+	// collider of entity
+	collider* col;
+
+	// mesh to base collider on
+	meshSubmesh* sm;
 };
 typedef struct scriptEntity scriptEntity;
 
