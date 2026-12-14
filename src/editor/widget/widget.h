@@ -62,4 +62,18 @@ int materialBlockGui(
 	void* val
 );
 
+// pushes a rigid body edit box
+int rigidBodyGui(guiContext* ctx, 
+	guiLayerId layId,
+	guiRect rect,
+	void* val
+);
+
+// pushes a collider edit box
+int colliderGui(guiContext* ctx, 
+	guiLayerId layId,
+	guiRect rect,
+	void* val
+);
+
 #endif

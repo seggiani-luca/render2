@@ -28,7 +28,9 @@ ctorTableElement fieldCtorTable[FIELD_CTOR_TABLE_SIZ] = {
 	"mesh",       &meshFieldVtable,       meshNew,
 	"material",   &materialFieldVtable,   materialNew,
 	"script",     &scriptFieldVtable,     scriptNew,
-	"shader",     &shaderFieldVtable,     shaderNew
+	"shader",     &shaderFieldVtable,     shaderNew,
+	"rigidbody",  &rigidBodyFieldVtable,  rigidBodyNew,
+	"collider",   &colliderFieldVtable,   colliderNew
 };
 
 // helper for field creation
@@ -593,6 +595,59 @@ field* shaderNew(const char* name) {
 	return (field*)f;
 }
 
+// -- rigid body field
+
+// reads a rigid body field
+void rigidBodyFieldRead(const field* f, void* dst) {
+	*(rigidBody*)dst = ((rigidBodyField*)f)->val;
+}
+
+// writes a rigid body field
+void rigidBodyFieldWrite(field* f, const void* src) {
+	((rigidBodyField*)f)->val = *(rigidBody*)src;
+}
+
+// debug prints a rigid body field
+void rigidBodyFieldPrint(const field* f) {
+	printf("%s (Rigid Body): mass: %f", f->name, ((rigidBodyField*)f)->val.mass);
+}
+
+VTABLE(rigidBody)
+
+field* rigidBodyNew(const char* name) {
+	ALLOC_FIELD(rigidBody)
+	f->val.mass = 10;
+
+	return (field*)f;
+}
+
+// -- collider field
+
+// reads a collider field
+void colliderFieldRead(const field* f, void* dst) {
+	*(collider*)dst = ((colliderField*)f)->val;
+}
+
+// writes a collider field
+void colliderFieldWrite(field* f, const void* src) {
+	((colliderField*)f)->val = *(collider*)src;
+}
+
+// debug prints a collider field
+void colliderFieldPrint(const field* f) {
+	printf("%s (Collider): skin: %f", f->name, ((colliderField*)f)->val.skin);
+}
+
+VTABLE(collider)
+
+field* colliderNew(const char* name) {
+	ALLOC_FIELD(collider)
+	f->val.skin = 0.1;
+	f->val.shape = COLLIDER_BOX;
+
+	return (field*)f;
+}
+
 // -- entities
 
 // entity map
@@ -661,6 +716,20 @@ entity* newEntity(const char* name) {
 	return e;
 }
 
+entity* newGeneralEntity(const char* name) {
+	entity* e = newEntity(name);
+	if(!e) return NULL;
+
+	// default fields
+	appendField(e, transformNew(REN_TRANSFORM_NAME));
+	appendField(e, meshNew(REN_MESH_NAME));
+	appendField(e, materialNew(REN_MATERIAL_NAME));
+	appendField(e, rigidBodyNew(PHS_RIGID_BODY_NAME));
+	appendField(e, colliderNew(PHS_COLLIDER_NAME));
+
+	return e;
+}
+
 entity* newRenderableEntity(const char* name) {
 	entity* e = newEntity(name);
 	if(!e) return NULL;
@@ -669,6 +738,18 @@ entity* newRenderableEntity(const char* name) {
 	appendField(e, transformNew(REN_TRANSFORM_NAME));
 	appendField(e, meshNew(REN_MESH_NAME));
 	appendField(e, materialNew(REN_MATERIAL_NAME));
+
+	return e;
+}
+
+entity* newPhysicalEntity(const char* name) {
+	entity* e = newEntity(name);
+	if(!e) return NULL;
+
+	// default fields
+	appendField(e, transformNew(REN_TRANSFORM_NAME));
+	appendField(e, rigidBodyNew(PHS_RIGID_BODY_NAME));
+	appendField(e, colliderNew(PHS_COLLIDER_NAME));
 
 	return e;
 }
@@ -1021,4 +1102,32 @@ scene* ownerScene(entity* e) {
 
 	// is root
 	return container_of(e, scene, root);			
+}
+
+mat4 worldPosition(entity* ent, int force) {
+	if(!ent) return matEye4();
+    
+	// get transform
+	field* transformF = getField(ent, REN_TRANSFORM_NAME);
+	if(!transformF) return matEye4();
+	transform transform = ((transformField*)transformF)->val;
+
+	// root is base case
+	if(strcmp(ent->name, ROOT_NAME) == 0) {
+		return matEye4();
+	}
+
+	// should recompute?
+	if(force || !ent->cache.valid) {
+		// get own and parent transform
+		mat4 local = transformToMat4(transform);
+		mat4 global = worldPosition(ent->parent, 0);
+
+        // compose and cache
+        ent->cache.transform = matMul4(global, local);
+        ent->cache.valid = 1;
+	}
+	
+	// return cache
+	return ent->cache.transform;
 }

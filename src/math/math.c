@@ -12,6 +12,20 @@
 	    return r;                                                    \
 	}                                                                \
 	                                                                 \
+	float##n vecMax##n(float##n v1, float##n v2) {                   \
+	    float##n r;                                                  \
+		for(int i = 0; i < n; i++)                                   \
+			r.dat[i] = v1.dat[i] > v2.dat[i] ? v1.dat[i] : v2.dat[i];\
+	    return r;                                                    \
+	}                                                                \
+	                                                                 \
+	float##n vecMin##n(float##n v1, float##n v2) {                   \
+	    float##n r;                                                  \
+		for(int i = 0; i < n; i++)                                   \
+			r.dat[i] = v1.dat[i] < v2.dat[i] ? v1.dat[i] : v2.dat[i];\
+	    return r;                                                    \
+	}                                                                \
+	                                                                 \
 	float##n vecAdd##n(float##n v1, float##n v2) {                   \
 	    float##n r;                                                  \
 	    for(int i = 0; i < n; i++) r.dat[i] = v1.dat[i] + v2.dat[i]; \

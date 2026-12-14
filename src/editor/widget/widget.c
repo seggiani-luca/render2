@@ -387,3 +387,88 @@ int materialBlockGui(
 
 	return ret;
 }
+
+int rigidBodyGui(guiContext* ctx, 
+	guiLayerId layId,
+	guiRect rect,
+	void* val
+) {
+    rect.x += NAME_OFF;
+    rect.w -= NAME_OFF;
+
+    rigidBody* rb = (rigidBody*)val;
+
+    // modify return
+    int ret = 0;
+
+	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
+	guiSeparator(ctx, SCROLL, (guiRect){
+		2 GUI_PAD, 3 GUI_PAD,
+		WIN_WIDTH - 4 GUI_PAD, GUI_TXT_HEIGHT
+	}, "Physical");
+
+    // mass 
+    if(floatUnitGui(ctx, layId, rect, &rb->mass, "", " kg")) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "Mass");
+
+    return ret;
+}
+
+int colliderGui(guiContext* ctx, 
+	guiLayerId layId,
+	guiRect rect,
+	void* val
+) {
+    rect.x += NAME_OFF;
+    rect.w -= NAME_OFF;
+
+    collider* col = (collider*)val;
+
+    // modify return
+    int ret = 0;
+
+	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
+	guiSeparator(ctx, SCROLL, (guiRect){
+		2 GUI_PAD, 3 GUI_PAD,
+		WIN_WIDTH - 4 GUI_PAD, GUI_TXT_HEIGHT
+	}, "Geometrical");
+   
+	// setup type drop-down
+	static const guiDropDownElem colliderElems[] = {
+		{
+			.name = "Box",
+			.val = COLLIDER_BOX
+		},
+		{
+			.name = "Ellipsoid",
+			.val = COLLIDER_ELLIPSOID 
+		},
+		{
+			.name = "Mesh",
+			.val = COLLIDER_MESH 
+		}
+	};
+
+	// type
+    if(guiDropDown(ctx, layId, rect, 
+		colliderElems, COLLIDER_SHAPES, (int*)&col->shape,
+		(uint64_t)&col->shape + 1)) {
+		ret = 1;
+	}
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "Shape");
+
+    // skin 
+    if(floatUnitGui(ctx, layId, rect, &col->skin, "", " m")) ret = 1;
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "Skin");
+
+    return ret;
+}

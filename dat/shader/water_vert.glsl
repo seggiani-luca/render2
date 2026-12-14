@@ -17,7 +17,6 @@ layout(location = 3) in vec3 aColor;   // vertex color         r, g, b
                                        // output               format
 /* gl_Position */                      // out position         x, y, z (implicit)
 out vec2 vUV;                          // out UV               u, v 
-out vec3 vNormal;                      // out normal           x, y, z
 out vec3 vColor;                       // out color            r, g, b
 out vec3 vViewDir;                     // out view vector      x, y, z
 out vec3 vWorldPos;                    // out world position   x, y, z
@@ -36,7 +35,7 @@ void main() {
 	// calculate world position
 	vec3 worldPos = vec3(uModel * vec4(aPos, 1.0));
 
-	// sample texture
+	// sample water param. texture
 	vec3 metallic = sampleTexture(vUV, uMetallic, uMetallicMap, uHasMetallicMap);
 	
 	// extract wave components
@@ -53,6 +52,10 @@ void main() {
 		speed
 	);
 
+	// world pos to sample without y component
+	vWorldPos = worldPos;
+
+	// add wave y component
 	worldPos.y += wave.height;
 
 	// calculate projected position
@@ -60,9 +63,7 @@ void main() {
 
 	// pass over other parameters
 	vUV = aUV;
-	vNormal = wave.normal;
 	vColor = aColor;
-	vWorldPos = worldPos;
 
 	// calculate view direction
 	vViewDir = uCameraPos - worldPos;

@@ -109,6 +109,11 @@
 #define GUI_FG_LIGHT (guiRect) { GUI_UV(4.5, 3.5), GUI_UV(4.5, 3.5) }
 
 /**
+ * Drop-down arrow.
+ */
+#define GUI_DROP_DOWN_ICO (guiRect) { GUI_UV(5, 3), GUI_UV(6, 4) }
+
+/**
  * Width of the current window, extracted from the window library.
  */
 #define WIN_WIDTH (ctx->win->width) 
@@ -346,6 +351,35 @@ char* guiEditBox(
  * @param win window to add as child window
  */
 void guiChildWindow(guiContext* ctx, window* win);
+
+/**
+ * Element of a drop-down selector.
+ */
+typedef struct {
+	/**
+	 * Name of element.
+	 */
+	const char* name;
+
+	/**
+	 * Value (as integer) of element.
+	 */
+	int val;
+} guiDropDownElem;
+
+/**
+ * Pushes a drop-down selector for enums. Needs the names of elements defined
+ * in a separate list. Treats all enums as integers.
+ */
+int guiDropDown(
+	guiContext* ctx,
+	guiLayerId layId,
+	guiRect rect,
+	const guiDropDownElem* elem,
+	size_t elemCount,
+	int* enu,
+	uint64_t id
+);
 
 // -- example widgets
 

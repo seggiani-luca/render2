@@ -106,5 +106,16 @@ value* shaderFieldGet(arena* a, const field* f);
 // sets a shader field
 void shaderFieldSet(field* f, const value* val);
 
+// gets a rigid body field
+value* rigidBodyFieldGet(arena* a, const field* f);
+
+// sets a rigid body field
+void rigidBodyFieldSet(field* f, const value* val);
+
+// gets a collider field
+value* colliderFieldGet(arena* a, const field* f);
+
+// sets a collider field
+void colliderFieldSet(field* f, const value* val);
 
 #endif

@@ -587,6 +587,60 @@
   (car (cdr (cdr atmosphere))))
 
 
+; -- physics types
+
+; rigid-body
+;   Constructs a rigid body descriptor.
+;
+;   Parameters:
+;     mass - The mass of the rigid body.
+;
+;   Returns:
+;     A list containing (mass).
+
+(define (rigid-body mass)
+  (list mass))
+
+
+; Accessors for rigid-body descriptors.
+
+(define (get-rigid-body-mass rigid-body)
+  (car rigid-body))
+
+
+; collider
+;   Constructs a collider descriptor.
+;
+;   Parameters:
+;     shape - The collider shape (numeric enum).
+;     skin  - The collider skin thickness.
+;
+;   Available shapes:
+;     - COLLIDER_BOX
+;     - COLLIDER_ELLIPSOID
+;     - COLLIDER_MESH
+;
+;   Returns:
+;     A list containing (shape skin).
+
+(define (collider shape skin)
+  (list shape skin))
+
+
+; Types for collider shapes.
+
+(define collider-box       0)
+(define collider-ellipsoid 1)
+(define collider-mesh      2)
+
+; Accessors for collider descriptors.
+
+(define (get-collider-shape collider)
+  (car collider))
+
+(define (get-collider-skin collider)
+  (car (cdr collider)))
+
 ; -- engine hooks
 
 ; start

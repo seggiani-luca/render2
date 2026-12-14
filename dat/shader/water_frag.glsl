@@ -16,7 +16,6 @@
 
                                   // input                format
 in vec2 vUV;                      // vertex UV            u, v 
-in vec3 vNormal;                  // vertex normal        x, y, z
 in vec3 vColor;                   // vertex color         r, g, b
 in vec3 vViewDir;                 // view vector          x, y, z
 in vec3 vWorldPos;                // world position       x, y, z
@@ -56,10 +55,27 @@ void main() {
 	vec3  emission  = sampleTexture(vUV, vec3(uEmission), uEmissionMap, uHasEmissionMap);
 	float roughness = sampleTexture(vUV, uRoughness, uRoughnessMap, uHasRoughnessMap).r;
 
+	// sample water param. texture
+	vec3 metallic = sampleTexture(vUV, uMetallic, uMetallicMap, uHasMetallicMap);
+	
+	// extract wave components
+	float amplitude = metallic.r;
+	float wavelength = metallic.g;
+	float speed = metallic.b;
+
+	// sample wave for normal 
+	WaveSample wave = SumOfSinesWave(
+		uTime,
+		vWorldPos.xz,
+		amplitude,
+		wavelength,
+		speed
+	);
+
 	// preliminary definitions
-	vec3 N = normalize(vNormal);  // n
-	vec3 L = normalize(uSunDir);  // \omega_i of the sun 
-	vec3 V = normalize(vViewDir); // \omega_o
+	vec3 N = normalize(wave.normal); // n
+	vec3 L = normalize(uSunDir);     // \omega_i of the sun 
+	vec3 V = normalize(vViewDir);    // \omega_o
 	vec3 H = normalize(L + V);
 
 	// compute ambient term
@@ -71,13 +87,21 @@ void main() {
 	vec3 Lo = ambient;
 	
 	// compute shadow occlusion
-	float shadow = ShadowOcclusion(vWorldPos, uLight, uShadow);
+	float shadow = ShadowOcclusion(vWorldPos, uLight, uShadow) * 0.5;
 
 	// approximate water rendering 
-	vec3 brdf = WaterBRDF(N, V, L, H, albedo, roughness);
+	vec3 waterBrdf = WaterBRDF(N, V, L, H, albedo, roughness);
+	
+	// approximate foam rendering (made up, white and less glossy)
+	vec3 foamBrdf = CookTorranceBRDF(N, V, L, H,
+			vec3(1.0), 0.0, roughness * 2);
+
+	// mix water and foam
+	float foam = Foam(wave, vColor.r);
+	vec3 brdf = mix(waterBrdf, foamBrdf, foam); 
 	float NdotL = max(dot(N, L), 0.0);
 	Lo += (emission + brdf * uSunCol * NdotL) * (1 - shadow);
-	
+
 	// calculate final color
 	vec3 color = Lo;
 	

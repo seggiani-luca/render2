@@ -39,6 +39,8 @@
 #define ICO_TABLE  GUI_ICO(0,  6)
 #define ICO_SCRIPT GUI_ICO(1,  6)
 #define ICO_SHADER GUI_ICO(2,  6)
+#define ICO_BODY   GUI_ICO(3,  6)
+#define ICO_COLLID GUI_ICO(4,  6)
 
 // -- constants
 

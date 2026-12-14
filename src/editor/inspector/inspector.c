@@ -327,6 +327,28 @@ int shaderFieldGui(const field* f, guiContext* ctx) {
 	);
 }
 
+int rigidBodyFieldGui(const field* f, guiContext* ctx) {
+	return fieldGui(
+		ctx,
+		f->name,
+		ICO_BODY,
+		rigidBodyGui,
+		&((rigidBodyField*)f)->val,
+		2
+	);
+}
+
+int colliderFieldGui(const field* f, guiContext* ctx) {
+	return fieldGui(
+		ctx,
+		f->name,
+		ICO_COLLID,
+		colliderGui,
+		&((colliderField*)f)->val,
+		3
+	);
+}
+
 // -- entities
 
 // renders the add field GUI
@@ -402,7 +424,10 @@ void addFieldGui(window* win) {
 		{ "New 4x4 Matrix", ICO_MAT4,    mat4New       },
 
 		{ "New Script",     ICO_SCRIPT,  scriptNew     },
-		{ "New Shader",     ICO_SHADER,  shaderNew     }
+		{ "New Shader",     ICO_SHADER,  shaderNew     },
+		
+		{ "New Rigid Body", ICO_BODY,    rigidBodyNew  },
+		{ "New Collider",   ICO_COLLID,  colliderNew   }
 	};
 	int fieldButtonCount = (int)(sizeof(fieldButtons) / sizeof(fieldButton));
 

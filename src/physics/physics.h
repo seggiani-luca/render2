@@ -12,6 +12,15 @@ typedef struct scene scene;
 // physics transform name
 #define PHS_TRANSFORM_NAME "Transform"
 
+// physics mesh name
+#define PHS_MESH_NAME "Mesh"
+
+// physics rigid body name
+#define PHS_RIGID_BODY_NAME "Rigid Body"
+
+// physics collider name
+#define PHS_COLLIDER_NAME "Collider"
+
 // -- simulation
 
 // simulates physics on a scene
@@ -19,11 +28,32 @@ void physics(scene* scn);
 
 // -- objects
 
-// definition of rigidbody
-// TODO implement
+// definition of rigid body
+struct rigidBody {
+	// mass of body
+	float mass;
+
+	// TODO geometry
+};
+typedef struct rigidBody rigidBody;
+
+// types of colliders
+typedef enum {
+	COLLIDER_BOX       = 0,
+	COLLIDER_ELLIPSOID = 1,
+	COLLIDER_MESH      = 2,
+	COLLIDER_SHAPES
+} colliderShape;
 
 // definition of collider
-// TODO implement
+struct collider {
+	// skin thickness of collider
+	float skin;
+
+	// shape of collider
+	colliderShape shape;
+};
+typedef struct collider collider;
 
 // -- views 
 
@@ -33,10 +63,10 @@ struct physicsEntity {
 	mat4 transform;
 
 	// rigidbody of entity
-	// TODO
+	rigidBody* rb;
 
 	// collider of entity
-	// TODO
+	collider* col;
 };
 typedef struct physicsEntity physicsEntity;
 

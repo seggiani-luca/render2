@@ -73,6 +73,18 @@ int scriptFieldGui(const field* f, guiContext* ctx);
 // renders a shader field to GUI
 int shaderFieldGui(const field* f, guiContext* ctx);
 
+// renders a rigid body field to GUI
+int rigidBodyFieldGui(const field* f, guiContext* ctx);
+
+// renders a rigid body field to GUI
+int rigidBodyFieldGui(const field* f, guiContext* ctx);
+
+// renders a script field to GUI
+int scriptFieldGui(const field* f, guiContext* ctx);
+
+// renders a collider field to GUI
+int colliderFieldGui(const field* f, guiContext* ctx);
+
 // -- entities
 
 // gets a callback object for an entity inspector

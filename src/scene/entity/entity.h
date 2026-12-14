@@ -83,7 +83,7 @@ typedef struct  {
 } ctorTableElement;
 
 // field tag - vtable map
-#define FIELD_CTOR_TABLE_SIZ 18
+#define FIELD_CTOR_TABLE_SIZ 20
 extern ctorTableElement fieldCtorTable[FIELD_CTOR_TABLE_SIZ];
 
 // shortcut for field reading via own method
@@ -358,6 +358,36 @@ typedef struct {
 // creates a new shader field
 field* shaderNew(const char* name);
 
+// -- rigid body field
+
+VTABLE_DECL(rigidBody)
+
+// rigid body field data
+typedef struct {
+	field base;
+
+	// rigid body data
+	rigidBody val;
+} rigidBodyField;
+
+// creates a new rigid body field
+field* rigidBodyNew(const char* name);
+
+// -- collider field
+
+VTABLE_DECL(collider)
+
+// collider field data
+typedef struct {
+	field base;
+
+	// collider data
+	collider val;
+} colliderField;
+
+// creates a new collider field
+field* colliderNew(const char* name);
+
 // -- entities
 
 // entity map entry
@@ -411,8 +441,14 @@ void printEntity(const entity* e);
 // creates a new entity
 entity* newEntity(const char* name);
 
+// creates a new renderable and physical entity with default fields
+entity* newGeneralEntity(const char* name);
+
 // creates a new renderable entity with default fields
 entity* newRenderableEntity(const char* name);
+
+// creates a new physical entity with default fields
+entity* newPhysicalEntity(const char* name);
 
 // creates a new sun entity with default fields
 entity* newSunEntity(const char* name);
@@ -453,5 +489,9 @@ void moveChild(entity* e, entity* child);
 
 // gets an entity's scene
 scene* ownerScene(entity* e);
+
+// gets world position of entity
+// takes a flag to force recalculation, otherwise gets cached result
+mat4 worldPosition(entity* ent, int force);
 
 #endif

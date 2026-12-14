@@ -28,6 +28,12 @@
 	/* vector negation */                          \
 	float##n vecNeg##n(float##n v1);               \
 	                                               \
+	/* vector component-wise max */                \
+	float##n vecMax##n(float##n v1, float##n v2);  \
+	                                               \
+	/* vector component-wise min */                \
+	float##n vecMin##n(float##n v1, float##n v2);  \
+	                                               \
 	/* vector addition */                          \
 	float##n vecAdd##n(float##n v1, float##n v2);  \
 	                                               \

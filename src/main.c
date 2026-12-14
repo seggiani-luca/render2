@@ -33,6 +33,7 @@ void cleanup() {
 	winFree(mainWin);
 }
 
+// centers the editor windows on the screen (only on X11)
 void centerWindows(window* a, window* b, window* c) {
 	// get monitor dimensions
 	GLFWmonitor* monitor = glfwGetPrimaryMonitor();
@@ -109,7 +110,7 @@ int mainLoop() {
 }
 
 int main() {
-	// create scene
+	// create main scene
 	mainScene = newScene("Main Scene");
 	
 	// create main window
@@ -145,10 +146,10 @@ int main() {
 	// init default scene
 	initDefaultScene(mainScene);
 	
-	// main loop
+	// enter main loop
 	while(mainLoop());
 
-	// free scene
+	// free main scene
 	freeScene(mainScene);
 
 	// free all data

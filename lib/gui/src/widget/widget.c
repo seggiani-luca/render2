@@ -111,6 +111,7 @@ void guiScroll(guiContext* ctx, guiLayerId layId) {
 
 	// scroll vPos
 	ctx->layers[layId].vPos += ctx->in.absScroll;
+	if(layId == SCROLL) ctx->layers[ABOVE_SCROLL].vPos += ctx->in.absScroll;
 }
 
 // -- rendering primitives
@@ -230,7 +231,8 @@ int guiButton(
 	guiRect ico,
 	const char* str
 ) {
-	int press = guiHover(ctx, layId, rect)
+	int press = ctx->in.hotId == 0
+	            && guiHover(ctx, layId, rect)
 	            && ctx->in.curDown;
 
 	// push quad
@@ -240,7 +242,7 @@ int guiButton(
 	// display icon
 	guiIcon(ctx, layId, (guiPos){
 		rect.x + 1 GUI_PAD,
-		rect.y + (press ? 1 GUI_PAD + GUI_HPAD: 1 GUI_PAD) // raise on click
+		rect.y + (press ? 1 GUI_PAD + GUI_HPAD : 1 GUI_PAD) // raise on click
 	}, ico);
 
 	// get size of output buffer
@@ -252,7 +254,7 @@ int guiButton(
 	}, str, outSiz);
 
 	// check for input
-	return guiRelease(ctx, layId, rect);
+	return ctx->in.hotId == 0 && guiRelease(ctx, layId, rect);
 }
 
 void guiChildWindow(guiContext* ctx, window* win) {
@@ -310,6 +312,99 @@ char* guiEditBox(
 	// update actual value on submit
 	if(submit) return in;
 	return NULL;
+}
+
+int guiDropDown(
+	guiContext* ctx,
+	guiLayerId layId,
+	guiRect rect,
+	const guiDropDownElem* elem,
+	size_t elemCount,
+	int* enu,
+	uint64_t id
+) {
+	// check if pressed
+	int press = guiPress(ctx, layId, rect);
+
+	// check active
+	int active = ctx->in.hotId == id;
+
+	// activate on press
+	if((ctx->in.hotId == 0) && press) {
+		// set id
+		ctx->in.hotId = id;
+
+		return 0;
+	}
+
+	// push quad
+	guiPushQuad(ctx, layId, rect, GUI_BG_LIGHT);
+	guiBorder(ctx, layId, rect, GUI_FG_DARK);
+
+	// display icon
+	guiIcon(ctx, layId, (guiPos){
+		rect.x + 1 GUI_PAD,
+		rect.y + (active ? 1 GUI_PAD : GUI_HPAD) // raise on click
+	}, GUI_DROP_DOWN_ICO);
+	
+	// get size of output buffer
+	int outSiz = (int)((rect.w - 4 GUI_PAD) / GUI_TXT_WIDTH) - 1;
+
+	// get current string
+	const char* curStr = elem[*enu].name;
+
+	// display text
+	guiTextN(ctx, layId, (guiPos){
+		rect.x + 2 GUI_PAD + GUI_ICO_SIZ, rect.y + 1 GUI_PAD
+	}, curStr, outSiz);
+
+	// if not active, done 
+	if(!active) return 0;
+
+	// display options
+	for(size_t i = 0; i < elemCount; i++) {
+		float vPos = ctx->layers[layId].vPos;
+		
+		// box
+		guiRect curRect = rect;
+		curRect.y += curRect.h * (i + 1) + vPos;
+		guiPushQuad(ctx, ABOVE_SCROLL, curRect, GUI_BG_DARK);
+
+		// get option string
+		const char* optStr = elem[i].name;
+
+		// text
+		guiTextN(ctx, ABOVE_SCROLL, (guiPos){
+			rect.x + 1 GUI_PAD, rect.y + vPos + rect.h * (i + 1) + 1 GUI_PAD
+		}, optStr, outSiz);
+	}
+
+	// discard on outside press or escape
+	guiRect fullRect = rect;
+	fullRect.h += fullRect.h * (elemCount + 1);
+	if((!guiHover(ctx, layId, fullRect) && ctx->in.curDown) || ctx->in.escape) {	
+		// reset id
+		ctx->in.hotReset = 1;
+
+		return 0;
+	}
+
+	// detect press on option
+	for(size_t i = 0; i < elemCount; i++) {
+		// detect press
+		guiRect curRect = rect;
+		curRect.y += curRect.h * (i + 1);
+		if(guiHover(ctx, layId, curRect) && ctx->in.curReles) {
+			*enu = elem[i].val;
+		
+			// reset id
+			ctx->in.hotReset = 1;
+		
+			return 1;
+		}
+	}
+	
+	return 0;
 }
 
 // -- example widgets

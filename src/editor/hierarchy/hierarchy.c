@@ -101,7 +101,7 @@ void addChildGui(window* win) {
 		ctx->in.dataSet = 0;
 		
 		// flag dirty
-		dirtScene(new, DIRT_CREATE);
+		dirtScene(new, DIRT_MOVE);
 
 		// should close
 		glfwSetWindowShouldClose(win->gl, 1);
@@ -158,10 +158,12 @@ void addChildGui(window* win) {
 		entity* (*ctor)(const char* name);
 	} childButton;
 	static const childButton childButtons[] = {
-		{ "New Child",  ICO_ENTITY, newRenderableEntity },
-		{ "New Sun",    ICO_ATMOS,  newSunEntity        },
-		{ "New Camera", ICO_CAMERA, newCameraEntity     },
-		{ "New Empty",  ICO_EMPTY,  newEntity           }
+		{ "New Child",      ICO_ENTITY, newGeneralEntity    },
+		{ "New Empty",      ICO_EMPTY,  newEntity           },
+		{ "New Renderable", ICO_MESH,   newRenderableEntity },
+		{ "New Physical",   ICO_BODY,   newPhysicalEntity   },
+		{ "New Sun",        ICO_ATMOS,  newSunEntity        },
+		{ "New Camera",     ICO_CAMERA, newCameraEntity     }
 	};
 	int childButtonCount = (int)(sizeof(childButtons) / sizeof(childButton));
 

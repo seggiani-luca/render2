@@ -354,3 +354,38 @@ void shaderFieldSet(field* f, const value* val) {
 	
 	// TODO handle references
 }
+
+value* rigidBodyFieldGet(arena* a, const field* f) {
+	const rigidBodyField* rbf = (const rigidBodyField*)f;
+
+	value* mass  = makeNumber(a, rbf->val.mass);
+
+	return makeCons(a, mass, makeNil());
+}
+
+void rigidBodyFieldSet(field* f, const value* val) {
+	rigidBodyField* rbf = (rigidBodyField*)f;
+
+	FIELD_SET_NUM(rbf->val.mass, "Rigid Body requires mass", "Rigid Body mass must be number");
+
+	CONS_END(val, "Rigid Body must contain exactly 1 element");
+}
+
+value* colliderFieldGet(arena* a, const field* f) {
+	const colliderField* colf = (const colliderField*)f;
+
+	value* shape  = makeNumber(a, colf->val.shape);
+	value* skin   = makeNumber(a, colf->val.skin);
+
+	return makeCons(a, shape, makeCons(
+		a, skin, makeNil()));
+}
+
+void colliderFieldSet(field* f, const value* val) {
+	colliderField* colf = (colliderField*)f;
+
+	FIELD_SET_NUM(colf->val.shape, "Collider requires shape", "Collider shape must be number");
+	FIELD_SET_NUM(colf->val.skin, "Collider requires skin", "Collider skin must be number");
+
+	CONS_END(val, "Collier must contain exactly 2 elements");
+}

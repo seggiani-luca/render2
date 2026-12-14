@@ -523,6 +523,56 @@ void shaderFieldDeserialize(field* f, const  jsonElement* elem) {
 	if(!sf->ref) logEvent(WARN, IO, "Couldn't load shader");
 }
 
+jsonElement* rigidBodyFieldSerialize(const field* f) {
+    const rigidBodyField* rbf = (const rigidBodyField*)f;
+    jsonElement* elem = newJsonObject(xmalloc);
+
+    // add properties
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, rbf->val.mass
+    ), "mass");
+
+	return elem;
+}
+
+void rigidBodyFieldDeserialize(field* f, const jsonElement* elem) {
+    rigidBodyField* rbf = (rigidBodyField*)f;
+
+    // get properties
+    rbf->val.mass = getJsonNumber(getJsonAtKey(
+        elem, "mass")
+    );
+}
+
+jsonElement* colliderFieldSerialize(const field* f) {
+    const colliderField* colf = (const colliderField*)f;
+    jsonElement* elem = newJsonObject(xmalloc);
+
+    // add properties
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, colf->val.shape
+    ), "shape");
+    
+	addJsonAtKey(elem, newJsonNumber(
+        xmalloc, colf->val.skin
+    ), "skin");
+
+	return elem;
+}
+
+void colliderFieldDeserialize(field* f, const jsonElement* elem) {
+    colliderField* colf = (colliderField*)f;
+
+    // get properties
+    colf->val.shape = getJsonNumber(getJsonAtKey(
+        elem, "shape")
+    );
+    
+	colf->val.skin = getJsonNumber(getJsonAtKey(
+        elem, "skin")
+    );
+}
+
 // maps a field to its tag
 const char* getFieldTag(const field* fld) {
 	// go through table

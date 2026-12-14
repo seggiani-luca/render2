@@ -125,6 +125,18 @@ jsonElement* shaderFieldSerialize(const field* f);
 // deserializes a shader field
 void shaderFieldDeserialize(field* f, const jsonElement* elem);
 
+// serializes a rigid body field
+jsonElement* rigidBodyFieldSerialize(const field* f);
+
+// deserializes a rigid body field
+void rigidBodyFieldDeserialize(field* f, const jsonElement* elem);
+
+// serializes a collider field
+jsonElement* colliderFieldSerialize(const field* f);
+
+// deserializes a collider field
+void colliderFieldDeserialize(field* f, const jsonElement* elem);
+
 // -- entities 
 
 // serialize entity to file

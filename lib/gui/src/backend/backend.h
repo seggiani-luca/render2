@@ -148,6 +148,7 @@ typedef struct guiLayer guiLayer;
 typedef enum {
   BACKGROUND,
   SCROLL,
+  ABOVE_SCROLL,
   FIXED,
   GUI_LAYERS // number of guiLayerIds
 } guiLayerId;

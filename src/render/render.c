@@ -558,36 +558,6 @@ typedef struct {
 	blendMode mode;
 } renderSpatialCallbackCtx;
 
-// gets world position of entity, for rendering
-// takes a flag to force recalculation, otherwise gets cached
-mat4 worldPosition(entity* ent, int force) {
-	if(!ent) return matEye4();
-    
-	// get transform
-	field* transformF = getField(ent, REN_TRANSFORM_NAME);
-	if(!transformF) return matEye4();
-	transform transform = ((transformField*)transformF)->val;
-
-	// root is base case
-	if(strcmp(ent->name, ROOT_NAME) == 0) {
-		return matEye4();
-	}
-
-	// should recompute?
-	if(force || !ent->cache.valid) {
-		// get own and parent transform
-		mat4 local = transformToMat4(transform);
-		mat4 global = worldPosition(ent->parent, 0);
-
-        // compose and cache
-        ent->cache.transform = matMul4(global, local);
-        ent->cache.valid = 1;
-	}
-	
-	// return cache
-	return ent->cache.transform;
-}
-
 void* renderFilter(
 	scene* scn __attribute__((unused)),
 	entity* ent,
@@ -623,11 +593,11 @@ void* renderFilter(
         }
     }
 
-	// get mesh  and material block
+	// get mesh and material block
     meshField* meshF = (meshField*)getField(ent, REN_MESH_NAME);
     materialField* matF = (materialField*)getField(ent, REN_MATERIAL_NAME);
 
-	// check transform, mesh and material block
+	// check mesh and material block
     mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
     if(!msh || !matF) return NULL;
 

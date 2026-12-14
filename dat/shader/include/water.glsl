@@ -1,7 +1,7 @@
 #include "dat/shader/include/standard.glsl"
 
 // a value, 0 to 1, which encodes approximate water depth: 0 is shallow, 1 is deepest
-#define WATER_DEPTH 0.6
+#define WATER_DEPTH 0.8
 
 /*
  * Water shading approximation. It is expressed as:
@@ -109,7 +109,7 @@ WaveSample SineWave(
 }
 
 // fixed number of wave samples in sum of sines wave approximation
-#define WAVE_SAMPLES 6
+#define WAVE_SAMPLES 8
 
 /*
  * Approximates a wave simulation via the sum of sines approximation. It is
@@ -155,9 +155,9 @@ WaveSample SumOfSinesWave(
 		uv += wave.gradient * 0.1;
 
 		// next sample (random numbers from Acerola)
-        amplitude *= 0.82;
-        wavelength *= 0.82;
-    	speed *= 1.12;
+        amplitude *= 0.6;
+        wavelength *= 0.7;
+    	speed *= 1.05;
 	}
 
 	// convert gradient to normal
@@ -168,4 +168,29 @@ WaveSample SumOfSinesWave(
 	));
 
     return wave;
+}
+
+// threshold for foam breakup
+#define FOAM_THRESHOLD 0.17
+
+// edge width of foam breakup
+#define FOAM_WIDTH 0.05
+
+// density of water surface foam
+#define FOAM_THICKNESS 0.7
+
+/*
+ * Approximates foam distribution from local wave height in [-amplitude,
+ * +amplitude].
+ */
+float Foam(WaveSample wave, float density) {
+	float slope = length(wave.gradient);
+	float threshold = mix(FOAM_THRESHOLD, 0.0, density);
+	float foam = smoothstep(
+		threshold,
+		threshold + FOAM_WIDTH,
+		slope
+	);
+
+	return foam * FOAM_THICKNESS;
 }

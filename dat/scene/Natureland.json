@@ -9,15 +9,15 @@
 					"type" : "transform",
 					"value" : {
 						"position" : [
-							9.297201,
-							11.117740,
-							26.487658
+							-0.359918,
+							12.474452,
+							2.261186
 						],
 						"rotation" : [
 							0.000000,
-							-0.245275,
+							-0.227698,
 							0.000000,
-							0.969451
+							-0.973728
 						],
 						"scale" : [
 							1.000000,
@@ -32,7 +32,7 @@
 					"value" : {
 						"focalLength" : 20.000000,
 						"iso" : 400.000000,
-						"shutterSpeed" : 10.000000,
+						"shutterSpeed" : 11.000000,
 						"aperture" : 5.000000,
 						"nearPlane" : 0.020000,
 						"farPlane" : 3000.000000
@@ -105,7 +105,7 @@
 							1.000000,
 							1.000000
 						],
-						"fogDensity" : 0.003000,
+						"fogDensity" : 0.002000,
 						"cubemap" : "dat/texture/natureland/sky/natureland_skies.hdr",
 						"skybox" : "dat/texture/natureland/sky/natureland_skies.hdr"
 					}
@@ -548,52 +548,6 @@
 							"type" : "material",
 							"value" : [
 								"dat/material/natureland/water.mtl"
-							]
-						}
-					],
-					"children" : []
-				},
-				{
-					"name" : "water_plane_large",
-					"fields" : [
-						{
-							"name" : "Transform",
-							"type" : "transform",
-							"value" : {
-								"position" : [
-									0.000000,
-									0.000000,
-									0.000000
-								],
-								"rotation" : [
-									0.000000,
-									0.000000,
-									0.000000,
-									1.000000
-								],
-								"scale" : [
-									1.000000,
-									1.000000,
-									1.000000
-								]
-							}
-						},
-						{
-							"name" : "Mesh",
-							"type" : "mesh",
-							"value" : {
-								"mesh" : "dat/model/natureland/natureland.obj",
-								"submesh" : 9.000000,
-								"slugs" : [
-									"water_far"
-								]
-							}
-						},
-						{
-							"name" : "Material",
-							"type" : "material",
-							"value" : [
-								"dat/material/natureland/water_far.mtl"
 							]
 						}
 					],

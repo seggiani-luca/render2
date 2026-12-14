@@ -11,7 +11,7 @@ typedef struct scene scene;
 // forward declaration of entity 
 typedef struct entity entity;
 
-// -- spatial primitives
+// -- primitives
 
 // typedef of AABB box
 typedef struct {
@@ -19,11 +19,26 @@ typedef struct {
 	float3 upper;
 } aabb;
 
+// true if b is entirely contained in a
+int aabbContains(aabb a, aabb b);
+
+// true if a and b overlap
+int aabbIntersects(aabb a, aabb b);
+
+// returns the smallest AABB containing both
+aabb aabbUnion(aabb a, aabb b);
+
+// surface area, useful for BVH insertion heuristics
+float aabbSurfaceArea(aabb box);
+
 // typedef of plane
 typedef struct {
     float3 normal;
     float distance;
 } plane;
+
+// checks if an AABB lies in the half-space defined by a plane
+int aabbIntersectsHalfSpace(aabb box, plane p);
 
 // typedef of frustum
 typedef enum {
@@ -38,25 +53,88 @@ typedef struct {
     plane planes[6];
 } frustum;
 
+// checks if an AABB lies within a frustum
+int aabbIntersectsFrustum(aabb box, frustum f);
+
+// ray length infinity
+#define RAY_HORIZON 10000
+
 // typedef of ray 
 typedef struct {
 	float3 point;
-	float3 normal;
+	float3 direction;
 } ray;
 
-// typedef of sphere 
-typedef struct {
-	float3 point;
-	float radius;
-} sphere;
+// checks if an AABB lies on a ray
+int aabbIntersectsRay(aabb box, ray r);
 
 // -- bvh
 
+// a BVH node, doubles as handle for BVH elements
+struct bvhNode {
+	// bounding box of node
+	aabb bounds;
+
+	// pointer to parent
+	struct bvhNode* parent;
+
+	// binary pointers to left and right nodes
+	struct bvhNode* left;
+	struct bvhNode* right;
+
+	// object pointed to by the node, non-NULL on leaves only
+	uintptr_t object;
+};
+typedef struct bvhNode bvhNode;
+
 // a BVH (Bounding Volume Hierarchy) for spatial queries
 struct spatialBvh {
-
+	// root of tree
+	bvhNode* root;
 };
 typedef struct spatialBvh spatialBvh;
+
+// creates a new BVH
+spatialBvh* bvhNew();
+
+// resets an existing BVH
+void bvhReset(spatialBvh* tree);
+
+// frees a BVH
+void bvhFree(spatialBvh* tree);
+
+// adds an element to a BVH, returning its handle
+bvhNode* bvhAdd(spatialBvh* tree, uintptr_t object, aabb bounds);
+
+// removes an element from a BVH
+int bvhRemove(spatialBvh* tree, bvhNode* node);
+
+// updates an element in the BVH, can change the handle: returns the new one
+bvhNode* bvhUpdate(spatialBvh* tree, bvhNode* node, uintptr_t object, aabb bounds);
+
+// typedef for BVH query predicate 
+typedef int (*bvhQueryFunc)(aabb bounds, void* ctx);
+
+// BVH query predicate for simple AABB bounds check
+int bvhQueryAABB(aabb bounds, void* ctx);
+
+// BVH query predicate for frustums
+int bvhQueryFrustum(aabb bounds, void* ctx);
+
+// BVH query predicate for rays
+int bvhQueryRay(aabb bounds, void* ctx);
+
+// dispatches a query on a BVH based on a configurable predicate
+size_t bvhQuery(
+	spatialBvh* tree,
+	uintptr_t* results,
+	size_t capacity,
+	bvhQueryFunc func,
+	void* ctx
+);
+
+// debug prints a BVH
+void bvhPrint(spatialBvh* tree);
 
 // -- change buffer
 
@@ -130,9 +208,8 @@ typedef struct {
 	// prints an indexed entity 
     void (*print)(scene* scn, void* ent, void* ctx);
 
-	// TODO likely best elsewhere
-    // // retrieves the entity's world-space bounds
-    // int (*bounds)(scene* scn, void* ent, aabb* bounds, void* ctx);
+    // retrieves the entity's world-space bounds
+    aabb (*bounds)(scene* scn, void* ent, void* ctx);
 } spatialCallbacks;
 
 // spatial proxy states in map
@@ -153,6 +230,9 @@ struct spatialProxy {
 
 	// is the proxy active?
 	int active;
+
+	// BVH node
+	bvhNode* bvh;
 };
 typedef struct spatialProxy spatialProxy;
 
@@ -213,18 +293,12 @@ int spatialNext(spatialIter* it, void** result);
 spatialIter spatialAll(spatialIndex* idx);
 
 // queries a spatial iterator for entities in an AABB box 
-spatialIter spatialRange(spatialIndex* idx, aabb bounds);
-
-// queries entities that fall over a plane 
-spatialIter spatialPlane(spatialIndex* idx, plane p);
+spatialIter spatialBounds(spatialIndex* idx, aabb bounds);
 
 // queries a spatial iterator for entities in a frustum 
 spatialIter spatialFrustum(spatialIndex* idx, frustum f);
 
 // queries a spatial iterator for entities intersecting a ray 
 spatialIter spatialRay(spatialIndex* idx, ray r);
-
-// queries a spatial iterator for entities intersecting a sphere 
-spatialIter spatialSphere(spatialIndex* idx, sphere s);
 
 #endif
