@@ -908,34 +908,38 @@ void printSpatialIndex(spatialIndex* idx) {
 // -- queries
 
 int spatialNext(spatialIter* it, void** result) {
-	if(!it || !it->idx || !it->idx->map || !result) return 0;
+    if(!it || !it->idx || !it->idx->map || !result) return 0;
 
-	// on all entries, use the map
-	if(it->all) {
-		while(it->cursor < it->idx->map->proxyCapacity) {
-			spatialProxy* proxy = &it->idx->map->proxies[it->cursor++];
+    // on all entries, use the map
+    if(it->all) {
+        while(it->cursor < it->idx->map->proxyCapacity) {
+            spatialProxy* proxy = &it->idx->map->proxies[it->cursor++];
 
-			if(proxy->active != PROXY_ACTIVE)
-				continue;
+            if(proxy->active != PROXY_ACTIVE)
+                continue;
 
-			*result = proxy->entity;
-			return 1;
-		}
+            *result = proxy->entity;
+            return 1;
+        }
 
-		return 0;
-	}
+        it->cursor = 0;
+        *result = NULL;
+        return 0;
+    }
 
-	// otherwise use the result buffer of the spatial query
-	while(it->cursor < it->count) {
-		uint32_t id = (uint32_t)it->results[it->cursor++];
-		spatialProxy* proxy = mapGet(it->idx->map, id);
-		if(!proxy) continue;
+    // otherwise use the result buffer of the spatial query
+    while(it->cursor < it->count) {
+        uint32_t id = (uint32_t)it->results[it->cursor++];
+        spatialProxy* proxy = mapGet(it->idx->map, id);
+        if(!proxy) continue;
 
-		*result = proxy->entity;
-		return 1;
-	}
+        *result = proxy->entity;
+        return 1;
+    }
 
-	return 0;
+    it->cursor = 0;
+    *result = NULL;
+    return 0;
 }
 
 spatialIter spatialAll(spatialIndex* idx) {

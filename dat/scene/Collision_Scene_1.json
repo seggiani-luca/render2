@@ -1,0 +1,238 @@
+{
+	"name" : "Collision Scene 1",
+	"root" : [
+		{
+			"name" : "Camera",
+			"fields" : [
+				{
+					"name" : "Transform",
+					"type" : "transform",
+					"value" : {
+						"position" : [
+							-1.713970,
+							0.998407,
+							3.267534
+						],
+						"rotation" : [
+							0.000000,
+							-0.359156,
+							0.000000,
+							0.933277
+						],
+						"scale" : [
+							1.000000,
+							1.000000,
+							1.000000
+						]
+					}
+				},
+				{
+					"name" : "Camera",
+					"type" : "camera",
+					"value" : {
+						"focalLength" : 20.000000,
+						"iso" : 400.000000,
+						"shutterSpeed" : 10.000000,
+						"aperture" : 4.600000,
+						"nearPlane" : 0.020000,
+						"farPlane" : 3000.000000
+					}
+				},
+				{
+					"name" : "Fly Controller",
+					"type" : "script",
+					"value" : "dat/script/fly_controller.scm"
+				},
+				{
+					"name" : "Lin. Speed",
+					"type" : "float",
+					"value" : 5.000000
+				},
+				{
+					"name" : "Rot. Speed",
+					"type" : "float",
+					"value" : 2.000000
+				}
+			],
+			"children" : []
+		},
+		{
+			"name" : "Sun",
+			"fields" : [
+				{
+					"name" : "Transform",
+					"type" : "transform",
+					"value" : {
+						"position" : [
+							0.000000,
+							0.000000,
+							0.000000
+						],
+						"rotation" : [
+							-0.486959,
+							0.356433,
+							0.227073,
+							0.764372
+						],
+						"scale" : [
+							1.000000,
+							1.000000,
+							1.000000
+						]
+					}
+				},
+				{
+					"name" : "Atmosphere",
+					"type" : "atmosphere",
+					"value" : {
+						"ambient" : [
+							0.100000,
+							0.200000,
+							0.300000
+						],
+						"sun" : [
+							2.000000,
+							2.000000,
+							2.000000
+						],
+						"background" : [
+							1.000000,
+							1.000000,
+							1.000000
+						],
+						"fogColor" : [
+							0.000000,
+							0.000000,
+							0.000000
+						],
+						"fogDensity" : 0.000000,
+						"skybox" : "dat/texture/natureland/sky/natureland_skies.hdr"
+					}
+				}
+			],
+			"children" : []
+		},
+		{
+			"name" : "Test A",
+			"fields" : [
+				{
+					"name" : "Transform",
+					"type" : "transform",
+					"value" : {
+						"position" : [
+							0.000000,
+							0.000000,
+							0.000000
+						],
+						"rotation" : [
+							0.000000,
+							0.000000,
+							0.000000,
+							1.000000
+						],
+						"scale" : [
+							1.000000,
+							1.000000,
+							1.000000
+						]
+					}
+				},
+				{
+					"name" : "Mesh",
+					"type" : "mesh",
+					"value" : {
+						"mesh" : "dat/model/cube.obj",
+						"submesh" : 0.000000,
+						"slugs" : [
+							"default"
+						]
+					}
+				},
+				{
+					"name" : "Material",
+					"type" : "material",
+					"value" : [
+						"dat/material/natureland/ground_02.mtl"
+					]
+				},
+				{
+					"name" : "Rigid Body",
+					"type" : "rigidbody",
+					"value" : {
+						"mass" : 10.000000
+					}
+				},
+				{
+					"name" : "Collider",
+					"type" : "collider",
+					"value" : {
+						"shape" : 0.000000,
+						"skin" : 0.010000
+					}
+				}
+			],
+			"children" : []
+		},
+		{
+			"name" : "Test B",
+			"fields" : [
+				{
+					"name" : "Transform",
+					"type" : "transform",
+					"value" : {
+						"position" : [
+							1.000000,
+							1.000000,
+							1.000000
+						],
+						"rotation" : [
+							0.000000,
+							0.000000,
+							0.000000,
+							1.000000
+						],
+						"scale" : [
+							1.000000,
+							1.000000,
+							1.000000
+						]
+					}
+				},
+				{
+					"name" : "Mesh",
+					"type" : "mesh",
+					"value" : {
+						"mesh" : "dat/model/cube.obj",
+						"submesh" : 0.000000,
+						"slugs" : [
+							"default"
+						]
+					}
+				},
+				{
+					"name" : "Material",
+					"type" : "material",
+					"value" : [
+						"dat/material/natureland/ground_02.mtl"
+					]
+				},
+				{
+					"name" : "Rigid Body",
+					"type" : "rigidbody",
+					"value" : {
+						"mass" : 10.000000
+					}
+				},
+				{
+					"name" : "Collider",
+					"type" : "collider",
+					"value" : {
+						"shape" : 0.000000,
+						"skin" : 0.010000
+					}
+				}
+			],
+			"children" : []
+		}
+	]
+}

@@ -22,11 +22,24 @@ typedef struct {
 	mat4 transform;
 } ellipsoid;
 
+// typedef of mesh collider
+typedef struct {
+	meshSubmesh* submesh;
+	mat4 transform;
+} meshCollider;
+
 // -- results
 
 // typedef of collision result
 typedef struct {
+	// point of collision
+	float3 point;
 
+	// normal of collision
+    float3 normal;
+
+	// penetration amount of collision
+	float penetration;
 } collisionHit;
 
 // typedef of raycast result
@@ -80,10 +93,62 @@ struct collider {
 };
 typedef struct collider collider;
 
+// forward declaration for physics events
+typedef struct physicsEntity physicsEntity;
+
+// physics buffer size
+#define PHYSICS_SIZE_STEP 1024
+
+// collision event
+struct collisionEvent {
+	// first entity involved 
+	physicsEntity* a;
+	
+	// second entity involved 
+	physicsEntity* b;
+
+	// collision info
+	collisionHit hit;
+};
+typedef struct collisionEvent collisionEvent;
+
+// buffer of collision events
+struct collisionEventBuffer {
+	// buffer of collision events
+	collisionEvent* buf;
+
+	// top of the event stack 
+	size_t top; 
+
+	// high water mark 
+	size_t capacity;
+};
+typedef struct collisionEventBuffer collisionEventBuffer;
+
+// add collision event to buffer
+int addCollisionEvent(
+	collisionEventBuffer* buf,
+	physicsEntity* a,
+	physicsEntity* b,
+	collisionHit hit
+);
+
+// poll collision event from buffer
+collisionEvent* pollCollisionEvent(collisionEventBuffer* buf);
+
+// reset collision event buffer 
+void resetCollisionEvents(collisionEventBuffer* buf);
+
+// free collision event buffer 
+void freeCollisionEvents(collisionEventBuffer* buf);
+
 // -- views 
 
 // an entity, which can be physically simulated
 struct physicsEntity {
+	// entity id
+	uint32_t id;
+
 	// entity transformation
 	mat4 transform;
 
@@ -97,15 +162,20 @@ struct physicsEntity {
 	union {
 		obb box;
 		ellipsoid ellipsoid;
-		meshSubmesh* mesh;
+		meshCollider mesh;
 	} collision;
+
+	// collision bounds
+	aabb bounds;
 };
-typedef struct physicsEntity physicsEntity;
 
 // a physics view of a scene
 typedef struct {
 	// physics spatial index
 	spatialIndex index;
+
+	// collision buffer
+	collisionEventBuffer collisions;
 } physicsScene;
 
 // creates physics view of a scene
