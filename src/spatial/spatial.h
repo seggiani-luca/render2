@@ -42,11 +42,11 @@ aabb aabbToWorld(aabb box, mat4 transform);
 
 // typedef of plane
 typedef struct {
+    float3 point;
     float3 normal;
-    float distance;
 } plane;
 
-// checks if an AABB lies in the half-space defined by a plane
+// checks if an AABB lies in the positive half-space defined by a plane
 int aabbIntersectsHalfSpace(aabb box, plane p);
 
 // typedef of frustum

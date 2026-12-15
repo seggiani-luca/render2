@@ -285,6 +285,12 @@ float* mat4ExPosition(mat4* m);
 // extracts forward vector from a transform matrix
 float* mat4ExForward(mat4* m);
 
+// extracts up vector from a transform matrix
+float* mat4ExUp(mat4* m);
+
+// extracts right vector from a transform matrix
+float* mat4ExRight(mat4* m);
+
 // generates light projectino matrix from light vector
 mat4 mat4LightProjection(mat4* m);
 

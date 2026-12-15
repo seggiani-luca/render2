@@ -92,13 +92,18 @@ aabb aabbToWorld(aabb box, mat4 transform) {
 }
 
 int aabbIntersectsHalfSpace(aabb box, plane p) {
+	// convert to plane coordinates
+	box.lower = vecSub3(box.lower, p.point);
+	box.upper = vecSub3(box.upper, p.point);
+
+	// check positive
     float3 positive = {
         .x = p.normal.x >= 0.0f ? box.upper.x : box.lower.x,
         .y = p.normal.y >= 0.0f ? box.upper.y : box.lower.y,
         .z = p.normal.z >= 0.0f ? box.upper.z : box.lower.z
     };
 
-    return vecDot3(p.normal, positive) + p.distance >= 0.0f;
+    return vecDot3(p.normal, positive) >= 0.0f;
 }
 
 int aabbIntersectsFrustum(aabb box, frustum f) {

@@ -257,7 +257,8 @@ static void doRenderSkybox(
 static void doRenderShadows(
     renderScene* rnd,
     renderingContext* ctx,
-    mat4 light
+    mat4 light,
+	frustum* frustum
 ) {
 	// get shader
     shader* shd = ctx->gl.shadowShader;
@@ -269,7 +270,7 @@ static void doRenderShadows(
     sendUniform(shd, LIGHT, &light);
 
 	// go through opaques only for now
-    spatialIter iter = spatialAll(&rnd->opaque);
+    spatialIter iter = spatialQuery(&rnd->opaque, bvhQueryFrustum, frustum);
     renderEntity* cur = NULL;
     while(spatialNext(&iter, (void**)&cur)) {
 		// send model matrix 
@@ -385,6 +386,100 @@ static void doRenderSurface(
 	GL_ERR("draw call issue");
 }
 
+// quick macro for frustum corners
+#define FRUSTUM_CORNER(center, up, right, height, width, sy, sx) \
+	vecAdd3(center, vecAdd3(                                     \
+		vecMul3(up, height * 0.5f * sy),                         \
+		vecMul3(right, width * 0.5f * sx)                        \
+	))
+
+// gets camera frustum
+frustum cameraFrustum(mat4 camTrans, camera* camInfo, float aspect) {
+	// get camera info
+	float3 point   = *(float3*)mat4ExPosition(&camTrans);
+	float3 forward = vecNeg3(*(float3*)mat4ExForward(&camTrans));
+	float3 up      = *(float3*)mat4ExUp(&camTrans);
+	float3 right   = *(float3*)mat4ExRight(&camTrans);
+
+	// get FOV info
+	float fov = getCameraFov(camInfo);
+    float nearHeight = 2 * tanf(fov / 2) * camInfo->nearPlane;
+    float farHeight = 2 * tanf(fov / 2) * camInfo->farPlane;
+    float nearWidth = nearHeight * aspect;
+    float farWidth = farHeight * aspect;
+
+	// get near and far center
+    float3 nearCenter = vecAdd3(point, vecMul3(forward, camInfo->nearPlane));
+    float3 farCenter = vecAdd3(point, vecMul3(forward, camInfo->farPlane));
+
+	// get near plane corners
+	float3 nearTopLeft     = FRUSTUM_CORNER(nearCenter, up, right, nearHeight, nearWidth,  1, -1);
+	float3 nearTopRight    = FRUSTUM_CORNER(nearCenter, up, right, nearHeight, nearWidth,  1,  1);
+	float3 nearBottomLeft  = FRUSTUM_CORNER(nearCenter, up, right, nearHeight, nearWidth, -1, -1);
+	float3 nearBottomRight = FRUSTUM_CORNER(nearCenter, up, right, nearHeight, nearWidth, -1,  1);
+
+	// get far plane corners
+	float3 farTopLeft      = FRUSTUM_CORNER(farCenter, up, right, farHeight, farWidth,  1, -1);
+	float3 farTopRight     = FRUSTUM_CORNER(farCenter, up, right, farHeight, farWidth,  1,  1);
+	float3 farBottomLeft   = FRUSTUM_CORNER(farCenter, up, right, farHeight, farWidth, -1, -1);
+	float3 farBottomRight  = FRUSTUM_CORNER(farCenter, up, right, farHeight, farWidth, -1,  1);
+
+	frustum f;
+
+	// construct near and far planes
+	f.planes[FRUSTUM_NEAR] = (plane){
+		.point = nearCenter,
+		.normal = forward
+	};
+	f.planes[FRUSTUM_FAR] = (plane){
+		.point = farCenter,
+		.normal = vecNeg3(forward)
+	};
+
+	// construct other planes
+	float3 p0, p1, p2;
+
+    p0 = nearBottomLeft; p1 = farBottomLeft; p2 = farTopLeft;
+    float3 leftPlaneNormal = vecNormalized3(vecCross3(
+		vecSub3(p1, p0), vecSub3(p2, p1)
+	));
+	f.planes[FRUSTUM_LEFT] = (plane){
+		.point = nearBottomLeft,
+		.normal = leftPlaneNormal
+	};
+
+    p0 = nearTopLeft; p1 = farTopLeft; p2 = farTopRight;
+    float3 topPlaneNormal = vecNormalized3(vecCross3(
+		vecSub3(p1, p0), vecSub3(p2, p1)
+	));
+	f.planes[FRUSTUM_TOP] = (plane){
+		.point = nearTopLeft,
+		.normal = topPlaneNormal 
+	};
+
+    p0 = nearTopRight; p1 = farTopRight; p2 = farBottomRight;
+    float3 rightPlaneNormal = vecNormalized3(vecCross3(
+		vecSub3(p1, p0), vecSub3(p2, p1)
+	));
+	f.planes[FRUSTUM_RIGHT] = (plane){
+		.point = nearTopRight,
+		.normal = rightPlaneNormal 
+	};
+
+    p0 = nearBottomRight; p1 = farBottomRight; p2 = farBottomLeft;
+    float3 bottomPlaneNormal = vecNormalized3(vecCross3(
+		vecSub3(p1, p0), vecSub3(p2, p1)
+	));
+	f.planes[FRUSTUM_BOTTOM] = (plane){
+		.point = nearBottomRight,
+		.normal = bottomPlaneNormal 
+	};
+
+	return f;
+}
+
+#undef FRUSTUM_CORNER
+
 // actually renders a scene
 static void render(window* win) {
 	if(!win || !win->cbak.ctx) return;
@@ -430,6 +525,9 @@ static void render(window* win) {
 		aspect
 	);
 
+	// get view frustum for culling
+	frustum frustum = cameraFrustum(camTrans, camInfo, aspect);
+	
 	// get exposure
 	float exposure = getCameraExposure(camInfo);
 
@@ -452,7 +550,7 @@ static void render(window* win) {
 	mat4 light = mat4LightProjection(&atmTrans); 
 	
 	// render each entities shadows
-	doRenderShadows(rnd, ctx, light);
+	doRenderShadows(rnd, ctx, light, &frustum);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	glViewport(0, 0, win->fbWidth, win->fbHeight);
@@ -467,7 +565,7 @@ static void render(window* win) {
 	glDepthMask(GL_TRUE);
 
 	// go through opaques
-	spatialIter iter = spatialAll(&rnd->opaque);
+	spatialIter iter = spatialQuery(&rnd->opaque, bvhQueryFrustum, &frustum);
 	renderEntity* cur = NULL;
 	while(spatialNext(&iter, (void**)&cur)) {
 		for(size_t i = 0; i < cur->sm->surfaceCount; i++) {
@@ -498,7 +596,7 @@ static void render(window* win) {
 	glDepthMask(GL_FALSE);
 
 	// go through transparents 
-	iter = spatialAll(&rnd->transparent);
+	iter = spatialQuery(&rnd->transparent, bvhQueryFrustum, &frustum);
 	cur = NULL;
 	while(spatialNext(&iter, (void**)&cur)) {
 		for(size_t i = 0; i < cur->sm->surfaceCount; i++) {

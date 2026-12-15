@@ -514,6 +514,14 @@ float* mat4ExForward(mat4* m) {
 	return (float*)(&m->col[2]);
 }
 
+float* mat4ExUp(mat4* m) {
+	return (float*)(&m->col[1]);
+}
+
+float* mat4ExRight(mat4* m) {
+	return (float*)(&m->col[0]);
+}
+
 mat4 mat4LightProjection(mat4* m) {
 	// extract sun position fro sun vector
 	float3 forward = *(float3*)mat4ExForward(m);
