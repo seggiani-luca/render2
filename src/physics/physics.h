@@ -8,6 +8,32 @@
 // forward declaration of scene 
 typedef struct scene scene;
 
+// -- primitives
+
+// typedef of OBB box
+typedef struct {
+	aabb bounds;
+	mat4 transform;
+} obb;
+
+// typedef of ellipsoid 
+typedef struct {
+	float3 radii;
+	mat4 transform;
+} ellipsoid;
+
+// -- results
+
+// typedef of collision result
+typedef struct {
+
+} collisionHit;
+
+// typedef of raycast result
+typedef struct {
+
+} rayHit;
+
 // -- constants
 
 // physics transform name
@@ -67,8 +93,12 @@ struct physicsEntity {
 	// collider of entity
 	collider* col;
 
-	// mesh to base collider on
-	meshSubmesh* sm;
+	// collision data based on shape
+	union {
+		obb box;
+		ellipsoid ellipsoid;
+		meshSubmesh* mesh;
+	} collision;
 };
 typedef struct physicsEntity physicsEntity;
 

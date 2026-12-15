@@ -61,14 +61,22 @@ float aabbSurfaceArea(aabb box) {
 	       2 * sub.y * sub.z;
 }
 
-aabb aabbToWorld(aabb box, mat4 transform) {
-	// compute center / extent representation
-	float3 center = vecDiv3(
+float3 aabbCenter(aabb box) {
+	return vecDiv3(
 		vecAdd3(box.lower, box.upper), 2.0f
 	);
-	float3 extent = vecDiv3(
+}
+
+float3 aabbExtent(aabb box) {
+	return vecDiv3(
 		vecSub3(box.upper, box.lower), 2.0f
 	);
+}
+
+aabb aabbToWorld(aabb box, mat4 transform) {
+	// compute center / extent representation
+	float3 center = aabbCenter(box);
+	float3 extent = aabbExtent(box); 
 
 	// compute new center
 	float4 newCenter4 = matVec4(transform,
@@ -76,7 +84,7 @@ aabb aabbToWorld(aabb box, mat4 transform) {
 	);
 	float3 newCenter = *(float3*)&newCenter4;
 
-	// compute new extents
+	// compute new extent
 	mat3 absTransform = matAbs3((mat3){
 		transform.a, transform.b, transform.c,
 		transform.e, transform.f, transform.g,

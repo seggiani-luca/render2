@@ -40,6 +40,12 @@ float aabbSurfaceArea(aabb box);
 // gets the AABB of an OBB obtained by transforming an AABB 
 aabb aabbToWorld(aabb box, mat4 transform);
 
+// gets AABB center
+float3 aabbCenter(aabb box);
+
+// gets AABB extent 
+float3 aabbExtent(aabb box);
+
 // typedef of plane
 typedef struct {
     float3 point;

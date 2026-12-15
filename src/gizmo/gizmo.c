@@ -152,12 +152,8 @@ void gizmoBVH(
 ) {
 	if(root) {
 		// compute center / extent representation
-		float3 center = vecDiv3(
-			vecAdd3(root->bounds.lower, root->bounds.upper), 2.0f
-		);
-		float3 extent = vecDiv3(
-			vecSub3(root->bounds.upper, root->bounds.lower), 2.0f
-		);
+		float3 center = aabbCenter(root->bounds);
+		float3 extent = aabbExtent(root->bounds); 
 
 		// color leaves differently
 		color col = (root->left || root->right) ? COLOR_ORANGE : COLOR_LIME;
@@ -176,5 +172,5 @@ void drawGizmos(mat4 view, mat4 proj) {
 	if(!gizmoCtx.gl.shader) newGizmo();
 
 	// draw the scene's opaque rendering BVH
-	gizmoBVH(view, proj, mainScene->render.opaque.bvh->root);
+	gizmoBVH(view, proj, mainScene->physics.index.bvh->root);
 }
