@@ -1,14 +1,8 @@
 #include "physics.h"
 #include "../scene/scene.h"
-#include <math.h>
 #include <strings.h>
 
-// -- integration 
-
-// integrate a physical entity
-void doPhysicsEntity(physicsEntity* ent) {
-	// get entity bounds
-}
+// -- simulation
 
 void physics(scene* scn) {
 	if(!scn) return;
@@ -27,7 +21,7 @@ void physics(scene* scn) {
 		doEntityCollision(&phs->index, &phs->collisions, cur);
 	}
 
-	// DEBUG: get me some collisions
+	// print the collisions TODO debug
 	collisionEvent* ev;
 	while((ev = pollCollisionEvent(&phs->collisions))) {
 		// print collision event
@@ -39,10 +33,7 @@ void physics(scene* scn) {
 		printf(", Penetration: %f\n\n", ev->hit.penetration);
 	}
 
-	// update all entities in the physics phase
-	while(spatialNext(&iter, (void**)&cur)) {
-		doPhysicsEntity(cur);
-	}
+	// TODO integration
 }
 
 // -- spatial index
@@ -79,8 +70,8 @@ void* physicsFilter(
     physicsEntity* pent = xmalloc(sizeof(physicsEntity));
 	pent->id = ent->id;
     pent->transform = transform;
-	pent->rb = rbF ? &rbF->val : NULL;
-	pent->col = &colF->val;
+	pent->rigidbody = rbF ? &rbF->val : NULL;
+	pent->collider = &colF->val;
 
 	// create collision and bounds
 	precomputeEntityCollision(pent, sm);
@@ -99,8 +90,8 @@ void physicsPrint(
 ) {
     physicsEntity* pent = ent;
     
-    printf("Rigid Body: %p\n", (void*)pent->rb);
-    printf("Collider: %p\n", (void*)pent->col);
+    printf("Rigid Body: %p\n", (void*)pent->rigidbody);
+    printf("Collider: %p\n", (void*)pent->collider);
 }
 
 aabb physicsBounds(
@@ -110,7 +101,7 @@ aabb physicsBounds(
 ) {
     physicsEntity* pent = ent;
 	
-	return pent->bounds;
+	return pent->collision.global;
 }
 
 // physics spatial callabacks 

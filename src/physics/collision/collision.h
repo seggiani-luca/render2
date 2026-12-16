@@ -77,14 +77,15 @@ void freeCollisionEvents(collisionEventBuffer* buf);
 
 // typedef of OBB box
 typedef struct {
-	aabb bounds;
-	mat4 transform;
+	float3 center;
+	float3 extent;
+	mat3 transform;
 } obb;
 
 // typedef of ellipsoid 
 typedef struct {
 	float3 center;
-	mat3 radii;
+	float3 radii;
 	mat3 transform;
 } ellipsoid;
 
@@ -99,41 +100,54 @@ typedef struct {
 // collision (1, 1) between OBB and OBB
 int collideBoxBox(void* av, void* bv, collisionHit* result);
 
+// collision (1, 2) between OBB and ellipsoid 
 int collideBoxEllipsoid(void* av, void* bv, collisionHit* result);
 
+// collision (1, 3) between OBB and mesh 
 int collideBoxMesh(void* av, void* bv, collisionHit* result);
 
+// collision (2, 2) between ellipsoid and ellipsoid 
 int collideEllipsoidEllipsoid(void* av, void* bv, collisionHit* result);
 
+// collision (2, 3) between ellipsoid and mesh 
 int collideEllipsoidMesh(void* av, void* bv, collisionHit* result);
 
+// collision (3, 3) between mesh and mesh 
 int collideMeshMesh(void* av, void* bv, collisionHit* result);
 
-// -- raycast
-
-int raycastBox(ray* r, obb* box, rayHit* hit);
-
-int raycastEllipsoid(ray* r, ellipsoid* ellipsoid, rayHit* hit);
-
-int raycastMesh(ray* r, meshCollider* mesh, rayHit* hit);
-
-// typedef for collision function
-typedef int (*collisionFunc)(void* a, void* b, collisionHit* hit);
-
-// the actual collision function matrix. quite neat!
-
-// //              |  BOX      ELLIPSOID  MESH
+//              |  BOX      ELLIPSOID  MESH
 // -------------+-------------------------------
 // BOX          |  OBB-OBB  OBB-Ell.   OBB-Mesh
 // ELLIPSOID    |  /        Ell.-Ell.  Ell.-Mesh
 // MESH         |  /        /          Mesh-Mesh
 
-inline collisionFunc collisionMatrix[3][3] = {
-	{ collideBoxBox, collideBoxEllipsoid,       collideBoxMesh       },
-	{ NULL,          collideEllipsoidEllipsoid, collideEllipsoidMesh },
-	{ NULL,          NULL,                      collideMeshMesh      }
-};
+// typedef for collision function
+typedef int (*collisionFunc)(void* a, void* b, collisionHit* hit);
+
+// the actual collision function matrix. quite neat!
+extern collisionFunc collisionMatrix[3][3];
+
+// -- raycast
+
+// raycast on OBB
+int raycastBox(ray* r, obb* box, rayHit* hit);
+
+// raycast on ellipsoid
+int raycastEllipsoid(ray* r, ellipsoid* ellipsoid, rayHit* hit);
+
+// raycast on mesh 
+int raycastMesh(ray* r, meshCollider* mesh, rayHit* hit);
 
 // -- scene
+
+// finds active collisions of a physical entity, filling a buffer
+void doEntityCollision(
+    spatialIndex* index,
+    collisionEventBuffer* buf,
+    physicsEntity* ent
+);
+
+// precomputes collision data of a physical entity 
+void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm);
 
 #endif

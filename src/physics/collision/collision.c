@@ -1,4 +1,6 @@
 #include "collision.h"
+#include "../physics.h"
+#include "../../exception/exception.h"
 
 // -- buffer
 
@@ -53,271 +55,269 @@ void freeCollisionEvents(collisionEventBuffer* buf) {
 	free(buf->buf);
 }
 
+// -- primitives
+
+// sign helper
+float fsignf(float x) {
+    return (x > 0.0f) - (x < 0.0f);
+}
+
+// support function of OBB
+float3 obbSupport(float3 axis, void* ctx) {
+	obb* box = ctx;
+
+	float3 result = box->center;
+	for(int i = 0; i < 3; i++) {
+		result = vecAdd3(result, vecMul3(
+			box->transform.col[i],
+			fsignf(vecDot3(axis, box->transform.col[i])) * box->extent.dat[i])
+		);
+	}
+
+	return result;
+}
+
 // -- collision helpers
 
-// OBB helper: finds the vertex at a certain index
-float3 obbVertex(obb* box, int index) {
-    float3 vertex = {
-        index & 1 ? box->bounds.upper.x : box->bounds.lower.x,
-        index & 2 ? box->bounds.upper.y : box->bounds.lower.y,
-        index & 4 ? box->bounds.upper.z : box->bounds.lower.z
-    };
+// typedef for simplex, used in GJK
+typedef struct {
+	// anonymous union for points
+	union {
+		float3 points[4]; // a, b, c, d
+		struct {
+			float3 a; float3 b; float3 c; float3 d;
+		};
+	};
 
-    return mat4TransformPoint(box->transform, vertex);
-}
+	// size of simplex
+	int size;
+} simplex;
 
-// OBB helper: finds the axis at a certain index
-float3 obbAxis(obb* box, int index) {
-    switch(index) {
-        case 0: return mat4ExRight(&box->transform);
-        case 1: return mat4ExUp(&box->transform);
-        case 2: return mat4ExForward(&box->transform);
+// typedef of support function, used in GJK
+typedef float3 (*supportFunction)(float3 axis, void* ctx);
+
+// line case of simplex update
+int updateSimplexLine(simplex* s, float3* axis) {
+    float3 ab = vecSub3(s->b, s->a);
+    float3 ao = vecNeg3(s->a);
+
+    if(vecDot3(ab, ao) > 0) {
+        *axis = vecCross3(vecCross3(ab, ao), ab);
+    } else {
+        s->size = 1;
+        *axis = ao;
     }
 
-    return (float3){0};
+    return 0;
 }
 
-// projects vertex to separating axis, adjourning min and max 
-void collideProjectMinMax(float3 vertex, float3 axis, float* min, float* max) {
-	float dot = vecDot3(vertex, axis);
-	if(dot < *min) *min = dot;
-	if(dot > *max) *max = dot;
+// triangle case of simplex update
+int updateSimplexTriangle(simplex* s, float3* axis) {
+    float3 ab = vecSub3(s->b, s->a);
+    float3 ac = vecSub3(s->c, s->a);
+    float3 ao = vecNeg3(s->a);
+
+    float3 abc = vecCross3(ab, ac);
+
+    if(vecDot3(vecCross3(abc, ac), ao) > 0) {
+        if(vecDot3(ac, ao) > 0) {
+            s->b = s->c;
+            s->size = 2;
+
+            *axis = vecCross3(vecCross3(ac, ao), ac);
+        } else {
+            s->size = 2;
+            return updateSimplexLine(s, axis);
+        }
+    } else {
+        if(vecDot3(vecCross3(ab, abc), ao) > 0) {
+            s->size = 2;
+            return updateSimplexLine(s, axis);
+        } else {
+            if(vecDot3(abc, ao) > 0) {
+                *axis = abc;
+            } else {
+                float3 tmp = s->b;
+                s->b = s->c;
+                s->c = tmp;
+
+                *axis = vecNeg3(abc);
+            }
+        }
+    }
+
+    return 0;
 }
 
-// checks if min and max bounds intersect
-int collideIntersectMinMax(float aMin, float aMax, float bMin, float bMax) {
-	return (aMax >= bMin) && (bMax >= aMin);
+// tetrahedron case of simplex update
+int updateSimplexTetrahedron(simplex* s, float3* axis) {
+	float3 ab = vecSub3(s->b, s->a);
+	float3 ac = vecSub3(s->c, s->a);
+	float3 ad = vecSub3(s->d, s->a);
+	float3 ao = vecNeg3(s->a);
+
+	float3 abc = vecCross3(ab, ac);
+	float3 acd = vecCross3(ac, ad);
+	float3 adb = vecCross3(ad, ab);
+
+	if(vecDot3(abc, ao) > 0) {
+		s->size = 3;
+		return updateSimplexTriangle(s, axis);
+	}
+	if(vecDot3(acd, ao) > 0) {
+		s->b = s->c;
+		s->c = s->d;
+		s->size = 3;
+		return updateSimplexTriangle(s, axis);
+	}
+	if(vecDot3(adb, ao) > 0) {
+		s->c = s->b;
+		s->b = s->d;
+		s->size = 3;
+		return updateSimplexTriangle(s, axis);
+	}
+
+	return 1;
 }
 
-// does the projection and check step of the SAT theorem algorithm
-int collideProjectSAT(
-    float3 axis,
-    float3* aVertices,
-    int aCount,
-    float3* bVertices,
-    int bCount,
-    float* penetration
+// updates a simplex with a new support point, returning axis,
+// returns 1 when the origin is contained
+int updateSimplex(simplex* s, float3 point, float3* axis) {
+	// shift simplex 
+	for(int i = s->size; i > 0; i--)
+		s->points[i] = s->points[i - 1];
+
+	// add point
+    s->a = point;
+    if(s->size < 4) s->size++;
+
+	// call dimensional handler
+    switch(s->size) {
+        case 1:
+			// simply invert the point
+            *axis = vecNeg3(point);
+            return 0;
+        case 2: return updateSimplexLine(s, axis);
+        case 3: return updateSimplexTriangle(s, axis);
+        case 4: return updateSimplexTetrahedron(s, axis);
+    }
+
+    return -1;
+}
+
+// implementation of the GJK collision detection algorithm
+static int collideGJK(
+	supportFunction aSupport, supportFunction bSupport,
+	void* aCtx              , void* bCtx
 ) {
-    float norm = vecNorm3(axis);
-    if(norm < EPSILON) return 1;
+	// simplex that will be used
+	simplex s = {0};
 
-    float aMin = INFINITY, aMax = -INFINITY;
-    float bMin = INFINITY, bMax = -INFINITY;
+	// random first axis
+	float3 axis = (float3){ 1.0f, 0.0f, 0.0f };
 
-	// check a's vertices
-    for(int i = 0; i < aCount; i++)
-        collideProjectMinMax(aVertices[i], axis, &aMin, &aMax);
+	// first Minkowski difference point
+	float3 aPoint = aSupport(axis, aCtx);
+	float3 bPoint = bSupport(vecNeg3(axis), bCtx);
+	float3 mPoint = vecSub3(aPoint, bPoint);
 
-	// check b's vertices
-    for(int i = 0; i < bCount; i++)
-        collideProjectMinMax(bVertices[i], axis, &bMin, &bMax);
+	// first dot product check
+	if(vecDot3(axis, mPoint) < 0) return 0;
 
-    if(!collideIntersectMinMax(aMin, aMax, bMin, bMax))
-        return 0;
+	// add first point and get second axis
+	updateSimplex(&s, mPoint, &axis);
 
-	// update penetration
-	float d = fminf(aMax - bMin, bMax - aMin);
-	d /= norm;
-	if(d < *penetration) *penetration = d;
+	// enter main loop
+	for(;;) {
+		// Minkowski difference point
+		float3 aPoint = aSupport(axis, aCtx);
+		float3 bPoint = bSupport(vecNeg3(axis), bCtx);
+		float3 mPoint = vecSub3(aPoint, bPoint);
+	
+		// dot product check
+		if(vecDot3(axis, mPoint) < 0) return 0;
 
-    return 1;
-}
-
-// gets support point of ellipsoid following axis
-float3 ellipsoidSupport(ellipsoid* ell, float3 axis) {
-	// square radius matrix
-	mat3 radii2 = matMul3(ell->radii, ell->radii);
-
-	// compute transformed axes
-	float3 dTrans = matVec3(matTran3(ell->transform), axis);
-	float3 dRadii = matVec3(radii2, dTrans);
-
-	// compute numerator and denominator
-	float denom = sqrtf(vecDot3(dTrans, dRadii));
-	float3 dNum = matVec3(ell->transform, dRadii);
-
-	// return support
-    return vecAdd3(ell->center, vecDiv3(dNum, denom));
+		// update simplex
+		if(updateSimplex(&s, mPoint, &axis)) return 1;
+	}
 }
 
 // -- collision
 
-// collision (1, 1) between OBB and OBB
-int collideBoxBox(
-    void* av,
-    void* bv,
-    collisionHit* result
-) {
+collisionFunc collisionMatrix[3][3] = {
+	{ collideBoxBox, collideBoxEllipsoid,       collideBoxMesh       },
+	{ NULL,          collideEllipsoidEllipsoid, collideEllipsoidMesh },
+	{ NULL,          NULL,                      collideMeshMesh      }
+};
+
+int collideBoxBox(void* av, void* bv, collisionHit* result) {
 	obb* a = av;
 	obb* b = bv;
-
-	float aMin, aMax, bMin, bMax;
-	float3 axis;
-	float penetration = INFINITY;
-
-	// precompute vertices
-	float3 aVertices[8];
-	float3 bVertices[8];
-	for(int i = 0; i < 8; i++) {
-		aVertices[i] = obbVertex(a, i);
-		bVertices[i] = obbVertex(b, i);
-	}
-
-	// check a's normals
-	for(int i = 0; i < 3; i++) {
-		aMin = bMin = INFINITY;
-		aMax = bMax = -INFINITY;
 	
-		// get axis
-		axis = obbAxis(a, i);
-	
-		// test
-		if(!collideProjectSAT(axis, aVertices, 8, bVertices, 8, &penetration))
-    		return 0;
-	}
+	return collideGJK(
+		obbSupport, obbSupport,
+		a         , b
+	);
+}
 
-	// check b's normals
-	for(int i = 0; i < 3; i++) {
-		aMin = bMin = INFINITY;
-		aMax = bMax = -INFINITY;
-	
-		// get axis
-		axis = obbAxis(b, i);
-	
-		// test
-		if(!collideProjectSAT(axis, aVertices, 8, bVertices, 8, &penetration))
-    		return 0;
-	}
-
-	// check the cross products
-	for(int i = 0; i < 3; i++) {
-		for(int j = 0; j < 3; j++) {
-			aMin = bMin = INFINITY;
-			aMax = bMax = -INFINITY;
-		
-			// get axis
-			float3 aAxis = obbAxis(a, i);
-			float3 bAxis = obbAxis(b, j);
-			axis = vecCross3(aAxis, bAxis);
-	
-			// test
-			if(!collideProjectSAT(axis, aVertices, 8, bVertices, 8, &penetration))
-				return 0;
-		}
-	}
-
-	// approximate normal
-	float3 aPoint = mat4ExPosition(&a->transform);
-	float3 bPoint = mat4ExPosition(&b->transform);
-	float3 distance = vecSub3(aPoint, bPoint);
-	float3 normal = vecNormalized3(distance);
-
-	// approximate contact point TODO (very rough!)
-	float3 point = vecAdd3(bPoint, vecDiv3(distance, 2));
-
-	// fill result
-	result->point = point;
-	result->normal = normal;
-	result->penetration = penetration;
+int collideBoxEllipsoid(void* av, void* bv, collisionHit* result) {
+	obb* a = av;
+	ellipsoid* b = bv;
 
 	return 1;
 }
 
-int collideBoxEllipsoid(
-    void* av,
-    void* bv,
-    collisionHit* result
-) {
+int collideBoxMesh(void* av, void* bv, collisionHit* result) {
 	obb* a = av;
-	ellipsoid* b = bv;
-	
-
-
-	// fill result
-	result->point = point;
-	result->normal = normal;
-	result->penetration = penetration;
+	meshCollider* b = bv;
 
 	return 1;
 }
 
-int collideBoxMesh(
-    void* av,
-    void* bv,
-    collisionHit* result
-) {
-	obb* a = av;
-	meshCollider* b = bv;
-}
-
-int collideEllipsoidEllipsoid(
-    void* av,
-    void* bv,
-    collisionHit* result
-) {
+int collideEllipsoidEllipsoid(void* av, void* bv, collisionHit* result) {
 	ellipsoid* a = av;
 	ellipsoid* b = bv;
 
-	float aMin, aMax, bMin, bMax;
-	float3 axis;
-	float penetration = INFINITY;
+	return 1;
 }
 
-int collideEllipsoidMesh(
-    void* av,
-    void* bv,
-    collisionHit* result
-) {
+int collideEllipsoidMesh(void* av, void* bv, collisionHit* result) {
 	ellipsoid* a = av;
 	meshCollider* b = bv;
+
+	return 1;
 }
 
-int collideMeshMesh(
-    void* av,
-    void* bv,
-    collisionHit* result
-) {
+int collideMeshMesh(void* av, void* bv, collisionHit* result) {
 	meshCollider* a = av;
 	meshCollider* b = bv;
+
+	return 1;
 }
 
 // -- raycast
 
-int raycastBox(
-    ray* r,
-    obb* box,
-    rayHit* hit
-) {
+int raycastBox(ray* r, obb* box, rayHit* hit) {
 
 }
 
-int raycastEllipsoid(
-    ray* r,
-    ellipsoid* ellipsoid,
-    rayHit* hit
-) {
+int raycastEllipsoid(ray* r, ellipsoid* ellipsoid, rayHit* hit) {
 
 }
 
-int raycastMesh(
-    ray* r,
-    meshSubmesh* mesh,
-    mat4* transform,
-    rayHit* hit
-) {
+int raycastMesh(ray* r, meshCollider* mesh, rayHit* hit) {
 
 }
 
 // -- scene
 
-// find collisions of a physical entity, filling a buffer
 void doEntityCollision(
     spatialIndex* index,
     collisionEventBuffer* buf,
     physicsEntity* ent
 ) {
     // query overlapping bounds
-    spatialIter iter = spatialQuery(index, bvhQueryAABB, &ent->bounds);
+    spatialIter iter = spatialQuery(index, bvhQueryAABB, &ent->collision.global);
     physicsEntity* cur;
 
     while(spatialNext(&iter, (void**)&cur)) {
@@ -328,10 +328,10 @@ void doEntityCollision(
         collisionHit hit;
 
         // choose correct collision handler
-        int neg = ent->col->shape > cur->col->shape;
+        int neg = ent->collider->shape > cur->collider->shape;
         collisionFunc func = !neg
-			? collisionMatrix[ent->col->shape][cur->col->shape]
-			: collisionMatrix[cur->col->shape][ent->col->shape];
+			? collisionMatrix[ent->collider->shape][cur->collider->shape]
+			: collisionMatrix[cur->collider->shape][ent->collider->shape];
         if(!func) continue;
 
 		// call collision handler with correct argument order
@@ -349,13 +349,12 @@ void doEntityCollision(
 }
 
 
-// helper to compute collision data from physics entity
 void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
 	// get mesh bounds
 	aabb meshBounds = sm->bounds;
 
 	// add collider skin
-	float skin = pent->col->skin;
+	float skin = pent->collider->skin;
 	meshBounds.lower = vecSub3(meshBounds.lower,
 		(float3){ skin, skin, skin }
 	);
@@ -364,7 +363,7 @@ void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
 	);
 
 	// distinguish collider types
-	switch(pent->col->shape) {
+	switch(pent->collider->shape) {
 		case COLLIDER_BOX: {
 			// get center / extent representation
 			float3 center = aabbCenter(meshBounds);
@@ -376,11 +375,16 @@ void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
 			meshBounds.upper = vecSub3(meshBounds.upper, center);
 
 			// the OBB centered on the entity
-			pent->collision.box.bounds = meshBounds;
-			pent->collision.box.transform = transform;
+			pent->collision.local.box.extent = extent; 
+
+			// convert transform to only rotation / scale
+			pent->collision.local.box.transform = mat4ToMat3(transform);
+			
+			// extract center
+			pent->collision.local.box.center = mat4ExPosition(&transform);
 			
 			// compute bounds
-			pent->bounds = aabbToWorld(meshBounds, transform);
+			pent->collision.global = aabbToWorld(meshBounds, transform);
 		} break;
 
 		case COLLIDER_ELLIPSOID: {
@@ -392,20 +396,16 @@ void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
 			mat4 transform = matMul4(translationToMat4(center), pent->transform);
 
 			// the ellipsoid centered on the entity, precompute radius
-			pent->collision.ellipsoid.radii = (mat3){
-				extent.x, 0.0f, 0.0f,
-				0.0f, extent.y, 0.0f,
-				0.0f, 0.0f, extent.z
-			};
+			pent->collision.local.ellipsoid.radii = extent; 
 
 			// convert transform to only rotation / scale
-			pent->collision.ellipsoid.transform = mat4ToMat3(transform);
+			pent->collision.local.ellipsoid.transform = mat4ToMat3(transform);
 			
 			// extract center
-			pent->collision.ellipsoid.center = mat4ExPosition(&transform);
+			pent->collision.local.ellipsoid.center = mat4ExPosition(&transform);
 			
 			// compute bounds
-			pent->bounds = aabbToWorld(
+			pent->collision.global = aabbToWorld(
 				(aabb){ vecNeg3(extent), extent },
 				transform
 			);
@@ -413,11 +413,11 @@ void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
 
 		case COLLIDER_MESH: {
 			// simply, the mesh itself
-			pent->collision.mesh.submesh = sm;
-			pent->collision.mesh.transform = pent->transform;
+			pent->collision.local.mesh.submesh = sm;
+			pent->collision.local.mesh.transform = pent->transform;
 			
 			// compute bounds
-			pent->bounds = aabbToWorld(meshBounds, pent->transform);
+			pent->collision.global = aabbToWorld(meshBounds, pent->transform);
 		} break;
 		default: break;
 	}
