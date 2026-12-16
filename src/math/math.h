@@ -176,6 +176,12 @@ float matDet4(mat4 m);
 // 4D matrix inverse
 mat4 matInv4(mat4 m);
 
+// converts 4x4 matrix to 3x3 matrix (upper-left)
+mat3 mat4ToMat3(mat4 m);
+
+// converts 3x3 matrix to 2x2 matrix (upper-left)
+mat2 mat3ToMat2(mat3 m);
+
 // gets a perspective projection matrix
 mat4 matPersp(float fov, float near, float far, float aspect);
 
@@ -280,16 +286,22 @@ mat4 transformToMat4(transform t);
 void transformPrint(transform t);
 
 // extracts position from a transform matrix
-float* mat4ExPosition(mat4* m);
+float3 mat4ExPosition(mat4* m);
 
 // extracts forward vector from a transform matrix
-float* mat4ExForward(mat4* m);
+float3 mat4ExForward(mat4* m);
 
 // extracts up vector from a transform matrix
-float* mat4ExUp(mat4* m);
+float3 mat4ExUp(mat4* m);
 
 // extracts right vector from a transform matrix
-float* mat4ExRight(mat4* m);
+float3 mat4ExRight(mat4* m);
+
+// applies a 4x4 transform matrix to a 3D point (with homogeneous divide)
+float3 mat4TransformPoint(mat4 m, float3 v);
+
+// applies a 4x4 transform matrix to a 3D direction
+float3 mat4TransformDir(mat4 m, float3 v);
 
 // generates light projectino matrix from light vector
 mat4 mat4LightProjection(mat4* m);

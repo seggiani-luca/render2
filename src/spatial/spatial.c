@@ -79,17 +79,10 @@ aabb aabbToWorld(aabb box, mat4 transform) {
 	float3 extent = aabbExtent(box); 
 
 	// compute new center
-	float4 newCenter4 = matVec4(transform,
-		(float4){ center.x, center.y, center.z, 1.0f }
-	);
-	float3 newCenter = *(float3*)&newCenter4;
+	float3 newCenter = mat4TransformPoint(transform, center);
 
 	// compute new extent
-	mat3 absTransform = matAbs3((mat3){
-		transform.a, transform.b, transform.c,
-		transform.e, transform.f, transform.g,
-		transform.i, transform.j, transform.k
-	});
+	mat3 absTransform = matAbs3(mat4ToMat3(transform));
 	float3 newExtent = matVec3(absTransform, extent);
 
 	aabb r = {

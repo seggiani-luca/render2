@@ -1,51 +1,11 @@
 #ifndef PHYSICS_H
 #define PHYSICS_H
 
-#include "../math/math.h"
-#include "../spatial/spatial.h"
-#include "../data/mesh/mesh.h"
+#include "collision/collision.h"
 
 // forward declaration of scene 
 typedef struct scene scene;
 
-// -- primitives
-
-// typedef of OBB box
-typedef struct {
-	aabb bounds;
-	mat4 transform;
-} obb;
-
-// typedef of ellipsoid 
-typedef struct {
-	float3 radii;
-	mat4 transform;
-} ellipsoid;
-
-// typedef of mesh collider
-typedef struct {
-	meshSubmesh* submesh;
-	mat4 transform;
-} meshCollider;
-
-// -- results
-
-// typedef of collision result
-typedef struct {
-	// point of collision
-	float3 point;
-
-	// normal of collision
-    float3 normal;
-
-	// penetration amount of collision
-	float penetration;
-} collisionHit;
-
-// typedef of raycast result
-typedef struct {
-
-} rayHit;
 
 // -- constants
 
@@ -93,54 +53,8 @@ struct collider {
 };
 typedef struct collider collider;
 
-// forward declaration for physics events
-typedef struct physicsEntity physicsEntity;
-
 // physics buffer size
 #define PHYSICS_SIZE_STEP 1024
-
-// collision event
-struct collisionEvent {
-	// first entity involved 
-	physicsEntity* a;
-	
-	// second entity involved 
-	physicsEntity* b;
-
-	// collision info
-	collisionHit hit;
-};
-typedef struct collisionEvent collisionEvent;
-
-// buffer of collision events
-struct collisionEventBuffer {
-	// buffer of collision events
-	collisionEvent* buf;
-
-	// top of the event stack 
-	size_t top; 
-
-	// high water mark 
-	size_t capacity;
-};
-typedef struct collisionEventBuffer collisionEventBuffer;
-
-// add collision event to buffer
-int addCollisionEvent(
-	collisionEventBuffer* buf,
-	physicsEntity* a,
-	physicsEntity* b,
-	collisionHit hit
-);
-
-// poll collision event from buffer
-collisionEvent* pollCollisionEvent(collisionEventBuffer* buf);
-
-// reset collision event buffer 
-void resetCollisionEvents(collisionEventBuffer* buf);
-
-// free collision event buffer 
-void freeCollisionEvents(collisionEventBuffer* buf);
 
 // -- views 
 
@@ -153,20 +67,28 @@ struct physicsEntity {
 	mat4 transform;
 
 	// rigidbody of entity
-	rigidBody* rb;
+	rigidBody* rigidbody;
 
 	// collider of entity
-	collider* col;
+	collider* collider;
+	
+	// struct for collision-specific data
+	struct {
+		// local collision bounds
+		union {
+			obb box;
+			ellipsoid ellipsoid;
+			meshCollider mesh;
+		} local;
 
-	// collision data based on shape
-	union {
-		obb box;
-		ellipsoid ellipsoid;
-		meshCollider mesh;
+		// global collision bounds 
+		aabb global;
 	} collision;
 
-	// collision bounds
-	aabb bounds;
+	// struct for integration-specific data
+	struct {
+
+	} integral;
 };
 
 // a physics view of a scene

@@ -336,10 +336,12 @@ static void doRenderSurface(
 	sendUniform(shd, FOG_DENSITY, &atmInfo->fogDensity);
 
 	// send camera
-	sendUniform(shd, CAMERA_POSITION, mat4ExPosition(&camTrans));
+	float3 camPos = mat4ExPosition(&camTrans);
+	sendUniform(shd, CAMERA_POSITION, &camPos);
 	
 	// send sun
-	sendUniform(shd, SUN_DIRECTION, mat4ExForward(&atmTrans));
+	float3 sunDir = mat4ExForward(&atmTrans);
+	sendUniform(shd, SUN_DIRECTION, &sunDir);
 	sendUniform(shd, SUN_COLOR,     &atmInfo->sun.r);
 	
 	// send ambient
@@ -396,10 +398,10 @@ static void doRenderSurface(
 // gets camera frustum
 frustum cameraFrustum(mat4 camTrans, camera* camInfo, float aspect) {
 	// get camera info
-	float3 point   = *(float3*)mat4ExPosition(&camTrans);
-	float3 forward = vecNeg3(*(float3*)mat4ExForward(&camTrans));
-	float3 up      = *(float3*)mat4ExUp(&camTrans);
-	float3 right   = *(float3*)mat4ExRight(&camTrans);
+	float3 point   = mat4ExPosition(&camTrans);
+	float3 forward = vecNeg3(mat4ExForward(&camTrans));
+	float3 up      = mat4ExUp(&camTrans);
+	float3 right   = mat4ExRight(&camTrans);
 
 	// get FOV info
 	float fov = getCameraFov(camInfo);

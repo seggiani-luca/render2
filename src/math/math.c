@@ -255,6 +255,20 @@ mat4 matInv4(mat4 m) {
 	return r;
 }
 
+mat3 mat4ToMat3(mat4 m) {
+	mat3 r;
+	for(int i = 0; i < 3; i++) for(int j = 0; j < 3; j++)
+		r.col[i].dat[j] = m.col[i].dat[j];
+	return r;
+}
+
+mat2 mat3ToMat2(mat3 m) {
+	mat2 r;
+	for(int i = 0; i < 2; i++) for(int j = 0; j < 2; j++)
+		r.col[i].dat[j] = m.col[i].dat[j];
+	return r;
+}
+
 mat4 matPersp(float fov, float near, float far, float aspect) {
 	mat4 r = {0};
 	
@@ -506,25 +520,41 @@ void transformPrint(transform t) {
 		t.scale.x, t.scale.y, t.scale.z);
 }
 
-float* mat4ExPosition(mat4* m) {
-	return (float*)(&m->col[3]);
+float3 mat4ExPosition(mat4* m) {
+	return (float3){m->col[3].x, m->col[3].y, m->col[3].z};
 }
 
-float* mat4ExForward(mat4* m) {
-	return (float*)(&m->col[2]);
+float3 mat4ExForward(mat4* m) {
+	return (float3){m->col[2].x, m->col[2].y, m->col[2].z};
 }
 
-float* mat4ExUp(mat4* m) {
-	return (float*)(&m->col[1]);
+float3 mat4ExUp(mat4* m) {
+	return (float3){m->col[1].x, m->col[1].y, m->col[1].z};
 }
 
-float* mat4ExRight(mat4* m) {
-	return (float*)(&m->col[0]);
+float3 mat4ExRight(mat4* m) {
+	return (float3){m->col[0].x, m->col[0].y, m->col[0].z};
+}
+
+float3 mat4TransformPoint(mat4 m, float3 v) {
+	float4 r = matVec4(m, (float4){v.x, v.y, v.z, 1.0f});
+	float3 res = {r.x, r.y, r.z};
+
+	if(fabsf(r.w) > EPSILON) {
+		res = vecDiv3(res, r.w);
+	}
+
+	return res;
+}
+
+float3 mat4TransformDir(mat4 m, float3 v) {
+	float4 r = matVec4(m, (float4){v.x, v.y, v.z, 0.0f});
+	return (float3){r.x, r.y, r.z};
 }
 
 mat4 mat4LightProjection(mat4* m) {
 	// extract sun position fro sun vector
-	float3 forward = *(float3*)mat4ExForward(m);
+	float3 forward = mat4ExForward(m);
 	float3 pos = vecMul3(forward, SUN_DISTANCE);
 
 	// create sun transform matrix
