@@ -22,16 +22,16 @@ void physics(scene* scn) {
 	}
 
 	// print the collisions TODO debug
+	printf("\n\n== Iteration ==\n");
 	collisionEvent* ev;
+	int collNum = 0;
 	while((ev = pollCollisionEvent(&phs->collisions))) {
-		// print collision event
-		printf("Collision between %p and %p\n",
-			ev->a, ev->b
-		);
-		printf("Point: "); vecPrint3(ev->hit.point);
-		printf(", Normal: "); vecPrint3(ev->hit.normal);
-		printf(", Penetration: %f\n\n", ev->hit.penetration);
+		printf("Collision %d\n", collNum++);
+		printf("Point:\t"); vecPrint3(ev->hit.point); printf("\n");
+		printf("Normal:\t"); vecPrint3(ev->hit.normal); printf("\n");
+		printf("Normal:\t%f\n\n", ev->hit.penetration);
 	}
+	printf("Total: %d collisions\n", collNum);
 
 	// TODO integration
 }

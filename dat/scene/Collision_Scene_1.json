@@ -9,15 +9,15 @@
 					"type" : "transform",
 					"value" : {
 						"position" : [
-							-1.713970,
+							-1.315495,
 							0.998407,
-							3.267534
+							4.786474
 						],
 						"rotation" : [
 							0.000000,
-							-0.359156,
+							-0.134078,
 							0.000000,
-							0.933277
+							0.990970
 						],
 						"scale" : [
 							1.000000,
@@ -182,7 +182,7 @@
 					"value" : {
 						"position" : [
 							1.000000,
-							1.000000,
+							2.000000,
 							1.000000
 						],
 						"rotation" : [
@@ -229,6 +229,67 @@
 					"value" : {
 						"shape" : 0.000000,
 						"skin" : 0.010000
+					}
+				}
+			],
+			"children" : []
+		},
+		{
+			"name" : "Test C",
+			"fields" : [
+				{
+					"name" : "Transform",
+					"type" : "transform",
+					"value" : {
+						"position" : [
+							-1.000000,
+							2.000000,
+							0.000000
+						],
+						"rotation" : [
+							0.000000,
+							0.000000,
+							0.000000,
+							1.000000
+						],
+						"scale" : [
+							1.000000,
+							1.000000,
+							1.000000
+						]
+					}
+				},
+				{
+					"name" : "Mesh",
+					"type" : "mesh",
+					"value" : {
+						"mesh" : "dat/model/sphere.obj",
+						"submesh" : 0.000000,
+						"slugs" : [
+							"default"
+						]
+					}
+				},
+				{
+					"name" : "Material",
+					"type" : "material",
+					"value" : [
+						"dat/material/natureland/ground_02.mtl"
+					]
+				},
+				{
+					"name" : "Rigid Body",
+					"type" : "rigidbody",
+					"value" : {
+						"mass" : 10.000000
+					}
+				},
+				{
+					"name" : "Collider",
+					"type" : "collider",
+					"value" : {
+						"shape" : 0.000000,
+						"skin" : 0.100000
 					}
 				}
 			],
