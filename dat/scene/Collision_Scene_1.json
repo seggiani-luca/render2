@@ -288,7 +288,7 @@
 					"name" : "Collider",
 					"type" : "collider",
 					"value" : {
-						"shape" : 0.000000,
+						"shape" : 1.000000,
 						"skin" : 0.010000
 					}
 				}

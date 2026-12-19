@@ -40,12 +40,12 @@ $(EX): $(SRC_OUT_C) $(LIB_OUT_C)
 	@echo "Linking objects ..."
 	@$(L) $(SRC_OUT_C) $(LIB_OUT_C) $(LFLAGS) $(OFLAGS) -o $@
 
-$(OUT)/%.o: $(SRC)/%.c | $(OUT)
+$(OUT)/%.o: $(SRC)/%.c $(SRC)/%.h| $(OUT)
 	@echo "Compiling source $< ..."
 	@mkdir -p $(dir $@)
 	@$(C) $(CFLAGS) $(CFLAGS_STRICT) $(OFLAGS) -c $< -o $@
 
-$(OUT)/%.o: $(LIB)/%.c | $(OUT)
+$(OUT)/%.o: $(LIB)/%.c $(LIB)/%.h | $(OUT)
 	@echo "Compiling lib source $< ..."
 	@mkdir -p $(dir $@)
 	@$(C) $(CFLAGS) $(OFLAGS) -c $< -o $@

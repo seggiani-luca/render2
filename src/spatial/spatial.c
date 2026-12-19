@@ -494,7 +494,7 @@ void swapDirtEvents(scene* scn) {
 	if(!scn) return;
 
 	// consume deletion events
-	for(int i = 0; i < scn->dirtWriteBuf.top; i++) {
+	for(size_t i = 0; i < scn->dirtWriteBuf.top; i++) {
 		dirtEvent* ev = &scn->dirtWriteBuf.buf[i];
 		if(ev->type == DIRT_DELETE) {
 			// free entity

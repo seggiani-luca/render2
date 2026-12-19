@@ -286,7 +286,7 @@ static int collideGJK(
 	updateSimplex(s, (simplexPoint){ aPoint, bPoint, mPoint }, &axis);
 
 	// enter main loop
-	for(;;) {
+	for(size_t i = 0; i < GJK_MAX_ITERS; i++) {
 		// Minkowski difference point
 		float3 aPoint = aSupport(axis, aCtx);
 		float3 bPoint = bSupport(vecNeg3(axis), bCtx);
@@ -298,6 +298,8 @@ static int collideGJK(
 		// update simplex
 		if(updateSimplex(s, (simplexPoint){ aPoint, bPoint, mPoint }, &axis)) return 1;
 	}
+
+	return 0;
 }
 
 // EPA helper to get face normals and return closest face
@@ -406,7 +408,7 @@ static void collideEPA(
 	// enter main loop
 	float3 minNormal;
 	float minDistance = INFINITY;
-	while(minDistance == INFINITY) {
+	for(size_t i = 0; (minDistance == INFINITY) && (i < EPA_MAX_ITERS); i++) {
 		// minimum face normal and distance 
 		minNormal = p->normals[minFace].normal;
 		minDistance = p->normals[minFace].distance;
@@ -507,6 +509,9 @@ static void collideEPA(
 			}
 		}
 	}
+
+	// sanitize 
+	if(minDistance == INFINITY) minDistance = EPA_TOLERANCE;
 
 	// get point in Minkowski space
 	float3 mPoint = vecMul3(minNormal, minDistance);

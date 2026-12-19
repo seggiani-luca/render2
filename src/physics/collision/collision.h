@@ -177,6 +177,12 @@ typedef int (*collisionFunc)(void* a, void* b, collisionHit* hit);
 // the actual collision function matrix. quite neat!
 extern collisionFunc collisionMatrix[3][3];
 
+// max GJK iterations
+#define GJK_MAX_ITERS 100
+
+// max EPA iterations
+#define EPA_MAX_ITERS 100
+
 // -- raycast
 
 // raycast on OBB

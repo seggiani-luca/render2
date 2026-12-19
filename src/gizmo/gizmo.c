@@ -148,7 +148,9 @@ extern scene* mainScene;
 void gizmoBVH(
 	mat4 view,
 	mat4 proj,
-	bvhNode* root
+	bvhNode* root,
+	color internalCol,
+	color leafCol
 ) {
 	if(root) {
 		// compute center / extent representation
@@ -156,14 +158,14 @@ void gizmoBVH(
 		float3 extent = aabbExtent(root->bounds); 
 
 		// color leaves differently
-		color col = (root->left || root->right) ? COLOR_ORANGE : COLOR_LIME;
+		color col = (root->left || root->right) ? internalCol : leafCol;
 
 		// gizmo it
 		drawCubeGizmo(view, proj, col, center, extent);
 
 		// descend
-		gizmoBVH(view, proj, root->left);
-		gizmoBVH(view, proj, root->right);
+		gizmoBVH(view, proj, root->left, internalCol, leafCol);
+		gizmoBVH(view, proj, root->right, internalCol, leafCol);
 	}
 }
 
@@ -171,6 +173,6 @@ void drawGizmos(mat4 view, mat4 proj) {
 	// create OpenGL objects if needed
 	if(!gizmoCtx.gl.shader) newGizmo();
 
-	// draw the scene's opaque rendering BVH
-	gizmoBVH(view, proj, mainScene->physics.index.bvh->root);
+	gizmoBVH(view, proj, mainScene->physics.index.bvh->root, COLOR_ORANGE, COLOR_LIME);
+	gizmoBVH(view, proj, mainScene->render.opaque.bvh->root, COLOR_TEAL, COLOR_RED);
 }

@@ -404,9 +404,9 @@ frustum cameraFrustum(mat4 camTrans, camera* camInfo, float aspect) {
 	float3 right   = mat4ExRight(&camTrans);
 
 	// get FOV info
-	float fov = getCameraFov(camInfo);
-    float nearHeight = 2 * tanf(fov / 2) * camInfo->nearPlane;
-    float farHeight = 2 * tanf(fov / 2) * camInfo->farPlane;
+	float fov = getCameraFov(camInfo) * DEG2RAD;
+    float nearHeight = 2.0f * tanf(fov / 2.0f) * camInfo->nearPlane;
+    float farHeight = 2.0f * tanf(fov / 2.0f) * camInfo->farPlane;
     float nearWidth = nearHeight * aspect;
     float farWidth = farHeight * aspect;
 

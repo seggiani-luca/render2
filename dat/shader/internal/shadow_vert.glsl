@@ -27,7 +27,7 @@ void main() {
     vec3 worldNormal = normalize(mat3(transpose(inverse(uModel))) * aNormal);
 
 	// add a normal offset to avoid acne
-    worldPos += worldNormal * 0.05;
+    worldPos += worldNormal * 0.02;
 
 	// calculate projected position seen from light
     gl_Position = uLight * vec4(worldPos, 1.0);

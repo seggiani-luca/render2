@@ -16,6 +16,7 @@ void physics(scene* scn) {
 
 	// step 1: integrate forces in velocities
 	while(spatialNext(&iter, (void**)&cur)) {
+		applyGravity(cur);
 		doVelocityIntegration(cur);
 	}
 

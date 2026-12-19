@@ -41,6 +41,25 @@ typedef struct rigidBody rigidBody;
 
 // -- scene
 
+// value of gravity
+#define GRAVITY 9.81f
+
+// restitution coefficient
+#define PHYSICS_RESTITUTION 0.0f
+
+// friction coefficient
+#define PHYSICS_FRICTION 0.2f
+
+// collision slop and correction
+#define POSITION_SLOP 0.001f
+#define POSITION_CORRECTION 0.2f
+
+// physics delta
+#define PHYSICS_DELTA (1.0f / 60.0f)
+
+// applies gravity 
+void applyGravity(physicsEntity* ent);
+
 // integrates forces into velocities
 void doVelocityIntegration(physicsEntity* ent);
 
