@@ -1,11 +1,11 @@
 #ifndef PHYSICS_H
 #define PHYSICS_H
 
+#include "integration/integration.h"
 #include "collision/collision.h"
 
 // forward declaration of scene 
 typedef struct scene scene;
-
 
 // -- constants
 
@@ -26,33 +26,6 @@ typedef struct scene scene;
 // simulates physics on a scene
 void physics(scene* scn);
 
-// -- objects
-
-// definition of rigid body
-struct rigidBody {
-	// mass of body
-	float mass;
-};
-typedef struct rigidBody rigidBody;
-
-// types of colliders
-typedef enum {
-	COLLIDER_BOX       = 0,
-	COLLIDER_ELLIPSOID = 1,
-	COLLIDER_MESH      = 2,
-	COLLIDER_SHAPES
-} colliderShape;
-
-// definition of collider
-struct collider {
-	// skin thickness of collider
-	float skin;
-
-	// shape of collider
-	colliderShape shape;
-};
-typedef struct collider collider;
-
 // physics buffer size
 #define PHYSICS_SIZE_STEP 1024
 
@@ -63,6 +36,9 @@ struct physicsEntity {
 	// entity id
 	uint32_t id;
 
+	// entity transform
+	transform* transformField;
+
 	// entity transformation
 	mat4 transform;
 
@@ -71,24 +47,6 @@ struct physicsEntity {
 
 	// collider of entity
 	collider* collider;
-	
-	// struct for collision-specific data
-	struct {
-		// local collision bounds
-		union {
-			obb box;
-			ellipsoid ellipsoid;
-			meshCollider mesh;
-		} local;
-
-		// global collision bounds 
-		aabb global;
-	} collision;
-
-	// struct for integration-specific data
-	struct {
-
-	} integral;
 };
 
 // a physics view of a scene

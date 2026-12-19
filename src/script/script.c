@@ -262,7 +262,7 @@ value* nativeSetField(arena* a, environment* env, value* args) {
 	setFieldValue(fld, val);
 
 	// flag dirty
-	dirtScene(curEnt, DIRT_MODIFY);
+	dirtScene(curEnt->id, DIRT_MODIFY);
 
 	return makeNil();
 }

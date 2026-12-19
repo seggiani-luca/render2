@@ -616,8 +616,9 @@ VTABLE(rigidBody)
 
 field* rigidBodyNew(const char* name) {
 	ALLOC_FIELD(rigidBody)
+	f->val = (rigidBody){0};
 	f->val.mass = 10;
-
+	
 	return (field*)f;
 }
 
@@ -642,6 +643,7 @@ VTABLE(collider)
 
 field* colliderNew(const char* name) {
 	ALLOC_FIELD(collider)
+	f->val = (collider){0};
 	f->val.skin = 0.1;
 	f->val.shape = COLLIDER_BOX;
 

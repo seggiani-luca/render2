@@ -37,11 +37,11 @@ scene* newScene(const char* name) {
 	newRenderScene(s);
 	newPhysicsScene(s);
 
-	// initialize dirt buffer
+	// initialize dirt buffers
 	s->reborn = 1;
 	s->dirty = 0;
-	s->dirtBuf.top= 0;
-	s->dirtBuf.capacity = 0;
+	s->dirtReadBuf = (dirtEventBuffer){0};
+	s->dirtWriteBuf = (dirtEventBuffer){0};
 
 	return s;
 }
@@ -49,9 +49,14 @@ scene* newScene(const char* name) {
 void resetScene(scene* s) {
 	if(!s) return;
 	
+	// reset views
 	resetScriptScene(s);
 	resetRenderScene(s);
 	resetPhysicsScene(s);
+
+	// reset dirt buffers
+	resetDirtEvents(s);
+	s->dirty = 0;
 
 	s->reborn = 1;
 }
@@ -70,8 +75,10 @@ void birthScene(scene* s) {
         addDirtEvent(s, cur->id, DIRT_CREATE);
     } while(scIterNext(&iter));
 
+	// initialize event buffers
+	swapDirtEvents(s);
 	s->reborn = 0;
-	s->dirty = 1;
+	s->dirty = s->dirtReadBuf.top > 0;
 }
 
 // dirt all descendants of an entity
@@ -84,15 +91,15 @@ static void dirtDescendants(entity* ent, dirtEventType type) {
 	}
 }
 
-void dirtScene(entity* ent, dirtEventType type) {
+void dirtScene(uint32_t entId, dirtEventType type) {
+	entity* ent = entityFromId(entId);
     if(!ent) return;
 
 	// get owner
     scene* scn = ownerScene(ent);
     if(!scn) return;
 
-	// set dirt state
-    scn->dirty = 1;
+	// record event in write buffer (swapped in at cleanScene)
     addDirtEvent(scn, ent->id, type);
 
 	// on moves, propagate down
@@ -101,8 +108,8 @@ void dirtScene(entity* ent, dirtEventType type) {
 }
 
 void cleanScene(scene* s) {
-	resetDirtEvents(s);
-	s->dirty = 0;
+	swapDirtEvents(s);
+	s->dirty = s->dirtReadBuf.top > 0;
 }
 
 void initDefaultScene(scene* s) {

@@ -37,6 +37,9 @@ aabb aabbUnion(aabb a, aabb b);
 // surface area, useful for BVH insertion heuristics
 float aabbSurfaceArea(aabb box);
 
+// are two AABBs equal?
+int aabbEqual(aabb a, aabb b);
+
 // gets the AABB of an OBB obtained by transforming an AABB 
 aabb aabbToWorld(aabb box, mat4 transform);
 
@@ -197,6 +200,9 @@ int addDirtEvent(scene* scn, uint32_t id, dirtEventType type);
 
 // poll dirt event from buffer
 dirtEvent* pollDirtEvent(scene* scn);
+
+// swap dirt event read/write buffers (clearing old read buffer)
+void swapDirtEvents(scene* scn);
 
 // reset dirt event buffer 
 void resetDirtEvents(scene* scn);

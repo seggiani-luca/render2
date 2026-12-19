@@ -42,9 +42,14 @@ struct scene {
 	// should the scene be initialized?
 	int reborn;
 
-	// change state
+	// is scene dirty? 
 	int dirty;
-	dirtEventBuffer dirtBuf;
+
+	// dirt event read buffer
+	dirtEventBuffer dirtReadBuf;
+	
+	// dirt event write buffer
+	dirtEventBuffer dirtWriteBuf;
 };
 typedef struct scene scene;
 
@@ -52,7 +57,8 @@ typedef struct scene scene;
 scene* newScene(const char* name);
 
 // dirties up a scene, notifies of a change
-void dirtScene(entity* ent, dirtEventType type);
+// a DIRT_DELETE should eventually delete later
+void dirtScene(uint32_t entId, dirtEventType type);
 
 // cleans a scene 
 void cleanScene(scene* s);

@@ -101,7 +101,7 @@ void addChildGui(window* win) {
 		ctx->in.dataSet = 0;
 		
 		// flag dirty
-		dirtScene(new, DIRT_MOVE);
+		dirtScene(new->id, DIRT_MOVE);
 
 		// should close
 		glfwSetWindowShouldClose(win->gl, 1);
@@ -185,7 +185,7 @@ void addChildGui(window* win) {
 			if(new) appendChild(ent, new);
 
 			// flag dirty
-			dirtScene(new, DIRT_CREATE);
+			dirtScene(new->id, DIRT_CREATE);
 
 			// should close
 			glfwSetWindowShouldClose(win->gl, 1);
@@ -394,12 +394,11 @@ void sceneGui(window* win) {
 				// make sure to update inspector
 				changeEntityCallback(inspectorWin, NULL);
 	
-				// flag dirty
-				dirtScene(cur, DIRT_DELETE);
+				// flag dirty, will delete later
+				dirtScene(cur->id, DIRT_DELETE);
 	
 				// remove entity from parent 
 				removeChild(cur->parent, cur);
-				freeEntity(cur);
 	
 				// tree is not really valid anymore, redraw at next iteration
 				return;
@@ -421,7 +420,7 @@ void sceneGui(window* win) {
 					sCtx->moving = NULL;
 				
 					// flag dirty
-					dirtScene(cur, DIRT_MOVE);
+					dirtScene(cur->id, DIRT_MOVE);
 				}
 				else {
 					// view

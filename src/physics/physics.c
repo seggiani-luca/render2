@@ -1,5 +1,6 @@
 #include "physics.h"
 #include "../scene/scene.h"
+#include "integration/integration.h"
 #include <strings.h>
 
 // -- simulation
@@ -9,31 +10,41 @@ void physics(scene* scn) {
 
 	physicsScene* phs = &scn->physics;
 
-	// reset collision events
-	resetCollisionEvents(&phs->collisions);
-
-	// first get an iterator on all entities in the physics phase
+	// get an iterator on all entities in the physics phase
 	spatialIter iter = spatialAll(&phs->index);
 	physicsEntity* cur = NULL;
 
-	// get all collisions
+	// step 1: integrate forces in velocities
+	while(spatialNext(&iter, (void**)&cur)) {
+		doVelocityIntegration(cur);
+	}
+
+	// step 2: get all collisions	
+	resetCollisionEvents(&phs->collisions);
 	while(spatialNext(&iter, (void**)&cur)) {
 		doEntityCollision(&phs->index, &phs->collisions, cur);
 	}
 
-	// print the collisions TODO debug
-	printf("\n\n== Iteration ==\n");
-	collisionEvent* ev;
-	int collNum = 0;
-	while((ev = pollCollisionEvent(&phs->collisions))) {
-		printf("Collision %d\n", collNum++);
-		printf("Point:\t"); vecPrint3(ev->hit.point); printf("\n");
-		printf("Normal:\t"); vecPrint3(ev->hit.normal); printf("\n");
-		printf("Penetration:\t%f\n\n", ev->hit.penetration);
-	}
-	printf("Total: %d collisions\n", collNum);
+	// step 3: resolve collisions
+	doResolveCollisions(&phs->collisions);
 
-	// TODO integration
+	// step 4: integrate velocities in positions
+	while(spatialNext(&iter, (void**)&cur)) {
+		doPositionIntegration(cur);
+	}
+
+	// transfer events scene state
+	while(spatialNext(&iter, (void**)&cur)) {
+		// only for dynamics
+		if(!cur->rigidbody) continue;
+
+		// translate and orient
+		cur->transformField->position = cur->rigidbody->position;
+		cur->transformField->rotation = cur->rigidbody->orientation;
+
+		// signal movement
+		dirtScene(cur->id, DIRT_MOVE);
+	}
 }
 
 // -- spatial index
@@ -69,12 +80,16 @@ void* physicsFilter(
 	// create entity
     physicsEntity* pent = xmalloc(sizeof(physicsEntity));
 	pent->id = ent->id;
+	pent->transformField = &((transformField*)transformF)->val;
     pent->transform = transform;
 	pent->rigidbody = rbF ? &rbF->val : NULL;
 	pent->collider = &colF->val;
 
 	// create collision and bounds
 	precomputeEntityCollision(pent, sm);
+
+	// create integration properties
+	precomputeEntityIntegration(pent, sm);
 
     return pent;
 }
@@ -101,7 +116,7 @@ aabb physicsBounds(
 ) {
     physicsEntity* pent = ent;
 	
-	return pent->collision.global;
+	return pent->collider->global;
 }
 
 // physics spatial callabacks 

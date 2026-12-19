@@ -73,6 +73,16 @@ float3 aabbExtent(aabb box) {
 	);
 }
 
+int aabbEqual(aabb a, aabb b) {
+    return
+        a.lower.x == b.lower.x &&
+        a.lower.y == b.lower.y &&
+        a.lower.z == b.lower.z &&
+        a.upper.x == b.upper.x &&
+        a.upper.y == b.upper.y &&
+        a.upper.z == b.upper.z;
+}
+
 aabb aabbToWorld(aabb box, mat4 transform) {
 	// compute center / extent representation
 	float3 center = aabbCenter(box);
@@ -324,6 +334,9 @@ bvhNode* bvhUpdate(
 	if(!tree) return 0;
 	if(!node) return 0;
 
+	// check if the bounds have actually changed
+	if(aabbEqual(bounds, node->bounds)) return node;
+
 	// only leaves
 	if(node->left || node->right) return 0;
 
@@ -442,8 +455,8 @@ void bvhPrint(spatialBvh* tree) {
 int addDirtEvent(scene* scn, uint32_t id, dirtEventType type) {
 	if(!scn) return 0;	
 	
-	// get buffer
-	dirtEventBuffer* buf = &scn->dirtBuf;
+	// get write buffer
+	dirtEventBuffer* buf = &scn->dirtWriteBuf;
 
 	// full?
     if(buf->top == buf->capacity) {
@@ -464,8 +477,8 @@ int addDirtEvent(scene* scn, uint32_t id, dirtEventType type) {
 dirtEvent* pollDirtEvent(scene* scn) {
 	if(!scn) return NULL;
 	
-	// get buffer
-	dirtEventBuffer* buf = &scn->dirtBuf;
+	// get read buffer
+	dirtEventBuffer* buf = &scn->dirtReadBuf;
 	static size_t idx = 0;
 
 	// auto prime
@@ -477,21 +490,41 @@ dirtEvent* pollDirtEvent(scene* scn) {
 	return &buf->buf[idx++];
 }
 
+void swapDirtEvents(scene* scn) {
+	if(!scn) return;
+
+	// consume deletion events
+	for(int i = 0; i < scn->dirtWriteBuf.top; i++) {
+		dirtEvent* ev = &scn->dirtWriteBuf.buf[i];
+		if(ev->type == DIRT_DELETE) {
+			// free entity
+			entity* ent = entityFromId(ev->id);
+			free(ent);
+		}
+	}
+
+	// clear consumed read buffer
+	scn->dirtReadBuf.top = 0;
+
+	// swap read and write buffers
+	dirtEventBuffer tmp = scn->dirtReadBuf;
+	scn->dirtReadBuf = scn->dirtWriteBuf;
+	scn->dirtWriteBuf = tmp;
+}
+
 void resetDirtEvents(scene* scn) {
 	if(!scn) return;	
 	
-	// get buffer
-	dirtEventBuffer* buf = &scn->dirtBuf;
-
-	// reset it
-	buf->top = 0;
+	// reset both buffers
+	scn->dirtReadBuf.top = 0;
+	scn->dirtWriteBuf.top = 0;
 }
 
 void freeDirtEvents(scene* scn) {
-	// get buffer
-	dirtEventBuffer* buf = &scn->dirtBuf;
+	if(!scn) return;
 
-	free(buf->buf);
+	free(scn->dirtReadBuf.buf);
+	free(scn->dirtWriteBuf.buf);
 }
 
 // -- spatial map
@@ -772,89 +805,81 @@ spatialIndex newSpatialIndex(spatialCallbacks* cbacks) {
 	return idx;
 }
 
+// update BVH bounds for an existing proxy
+static void updateProxyBounds(
+	scene* scn,
+	spatialIndex* idx,
+	spatialProxy* proxy
+) {
+	// get the updated bounds
+	aabb bounds = idx->cbacks->bounds(
+		scn, proxy->entity, idx->cbacks->ctx
+	);
+
+	// check if the bounds are empty
+	if(areEmptyBounds(bounds)) {
+		// if it was in BVH, remove from it
+		if(proxy->bvh) bvhRemove(idx->bvh, proxy->bvh);
+
+		proxy->bvh = NULL;
+	} else {
+		// if it was in BVH, update in it
+		if(proxy->bvh) proxy->bvh = bvhUpdate(
+			idx->bvh, proxy->bvh, proxy->id, bounds
+		);
+
+		// otherwise add to it
+		else proxy->bvh = bvhAdd(idx->bvh, proxy->id, bounds);
+	}
+}
+
 void updateSpatialIndex(scene* scn, spatialIndex* idx) {
 	// poll changes
 	dirtEvent* ev;
 	while((ev = pollDirtEvent(scn))) {
-		// filter entity if needed
-		void* ent = NULL;
-		if(ev->type != DIRT_DELETE) {
-			ent = idx->cbacks->filter(
-				scn,
-				entityFromId(ev->id),
-				idx->cbacks->ctx
-			);
-		}
+		// check if we already tracked this entity
+		spatialProxy* proxy = mapGet(idx->map, ev->id);
 
 		// update map
 		switch(ev->type) {
 
-			// MODIFY and MOVE are handled the same: the difference is that
-			// MOVE gets propagated upwards to parents when marked 
+			// MOVE means the entity moved, without changing its components
 			case DIRT_MOVE:
-			case DIRT_MODIFY: {
-				// first check if we already tracked this entity
-				spatialProxy* proxy = mapGet(idx->map, ev->id);
+			// MODIFY means anything might have happened, filter the entity and recompute bounds
+			case DIRT_MODIFY:
+			// CREATE means the entity was never seen before in the index
+			case DIRT_CREATE: {
+				// filter entity
+				void* ent = idx->cbacks->filter(
+					scn,
+					entityFromId(ev->id),
+					idx->cbacks->ctx
+				);
 
-				// if we did, get the current BVH node
-				bvhNode* node = proxy ? proxy->bvh : NULL;
-
-				// entity means we should add
+				// entity existing means we should add / modify it
 				if(ent) {
-					// update the map 
-					spatialProxy* newProxy = mapSet(idx->map, ev->id, ent, idx->cbacks);
+					// update the map
+					proxy = mapSet(idx->map, ev->id, ent, idx->cbacks);
 
-					// get the updated bounds 
-					aabb bounds = idx->cbacks->bounds(scn, ent, idx->cbacks->ctx);
+					// get the updated bounds and update the BVH
+					updateProxyBounds(scn, idx, proxy);
 
-					// check if the bounds are empty 
-					if(areEmptyBounds(bounds)) {
-						// if it was in BVH, remove from it 
-						if(node) bvhRemove(idx->bvh, node);
-						newProxy->bvh = NULL;
-					} else {
-						// if it was in BVH, update in it 
-						if(node) newProxy->bvh = bvhUpdate(idx->bvh, node, ev->id, bounds);
-
-						// otherwise add to it
-						else     newProxy->bvh = bvhAdd(idx->bvh, ev->id, bounds);
-					}
-
-				// NULL entity means it's not to be tracked anymore:
-				// if we tracked it, remove it
+				// NULL entity means it's not to be tracked anymore: if we tracked it, remove it
 				} else if(proxy) {
 					// remove from BVH if present
-					if(node) bvhRemove(idx->bvh, node);
+					if(proxy->bvh) bvhRemove(idx->bvh, proxy->bvh);
 
 					// remove from map
 					mapRemove(idx->map, ev->id, idx->cbacks);
 				}
 			} break;
 
-			// CREATE means the entity was never seen before in the index
-			case DIRT_CREATE: {
-				if(ent) {
-					// add to the the map 
-					spatialProxy* newProxy = mapSet(idx->map, ev->id, ent, idx->cbacks);
-
-					// get the bounds
-					aabb bounds = idx->cbacks->bounds(scn, ent, idx->cbacks->ctx);
-
-					// check if the bounds are empty: if they aren't, add to BVH
-					if(!areEmptyBounds(bounds)) newProxy->bvh = bvhAdd(idx->bvh, ev->id, bounds);
-
-					// otherwise don't
-					else                        newProxy->bvh = NULL;
-				}
-			} break;
-
 			// DELETE means we deleted this entity
 			case DIRT_DELETE: {
-				// first check if we already tracked this entity
-				spatialProxy* proxy = mapGet(idx->map, ev->id);
-				if(!proxy) break; 
+				// if we didn't track it, do nothing
+				if(!proxy) break;
 
-				// remove from BVH if it was there 
+				// remove from BVH if it was there
 				if(proxy->bvh) bvhRemove(idx->bvh, proxy->bvh);
 
 				// remove from map

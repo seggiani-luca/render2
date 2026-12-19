@@ -444,7 +444,7 @@ void addFieldGui(window* win) {
 			appendField(ent, f->ctor(name));
 
 			// flag dirty
-			dirtScene(ent, DIRT_MODIFY);
+			dirtScene(ent->id, DIRT_MODIFY);
 
 			// should close
 			glfwSetWindowShouldClose(win->gl, 1);
@@ -544,7 +544,7 @@ void entityGui(window* win) {
 				removeField(ent, f->name);
 				
 				// flag dirty
-				dirtScene(ent, DIRT_MODIFY);
+				dirtScene(ent->id, DIRT_MODIFY);
 			} break;
 			case MODIFY: {
 				if(f->vtable == &scriptFieldVtable) {
@@ -552,11 +552,11 @@ void entityGui(window* win) {
 				}
 
 				// flag dirty
-				dirtScene(ent, DIRT_MODIFY);
+				dirtScene(ent->id, DIRT_MODIFY);
 			} break;
 			case MOVE: {
 				// flag extra dirty
-				dirtScene(ent, DIRT_MOVE);
+				dirtScene(ent->id, DIRT_MOVE);
 			} break;
 			default: break;
 		}

@@ -5,6 +5,82 @@
 #include "../../data/mesh/mesh.h"
 #include "../../math/math.h"
 
+// forward declaration for physics events
+typedef struct physicsEntity physicsEntity;
+
+// -- primitives
+
+// typedef of OBB box
+typedef struct {
+	float3 center;
+	float3 extent;
+	mat3 transform;
+} obb;
+
+// typedef of ellipsoid 
+typedef struct {
+	float3 center;
+	float3 radii;
+	mat3 transform;
+} ellipsoid;
+
+// typedef of mesh collider
+typedef struct {
+	meshSubmesh* submesh;
+	mat4 transform;
+} meshCollider;
+
+// -- objects
+
+// types of colliders
+typedef enum {
+	COLLIDER_BOX       = 0,
+	COLLIDER_ELLIPSOID = 1,
+	COLLIDER_MESH      = 2,
+	COLLIDER_SHAPES
+} colliderShape;
+
+// key for collider, associates a collider to an entity 
+typedef struct {
+	// submesh the collider is based on
+    meshSubmesh* submesh;
+
+	// shape of collider
+    colliderShape shape;
+
+	// skin of collider
+    float skin;
+} colliderKey;
+
+// definition of collider
+struct collider {
+	// skin thickness of collider
+	float skin;
+
+	// shape of collider
+	colliderShape shape;
+
+	// local computed collision bounds
+	union {
+		obb box;
+		ellipsoid ellipsoid;
+		meshCollider mesh;
+	} local;
+
+	// global computed collision bounds 
+	aabb global;
+	
+	// cached center offset of local bounsd
+	float3 centerOffset;
+
+	// cached local bounds of collider
+	aabb localBounds;
+	
+	// key for this collider 
+	colliderKey key;
+};
+typedef struct collider collider;
+
 // -- results
 
 // typedef of collision result
@@ -25,9 +101,6 @@ typedef struct {
 } rayHit;
 
 // -- buffer
-
-// forward declaration for physics events
-typedef struct physicsEntity physicsEntity;
 
 // collision event
 struct collisionEvent {
@@ -71,29 +144,6 @@ void resetCollisionEvents(collisionEventBuffer* buf);
 
 // free collision event buffer 
 void freeCollisionEvents(collisionEventBuffer* buf);
-
-
-// -- primitives
-
-// typedef of OBB box
-typedef struct {
-	float3 center;
-	float3 extent;
-	mat3 transform;
-} obb;
-
-// typedef of ellipsoid 
-typedef struct {
-	float3 center;
-	float3 radii;
-	mat3 transform;
-} ellipsoid;
-
-// typedef of mesh collider
-typedef struct {
-	meshSubmesh* submesh;
-	mat4 transform;
-} meshCollider;
 
 // -- collision
 

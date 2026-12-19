@@ -508,6 +508,42 @@ static void collideEPA(
 		}
 	}
 
+	// get point in Minkowski space
+	float3 mPoint = vecMul3(minNormal, minDistance);
+	size_t f = minFace * 3;
+
+	simplexPoint* v0 = &p->vertices[p->faces[f]];
+	simplexPoint* v1 = &p->vertices[p->faces[f + 1]];
+	simplexPoint* v2 = &p->vertices[p->faces[f + 2]];
+
+	mat3 pointMat = (mat3){
+		v0->m.x, v0->m.y, v0->m.z,
+		v1->m.x, v1->m.y, v1->m.z,
+		v2->m.x, v2->m.y, v2->m.z,
+	};
+	mat3 invPointMat = matInv3(pointMat);
+
+	// get barycentric coordinates
+	float3 bar = matVec3(invPointMat, mPoint);
+
+	// now we can compute point in A and B 
+	float3 aPoint = vecAdd3(vecAdd3(
+			vecMul3(v0->a, bar.x),
+			vecMul3(v1->a, bar.y)
+		),
+		vecMul3(v2->a, bar.z)
+	);
+
+	float3 bPoint = vecAdd3(vecAdd3(
+			vecMul3(v0->b, bar.x),
+			vecMul3(v1->b, bar.y)
+		),
+		vecMul3(v2->b, bar.z)
+	);
+
+	// interpolate
+	*point = vecDiv3(vecAdd3(aPoint, bPoint), 2.0f);
+
 	// return collision data
 	*normal = minNormal;
 	*penetration = minDistance + EPA_TOLERANCE;
@@ -576,6 +612,8 @@ int collideBoxMesh(void* av, void* bv, collisionHit* result) {
 	obb* a = av;
 	meshCollider* b = bv;
 
+	// TODO mesh bvh
+
 	return 1;
 }
 
@@ -595,6 +633,8 @@ int collideEllipsoidEllipsoid(void* av, void* bv, collisionHit* result) {
 int collideEllipsoidMesh(void* av, void* bv, collisionHit* result) {
 	ellipsoid* a = av;
 	meshCollider* b = bv;
+	
+	// TODO mesh bvh
 
 	return 1;
 }
@@ -603,6 +643,8 @@ int collideMeshMesh(void* av, void* bv, collisionHit* result) {
 	meshCollider* a = av;
 	meshCollider* b = bv;
 
+	// TODO mesh bvh
+	
 	return 1;
 }
 
@@ -628,7 +670,7 @@ void doEntityCollision(
     physicsEntity* ent
 ) {
     // query overlapping bounds
-    spatialIter iter = spatialQuery(index, bvhQueryAABB, &ent->collision.global);
+    spatialIter iter = spatialQuery(index, bvhQueryAABB, &ent->collider->global);
     physicsEntity* cur;
 
     while(spatialNext(&iter, (void**)&cur)) {
@@ -647,8 +689,8 @@ void doEntityCollision(
 
 		// call collision handler with correct argument order
         int collided = !neg
-			? func(&ent->collision, &cur->collision, &hit)
-			: func(&cur->collision, &ent->collision, &hit);
+			? func(&ent->collider->local, &cur->collider->local, &hit)
+			: func(&cur->collider->local, &ent->collider->local, &hit);
 
 		// collided?
         if(!collided) continue;
@@ -659,77 +701,98 @@ void doEntityCollision(
     }
 }
 
-void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
-	// get mesh bounds
-	aabb meshBounds = sm->bounds;
-
-	// add collider skin
-	float skin = pent->collider->skin;
-	meshBounds.lower = vecSub3(meshBounds.lower,
-		(float3){ skin, skin, skin }
-	);
-	meshBounds.upper = vecAdd3(meshBounds.upper,
-		(float3){ skin, skin, skin }
-	);
-
-	// distinguish collider types
-	switch(pent->collider->shape) {
-		case COLLIDER_BOX: {
-			// get center / extent representation
-			float3 center = aabbCenter(meshBounds);
-			float3 extent = aabbExtent(meshBounds);
-
-			// transform origin
-			mat4 transform = matMul4(translationToMat4(center), pent->transform);
-			meshBounds.lower = vecSub3(meshBounds.lower, center);
-			meshBounds.upper = vecSub3(meshBounds.upper, center);
-
-			// the OBB centered on the entity
-			pent->collision.local.box.extent = extent; 
-
-			// convert transform to only rotation / scale
-			pent->collision.local.box.transform = mat4ToMat3(transform);
-			
-			// extract center
-			pent->collision.local.box.center = mat4ExPosition(&transform);
-			
-			// compute bounds
-			pent->collision.global = aabbToWorld(meshBounds, transform);
-		} break;
-
-		case COLLIDER_ELLIPSOID: {
-			// get center / extent representation
-			float3 center = aabbCenter(meshBounds);
-			float3 extent = aabbExtent(meshBounds);
-
-			// transform origin
-			mat4 transform = matMul4(translationToMat4(center), pent->transform);
-
-			// the ellipsoid centered on the entity, precompute radius
-			pent->collision.local.ellipsoid.radii = extent; 
-
-			// convert transform to only rotation / scale
-			pent->collision.local.ellipsoid.transform = mat4ToMat3(transform);
-			
-			// extract center
-			pent->collision.local.ellipsoid.center = mat4ExPosition(&transform);
-			
-			// compute bounds
-			pent->collision.global = aabbToWorld(
-				(aabb){ vecNeg3(extent), extent },
-				transform
-			);
-		} break;
-
-		case COLLIDER_MESH: {
-			// simply, the mesh itself
-			pent->collision.local.mesh.submesh = sm;
-			pent->collision.local.mesh.transform = pent->transform;
-			
-			// compute bounds
-			pent->collision.global = aabbToWorld(meshBounds, pent->transform);
-		} break;
-		default: break;
-	}
+// helper for collider key comparison
+static int colliderKeyEqual(colliderKey a, colliderKey b) {
+    return a.submesh == b.submesh &&
+           a.shape == b.shape &&
+           a.skin == b.skin;
 }
 
+// helper for entity collision precomputation that updates transform
+void updateEntityCollisionTransform(physicsEntity* pent) {
+    collider* col = pent->collider;
+
+    // apply center offset to entity transform
+    mat4 transform = matMul4(
+        translationToMat4(col->centerOffset),
+        pent->transform
+    );
+
+    switch(col->shape) {
+        case COLLIDER_BOX:
+            col->local.box.transform = mat4ToMat3(transform);
+            col->local.box.center = mat4ExPosition(&transform);
+            break;
+
+        case COLLIDER_ELLIPSOID:
+            col->local.ellipsoid.transform = mat4ToMat3(transform);
+            col->local.ellipsoid.center = mat4ExPosition(&transform);
+            break;
+
+        case COLLIDER_MESH:
+            col->local.mesh.transform = pent->transform;
+            break;
+
+        default:
+            break;
+    }
+
+    // compute global bounds
+	col->global = aabbToWorld(col->localBounds, transform);
+}
+
+void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
+	// consult cache, on miss recompute
+	colliderKey newKey = (colliderKey){
+		.submesh = sm,
+		.skin = pent->collider->skin,
+		.shape = pent->collider->shape
+	};
+	if(!colliderKeyEqual(pent->collider->key, newKey)) {
+		pent->collider->key = newKey;
+
+		// get mesh bounds
+		aabb bounds = sm->bounds;
+
+		// add collider skin
+		float3 skin = {
+			pent->collider->skin,
+			pent->collider->skin,
+			pent->collider->skin
+		};
+		bounds.lower = vecSub3(bounds.lower, skin);
+		bounds.upper = vecAdd3(bounds.upper, skin);
+
+		// get center / extent representation
+		pent->collider->centerOffset = aabbCenter(bounds);
+		float3 extent = aabbExtent(bounds);
+
+		// distinguish collider types
+		switch(pent->collider->shape) {
+			case COLLIDER_BOX:
+				pent->collider->local.box.extent = extent;
+				break;
+
+			case COLLIDER_ELLIPSOID:
+				pent->collider->local.ellipsoid.radii = extent;
+				break;
+
+			case COLLIDER_MESH:
+				pent->collider->local.mesh.submesh = sm;
+				break;
+
+			default:
+				break;
+		}
+
+		// cache local bounds relative to collider center
+		pent->collider->localBounds = (aabb) {
+			vecSub3(bounds.lower, pent->collider->centerOffset),
+			vecSub3(bounds.upper, pent->collider->centerOffset)
+		};
+	}
+
+    // always update world transform
+    updateEntityCollisionTransform(pent);
+	
+}
