@@ -29,7 +29,7 @@ void physics(scene* scn) {
 		printf("Collision %d\n", collNum++);
 		printf("Point:\t"); vecPrint3(ev->hit.point); printf("\n");
 		printf("Normal:\t"); vecPrint3(ev->hit.normal); printf("\n");
-		printf("Normal:\t%f\n\n", ev->hit.penetration);
+		printf("Penetration:\t%f\n\n", ev->hit.penetration);
 	}
 	printf("Total: %d collisions\n", collNum);
 

@@ -110,7 +110,10 @@ float3 ellipsoidSupport(float3 axis, void* ctx) {
 #define EPA_MAX_VERTICES 128
 
 // max faces for EPA
-#define EPA_MAX_FACES    256
+#define EPA_MAX_FACES 256
+
+// EPA tolerance
+#define EPA_TOLERANCE 0.001f
 
 // struct for polytope point
 typedef struct {
@@ -246,10 +249,10 @@ int updateSimplex(polytope* s, simplexPoint point, float3* axis) {
 
 	// add point
     s->a = point;
-    if(s->size < 4) s->size++;
+    if(s->vertexCount < 4) s->vertexCount++;
 
 	// call dimensional handler
-    switch(s->size) {
+    switch(s->vertexCount) {
         case 1:
 			// simply invert the point
             *axis = vecNeg3(point.m);
@@ -266,7 +269,7 @@ int updateSimplex(polytope* s, simplexPoint point, float3* axis) {
 static int collideGJK(
 	supportFunction aSupport, supportFunction bSupport,
 	void* aCtx              , void* bCtx,
-	simplex* s // simplex for EPA, has to be zero-initialized
+	polytope* s // simplex for EPA, has to be zero-initialized
 ) {
 	// random first axis
 	float3 axis = (float3){ 1.0f, 0.0f, 0.0f };
@@ -297,19 +300,92 @@ static int collideGJK(
 	}
 }
 
+// EPA helper to get face normals and return closest face
+static void getFaceNormals(
+	polytope* p,
+	polytopeNormal* normals, size_t* normalCount,
+	size_t* faces, size_t faceCount,
+	size_t* minFace
+) {
+	size_t minTriangle = 0;
+	float minDistance = INFINITY;
+
+	// go through faces
+	for(size_t i = 0; i < faceCount; i++) {
+		size_t f = i * 3;
+
+		float3 a = p->vertices[faces[f    ]].m;
+		float3 b = p->vertices[faces[f + 1]].m;
+		float3 c = p->vertices[faces[f + 2]].m;
+
+		// compute normal
+		float3 normal = vecNormalized3(vecCross3(
+			vecSub3(b, a),
+			vecSub3(c, a)
+		));
+		float distance = vecDot3(normal, a);
+
+		if(distance < 0) {
+			normal = vecNeg3(normal);
+			distance *= -1;
+		}
+
+		// emplace normal
+		normals[(*normalCount)++] = (polytopeNormal){
+		    .normal = normal,
+		    .distance = distance
+		};
+
+		// keep track of closest
+		if(distance < minDistance) {
+			minTriangle = i;
+			minDistance = distance;
+		}
+	}
+
+	*minFace = minTriangle;
+}
+
+// EPA helper to add unique edge
+static void addIfUnique(
+	size_t* uniqueEdges,
+	size_t* uniqueEdgeCount,
+	polytope* p,
+	size_t edge1,
+	size_t edge2
+) {
+	// get edges
+    size_t a = p->faces[edge1];
+    size_t b = p->faces[edge2];
+
+    for(size_t i = 0; i < *uniqueEdgeCount; i += 2) {
+        if(uniqueEdges[i] == b && uniqueEdges[i + 1] == a) {
+            // reverse edge already exists: remove it
+            for(size_t j = i; j + 2 < *uniqueEdgeCount; j += 2) {
+                uniqueEdges[j] = uniqueEdges[j + 2];
+                uniqueEdges[j + 1] = uniqueEdges[j + 3];
+            }
+
+            *uniqueEdgeCount -= 2;
+            return;
+        }
+    }
+
+    // no reverse edge: append this edge
+    uniqueEdges[*uniqueEdgeCount] = a;
+    uniqueEdges[*uniqueEdgeCount + 1] = b;
+    *uniqueEdgeCount += 2;
+}
+
 // implementation of the EPA collision point estimation algorithm
-static int collideEPA(
+static void collideEPA(
 	supportFunction aSupport, supportFunction bSupport,
 	void* aCtx              , void* bCtx,
-	simplex* s,         // simplex from GJK
+	polytope* p,        // simplex from GJK
 	float3* point,      // collision point
 	float3* normal,     // collision normal
 	float* penetration  // collision penetration
 ) {
-	// initialize polytope
-	polytope p;
-	polytopeFromSimplex(&p, &s); // TODO generate vertices only here
-
 	// initialize polytope faces
 	size_t initialFaces[12] = {
 		0, 1, 2,
@@ -317,93 +393,124 @@ static int collideEPA(
 		0, 2, 3,
 		1, 3, 2
 	};
-	memcpy(p.faces, initialFaces, sizeof(initialFaces));
-	p.faceCount = 4;
+	memcpy(p->faces, initialFaces, sizeof(initialFaces));
+	p->faceCount = 4;
 
 	// initialize normals
-	int minFace;
-	getFaceNormals(&p, &minFace);
+	size_t minFace;
+	getFaceNormals(p,
+		p->normals, &p->normalCount,
+		p->faces, p->faceCount,
+		&minFace);
 
 	// enter main loop
 	float3 minNormal;
 	float minDistance = INFINITY;
 	while(minDistance == INFINITY) {
 		// minimum face normal and distance 
-		*normal = normals[minFace].normal;
-		minDistance = normals[minFace].distance;
+		minNormal = p->normals[minFace].normal;
+		minDistance = p->normals[minFace].distance;
 
 		// Minkowski difference point
-		float3 aPoint = aSupport(*normal, aCtx);
-		float3 bPoint = bSupport(vecNeg3(*normal), bCtx);
+		float3 aPoint = aSupport(minNormal, aCtx);
+		float3 bPoint = bSupport(vecNeg3(minNormal), bCtx);
 		float3 mPoint = vecSub3(aPoint, bPoint);
 
-		float sDistance = vecDot3(minNormal, mPoint);
-	
 		// check if distance lower
-		if(fabsf(sDistance - minDistance) > 0.01f) {
+		float sDistance = vecDot3(minNormal, mPoint);
+		if(fabsf(sDistance - minDistance) > EPA_TOLERANCE) {
 			// discard minimum distance
 			minDistance = INFINITY;
 
 			// track unique edges
-			size_t uniqueEdges[IDK_THE_BUF_SIZE];
+			size_t uniqueEdges[EPA_MAX_FACES * 4];
 			size_t uniqueEdgeCount = 0;
 
-			for (size_t i = 0; i < /* heh */; i++) {
-				if (vecDot3(normals[i].normal, mPoint) > 0) {
+			for (size_t i = 0; i < p->normalCount; i++) {
+				if (vecDot3(p->normals[i].normal, mPoint) > 0) {
 					size_t f = i * 3;
 
-					addIfUnique(uniqueEdges, &uniqueEdgeCount, &p, f,     f + 1);
-					addIfUnique(uniqueEdges, &uniqueEdgeCount, &p, f + 1, f + 2);
-					addIfUnique(uniqueEdges, &uniqueEdgeCount, &p, f + 2, f    );
+					addIfUnique(uniqueEdges, &uniqueEdgeCount, p, f,     f + 1);
+					addIfUnique(uniqueEdges, &uniqueEdgeCount, p, f + 1, f + 2);
+					addIfUnique(uniqueEdges, &uniqueEdgeCount, p, f + 2, f    );
 
 					// remove triangle at index f
-					p->faces[f    ] = p->faces[count - 3];
-					p->faces[f + 1] = p->faces[count - 2];
-					p->faces[f + 2] = p->faces[count - 1];
-					p->count -= 3;
+					size_t last = (p->faceCount - 1) * 3;
+					
+					p->faces[f]     = p->faces[last];
+					p->faces[f + 1] = p->faces[last + 1];
+					p->faces[f + 2] = p->faces[last + 2];
+					
+					p->faceCount--;
 
+					// remove normal too
+					p->normals[i] = p->normals[p->normalCount - 1];
+					p->normalCount--;
 					i--;
 				}
 			}
 
 			// create new faces
-			size_t newFaces[IDK_THE_BUF_SIZE];
+			size_t newFaces[EPA_MAX_FACES * 3];
 			size_t newFaceCount = 0;
-			for(size_t i = 0; i < uniqueEdgeCount; i++) {
-				newFaces[newFaceCount++] = uniqueEdges[i];
-				newFaces[newFaceCount++] = uniqueEdges[i + 1];
-				newFaces[newFaceCount++] = p->count; // ??? 
+			for(size_t i = 0; i < uniqueEdgeCount; i += 2) {
+				size_t nf = newFaceCount * 3;
+				
+				newFaces[nf]     = uniqueEdges[i];
+				newFaces[nf + 1] = uniqueEdges[i + 1];
+				newFaces[nf + 2] = p->vertexCount;
+				
+				newFaceCount++;
 			}
 			
 			// add point to polytope
-			expandPolytope(&p, mPoint);
+			p->vertices[p->vertexCount++] = (simplexPoint){
+				aPoint, bPoint, mPoint
+			};
 
 			// recalculate normals
-			int newMinFace;
-			polytopeNormal newNormals[IDK_THE_BUF_SIZE];
-			getFaceNormals(&p, newNormals, &newMinFace);
+			size_t newMinFace;
+			polytopeNormal newNormals[EPA_MAX_FACES];
+			size_t newNormalCount = 0;
+			getFaceNormals(p,
+				newNormals, &newNormalCount,
+				newFaces, newFaceCount,
+				&newMinFace);
 
-			float oldDistance = INFINITY;
-
-			for (size_t i = 0; i < /* hehh*/; i++) {
-				if (normals[i].w < oldMinDistance) {
-					oldMinDistance = normals[i].w;
+			float oldMinDistance = INFINITY;
+			for(size_t i = 0; i < p->normalCount; i++) {
+				if(p->normals[i].distance < oldMinDistance) {
+					oldMinDistance = p->normals[i].distance;
 					minFace = i;
 				}
 			}
  
-			if (newNormals[newMinFace].w < oldMinDistance) {
-				minFace = newMinFace + normals.size();
+			if(newNormals[newMinFace].distance < oldMinDistance) {
+				minFace = newMinFace + p->normalCount;
 			}
- 
-			// copy faces  and normals, separate struct with helpers?
-			// faces  .insert(faces  .end(), newFaces  .begin(), newFaces  .end());
-			// normals.insert(normals.end(), newNormals.begin(), newNormals.end());
+
+			// add faces
+			for(size_t i = 0; i < newFaceCount; i++) {
+				size_t pf = p->faceCount * 3;
+				size_t nf = i * 3;
+				
+				p->faces[pf    ] = newFaces[nf];
+				p->faces[pf + 1] = newFaces[nf + 1];
+				p->faces[pf + 2] = newFaces[nf + 2];
+
+				p->faceCount++;
+			}
+
+			// add normals
+			for(size_t i = 0; i < newNormalCount; i++) {
+				p->normals[p->normalCount++] = newNormals[i];
+			}
 		}
 	}
 
-
-	// and here i guess return?
+	// return collision data
+	*normal = minNormal;
+	*penetration = minDistance + EPA_TOLERANCE;
 }
 
 // collision detection with GJK + EPA, returns collision hit
@@ -412,17 +519,17 @@ static int collideSupport(
 	void* aCtx              , void* bCtx,
 	collisionHit* hit
 ) {
-	// the simplex to use
-	simplex s = {0};
+	// the simplex (polytope for EPA) to use
+	polytope p = {0};
 
 	// use GJK to find collision
-	if(!collideGJK(aSupport, bSupport, aCtx, bCtx, &s)) return 0;
+	if(!collideGJK(aSupport, bSupport, aCtx, bCtx, &p)) return 0;
 
 	// use EPA to get collision point estimate
 	float3 point = {0};
 	float3 normal = {0};
 	float penetration = 0.0f;
-	collideEPA(aSupport, bSupport, aCtx, bCtx, &s,
+	collideEPA(aSupport, bSupport, aCtx, bCtx, &p,
 		&point, &normal, &penetration);
 
 	// return collision hit
