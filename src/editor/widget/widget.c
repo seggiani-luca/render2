@@ -414,6 +414,9 @@ int rigidBodyGui(guiContext* ctx,
         2 GUI_PAD, 3 GUI_PAD
     }, "Mass");
 
+	// correct mass
+	if(rb->mass < 0.01f) rb->mass = 0.01f;
+
     return ret;
 }
 

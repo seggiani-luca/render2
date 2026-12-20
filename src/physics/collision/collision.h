@@ -88,7 +88,7 @@ typedef struct {
 	// point of collision
 	float3 point;
 
-	// normal of collision
+	// normal of collision, A to B
     float3 normal;
 
 	// penetration amount of collision
@@ -97,7 +97,7 @@ typedef struct {
 
 // typedef of raycast result
 typedef struct {
-
+	// TODO me
 } rayHit;
 
 // -- buffer

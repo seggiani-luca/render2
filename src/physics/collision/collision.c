@@ -656,15 +656,15 @@ int collideMeshMesh(void* av, void* bv, collisionHit* result) {
 // -- raycast
 
 int raycastBox(ray* r, obb* box, rayHit* hit) {
-
+	// TODO all of me
 }
 
 int raycastEllipsoid(ray* r, ellipsoid* ellipsoid, rayHit* hit) {
-
+	// TODO all of me
 }
 
 int raycastMesh(ray* r, meshCollider* mesh, rayHit* hit) {
-
+	// TODO all of me
 }
 
 // -- scene
