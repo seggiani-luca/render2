@@ -11,7 +11,7 @@ extern int textureDecode(texture* texture, FILE* file, int* hdr);
 void textureFilter(texture* tex, int mip) {
     glBindTexture(GL_TEXTURE_2D, tex->tex);
 
-	// set the texture filtering options
+    // set the texture filtering options
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
@@ -24,69 +24,69 @@ void textureFilter(texture* tex, int mip) {
 }
 
 void textureColor(texture* tex, int srgb) {
-	glBindTexture(GL_TEXTURE_2D, tex->tex);
+    glBindTexture(GL_TEXTURE_2D, tex->tex);
 
-	// set the color format filtering options
-	glTexImage2D(
-		GL_TEXTURE_2D,
-		0,
-		srgb ? GL_SRGB8_ALPHA8 : GL_RGBA,
-		tex->width,
-		tex->height,
-		0,
-		GL_RGBA,
-		GL_UNSIGNED_BYTE,
-		tex->data
-	);
+    // set the color format filtering options
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        srgb ? GL_SRGB8_ALPHA8 : GL_RGBA,
+        tex->width,
+        tex->height,
+        0,
+        GL_RGBA,
+        GL_UNSIGNED_BYTE,
+        tex->data
+    );
 
-	glGenerateMipmap(GL_TEXTURE_2D);
+    glGenerateMipmap(GL_TEXTURE_2D);
 
-	GL_ERR("texture color");
+    GL_ERR("texture color");
 }
 
 void texturePrint(void* dat) {
-	texture* tex = (texture*)dat;
-	printf("Texture (width: %d, height: %d)", tex->width, tex->height);
+    texture* tex = (texture*)dat;
+    printf("Texture (width: %d, height: %d)", tex->width, tex->height);
 }
 
 // generates an OpenGL texture for a texture
 void generateGLTextures(texture* tex, int hdr) {
-	// generate and bind texture
-	glGenTextures(
-		1,
-		&tex->tex
-	);
-	GL_ERR("texture generation");
-	glBindTexture(
-		GL_TEXTURE_2D,
-		tex->tex
-	);
-	GL_ERR("texture generation binding");
+    // generate and bind texture
+    glGenTextures(
+        1,
+        &tex->tex
+    );
+    GL_ERR("texture generation");
+    glBindTexture(
+        GL_TEXTURE_2D,
+        tex->tex
+    );
+    GL_ERR("texture generation binding");
 
-	// set the texture wrapping/filtering options
-	glTexParameteri(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_WRAP_S,
-		GL_REPEAT
-	);
-	glTexParameteri(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_WRAP_T,
-		GL_REPEAT
-	);
-	glTexParameteri(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_MIN_FILTER,
-    	GL_LINEAR_MIPMAP_LINEAR
-	);
-	glTexParameteri(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_MAG_FILTER,
-		GL_LINEAR
-	);
-	GL_ERR("texture parameters")
+    // set the texture wrapping/filtering options
+    glTexParameteri(
+        GL_TEXTURE_2D,
+        GL_TEXTURE_WRAP_S,
+        GL_REPEAT
+    );
+    glTexParameteri(
+        GL_TEXTURE_2D,
+        GL_TEXTURE_WRAP_T,
+        GL_REPEAT
+    );
+    glTexParameteri(
+        GL_TEXTURE_2D,
+        GL_TEXTURE_MIN_FILTER,
+        GL_LINEAR_MIPMAP_LINEAR
+    );
+    glTexParameteri(
+        GL_TEXTURE_2D,
+        GL_TEXTURE_MAG_FILTER,
+        GL_LINEAR
+    );
+    GL_ERR("texture parameters")
 
-	// assign texture
+    // assign texture
     glTexImage2D(
         GL_TEXTURE_2D,
         0,
@@ -99,46 +99,46 @@ void generateGLTextures(texture* tex, int hdr) {
         tex->data
     );
 
-	// generate mip maps
-	glGenerateMipmap(GL_TEXTURE_2D);
-	GL_ERR("mip map generation");
+    // generate mip maps
+    glGenerateMipmap(GL_TEXTURE_2D);
+    GL_ERR("mip map generation");
 }
 
 // destroys the OpenGL texture for this texture
 void destroyGLTextures(texture* tex) {
-	glDeleteTextures(
-		1,
-		&tex->tex
-	);
+    glDeleteTextures(
+        1,
+        &tex->tex
+    );
 }
 
 void* texture_import(FILE* file) {
-	// initialize texture
-	texture* new_texture = xmalloc(sizeof(texture));
-	memset(new_texture, 0, sizeof(texture));
+    // initialize texture
+    texture* new_texture = xmalloc(sizeof(texture));
+    memset(new_texture, 0, sizeof(texture));
 
-	// load texture
-	int hdr = 0;
-	if(!textureDecode(new_texture, file, &hdr)) {
-		logEvent(ERROR, IO, "Couldn't parse texture");
-		free(new_texture);
-		return NULL;
-	}
+    // load texture
+    int hdr = 0;
+    if(!textureDecode(new_texture, file, &hdr)) {
+        logEvent(ERROR, IO, "Couldn't parse texture");
+        free(new_texture);
+        return NULL;
+    }
 
-	// generate OpenGL texture
-	generateGLTextures(new_texture, hdr);
+    // generate OpenGL texture
+    generateGLTextures(new_texture, hdr);
 
-	return new_texture;
+    return new_texture;
 }
 
 void texture_free(void* dat) {
-	if(!dat) return;
+    if(!dat) return;
 
-	// free OpenGL texture
-	destroyGLTextures(dat);
+    // free OpenGL texture
+    destroyGLTextures(dat);
 
-	free(((texture*)dat)->data);
-	free(dat);
+    free(((texture*)dat)->data);
+    free(dat);
 }
 
 // texture handler implementations

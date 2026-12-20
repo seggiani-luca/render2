@@ -82,57 +82,57 @@ winIcon* winLoadIcon(int height, int width, uint8_t* data);
  */
 typedef struct window window;
 typedef struct {
-	/**
-	 * The function that actually renders window contents.
-	 *
-	 * @param win the window to update
-	 */
-	void (*fun)(window* win);
+    /**
+     * The function that actually renders window contents.
+     *
+     * @param win the window to update
+     */
+    void (*fun)(window* win);
 
-	/**
-	 * Context of the content rendering function. Can store any state the
-	 * function needs to keep between frames to render.
-	 */
-	void* ctx;
+    /**
+     * Context of the content rendering function. Can store any state the
+     * function needs to keep between frames to render.
+     */
+    void* ctx;
 
-	/**
-	 * An (optional) function that gets called to destroy the context of the
-	 * content rendering function.
-	 */
-	void (*free)(void* ctx);
+    /**
+     * An (optional) function that gets called to destroy the context of the
+     * content rendering function.
+     */
+    void (*free)(void* ctx);
 } winRenderCallback;
 
 /**
  * Window definition.
  */
 struct window {
-	/**
-	 * Window dimensions, width and height. Corresponds to logical screen
-	 * dimensions, used by the window system for coordinates, etc...
-	 */
-	int width, height;
+    /**
+     * Window dimensions, width and height. Corresponds to logical screen
+     * dimensions, used by the window system for coordinates, etc...
+     */
+    int width, height;
 
-	/**
-	 * Window framebuffer dimensions, width and height. Corresponds to the
-	 * actual size of the OpenGL framebuffer window contents are rendered to.
-	 */
-	int fbWidth, fbHeight;
+    /**
+     * Window framebuffer dimensions, width and height. Corresponds to the
+     * actual size of the OpenGL framebuffer window contents are rendered to.
+     */
+    int fbWidth, fbHeight;
 
-	/**
-	 * Title of the window.
-	 */
-	const char* title;
+    /**
+     * Title of the window.
+     */
+    const char* title;
 
-	/**
-	 * The window's rendering callback, used to query window contents on window
-	 * updates.
-	 */
-	winRenderCallback cbak;
+    /**
+     * The window's rendering callback, used to query window contents on window
+     * updates.
+     */
+    winRenderCallback cbak;
 
-	/**
-	 * Handle for the underlying GLFW window.
-	 */
-	GLFWwindow* gl;
+    /**
+     * Handle for the underlying GLFW window.
+     */
+    GLFWwindow* gl;
 };
 
 /**
@@ -151,12 +151,12 @@ struct window {
  * @return        the resulting window if valid, NULL otherwise
  */
 window* winNew(
-	int width,
-	int height,
-	const char* title,
-	winRenderCallback cback,
-	winIcon* ico,
-	int depth
+    int width,
+    int height,
+    const char* title,
+    winRenderCallback cback,
+    winIcon* ico,
+    int depth
 );
 
 /**

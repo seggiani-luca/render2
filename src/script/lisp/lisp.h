@@ -81,91 +81,91 @@ typedef value* (*nativeFn)(arena* a, environment* env, value* args);
  * Represents a user-defined function.
  */
 typedef struct function {
-	/**
-	 * CONS list containing the function parameters.
-	 */
-	value* params;
+    /**
+     * CONS list containing the function parameters.
+     */
+    value* params;
 
-	/**
-	 * Body of the function.
-	 */
-	value* body;
+    /**
+     * Body of the function.
+     */
+    value* body;
 } function;
 
 /**
  * Types of values supported by the execution engine.
  */
 typedef enum {
-	VAL_SYMBOL,
-	VAL_NUMBER,
-	VAL_BOOL,
-	VAL_STRING,
-	VAL_CONS,
-	VAL_FUNCTION,
-	VAL_NATIVE,
-	VAL_NIL,
-	VAL_OTHER
+    VAL_SYMBOL,
+    VAL_NUMBER,
+    VAL_BOOL,
+    VAL_STRING,
+    VAL_CONS,
+    VAL_FUNCTION,
+    VAL_NATIVE,
+    VAL_NIL,
+    VAL_OTHER
 } valueType;
 
 /**
  * Represents any value handled by the Scheme execution engine.
  */
 struct value {
-	/**
-	 * Type of the stored value.
-	 */
-	valueType type;
+    /**
+     * Type of the stored value.
+     */
+    valueType type;
 
-	/**
-	 * Payload associated with the value type.
-	 */
-	union {
-		/**
-		 * Symbol value.
-		 */
-	    char symbol[SYM_SIZE];
+    /**
+     * Payload associated with the value type.
+     */
+    union {
+        /**
+         * Symbol value.
+         */
+        char symbol[SYM_SIZE];
 
-		/**
-		 * Floating-point number value.
-		 */
-	    float number;
+        /**
+         * Floating-point number value.
+         */
+        float number;
 
-		/**
-		 * Integer representation of a boolean value.
-		 */
-		int boolean;
+        /**
+         * Integer representation of a boolean value.
+         */
+        int boolean;
 
-		/**
-		 * Pointer to a string value.
-		 */
-		const char* string;
+        /**
+         * Pointer to a string value.
+         */
+        const char* string;
 
-		/**
-		 * CAR/CDR pair representing a list element.
-		 */
-	    struct {
-	        struct value *car; /**< First element of the list. */
-	        struct value *cdr; /**< Continuation of the list. */
-	    } cons;
+        /**
+         * CAR/CDR pair representing a list element.
+         */
+        struct {
+            struct value *car; /**< First element of the list. */
+            struct value *cdr; /**< Continuation of the list. */
+        } cons;
 
-		/**
-		 * User-defined function.
-		 */
-		function func;
+        /**
+         * User-defined function.
+         */
+        function func;
 
-		/**
-		 * Native function.
-		 */
-		nativeFn native;
+        /**
+         * Native function.
+         */
+        nativeFn native;
 
-		/**
-		 * Engine-specific custom value.
-		 */
-		struct {
-			int type;        /** Type identifier of the custom value. */
-			uintptr_t value; /** Payload of the custom value. */
-		} other;
-	};
+        /**
+         * Engine-specific custom value.
+         */
+        struct {
+            int type;        /** Type identifier of the custom value. */
+            uintptr_t value; /** Payload of the custom value. */
+        } other;
+    };
 };
 
 // -- environment entries
@@ -174,20 +174,20 @@ struct value {
  * Represents a key-value entry in an environment frame.
  */
 struct envEntry {
-	/**
-	 * Symbol associated with the entry.
-	 */
-	char key[SYM_SIZE];
+    /**
+     * Symbol associated with the entry.
+     */
+    char key[SYM_SIZE];
 
-	/**
-	 * Value associated with the symbol.
-	 */
-	value* value;
+    /**
+     * Value associated with the symbol.
+     */
+    value* value;
 
-	/**
-	 * Next entry in the frame, or NULL if this is the last entry.
-	 */
-	struct envEntry* next;
+    /**
+     * Next entry in the frame, or NULL if this is the last entry.
+     */
+    struct envEntry* next;
 };
 typedef struct envEntry envEntry;
 
@@ -197,15 +197,15 @@ typedef struct envEntry envEntry;
  * Stores the entries belonging to a single environment frame.
  */
 struct envFrame {
-	/**
-	 * Arena used for allocations. NULL indicates heap allocation.
-	 */
-	arena* arena;
+    /**
+     * Arena used for allocations. NULL indicates heap allocation.
+     */
+    arena* arena;
 
-	/**
-	 * Root of the frame's entry list.
-	 */
-	envEntry* root;
+    /**
+     * Root of the frame's entry list.
+     */
+    envEntry* root;
 };
 typedef struct envFrame envFrame;
 
@@ -248,15 +248,15 @@ void addToFrame(envFrame* frame, const char* key, value* val);
  * Represents a link between an environment and one of its frames.
  */
 struct envLink {
-	/**
-	 * Frame associated with this link.
-	 */
-	envFrame* frame;
+    /**
+     * Frame associated with this link.
+     */
+    envFrame* frame;
 
-	/**
-	 * Next link in the environment's frame list.
-	 */
-	struct envLink* next;
+    /**
+     * Next link in the environment's frame list.
+     */
+    struct envLink* next;
 };
 typedef struct envLink envLink;
 
@@ -264,15 +264,15 @@ typedef struct envLink envLink;
  * Represents a script execution environment.
  */
 struct environment {
-	/**
-	 * Root of the environment's frame list.
-	 */
-	envLink* root;
+    /**
+     * Root of the environment's frame list.
+     */
+    envLink* root;
 
-	/**
-	 * Frame owned by the environment's script.
-	 */
-	envFrame* scriptFrame;
+    /**
+     * Frame owned by the environment's script.
+     */
+    envFrame* scriptFrame;
 };
 
 /**
@@ -324,25 +324,25 @@ void freeEnvironment(environment* env);
  * environment.
  */
 struct scriptContext {
-	/**
-	 * Arena used for parsing and storing the script syntax tree.
-	 */
-	arena parseArena;
+    /**
+     * Arena used for parsing and storing the script syntax tree.
+     */
+    arena parseArena;
 
-	/**
-	 * Arena used for temporary allocations during execution.
-	 */
-	arena execArena;
+    /**
+     * Arena used for temporary allocations during execution.
+     */
+    arena execArena;
 
-	/**
-	 * Environment associated with the script.
-	 */
-	environment* env;
+    /**
+     * Environment associated with the script.
+     */
+    environment* env;
 
-	/**
-	 * Root of the parsed script syntax tree.
-	 */
-	value* root;
+    /**
+     * Root of the parsed script syntax tree.
+     */
+    value* root;
 };
 
 /**

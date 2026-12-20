@@ -144,88 +144,88 @@ const inputKeyName mouseButtonNames[] = {
 inputState localState = {0};
 
 void attachInput(GLFWwindow* gl) {
-	glfwSetKeyCallback(gl, inputKeyCallback);
-	glfwSetScrollCallback(gl, inputScrollCallback);
-	glfwSetCursorPosCallback(gl, inputMouseCallback);
-	glfwSetMouseButtonCallback(gl, inputMouseButtonCallback);
+    glfwSetKeyCallback(gl, inputKeyCallback);
+    glfwSetScrollCallback(gl, inputScrollCallback);
+    glfwSetCursorPosCallback(gl, inputMouseCallback);
+    glfwSetMouseButtonCallback(gl, inputMouseButtonCallback);
 }
 
 inputState* inputGet() {
-	return &localState;
+    return &localState;
 }
 
 void inputReset() {
-	for(int i = 0; i < GLFW_MOUSE_BUTTON_LAST + 1; i++) {
-		keyState* state = &localState.mouse.buttons[i];
-		state->reles = state->press = 0;
-	}
+    for(int i = 0; i < GLFW_MOUSE_BUTTON_LAST + 1; i++) {
+        keyState* state = &localState.mouse.buttons[i];
+        state->reles = state->press = 0;
+    }
 
-	for(int i = 0; i < GLFW_KEY_LAST + 1; i++) {
-		keyState* state = &localState.keys[i];
-		state->reles = state->press = 0;
-	}
+    for(int i = 0; i < GLFW_KEY_LAST + 1; i++) {
+        keyState* state = &localState.keys[i];
+        state->reles = state->press = 0;
+    }
 
-	localState.mouse.scroll = 0.0f;
+    localState.mouse.scroll = 0.0f;
 }
 
 void inputKeyCallback(
     GLFWwindow* gl __attribute__((unused)),
-	int key,
-	int scancode __attribute__((unused)),
-	int action __attribute__((unused)),
-	int mods __attribute__((unused))
+    int key,
+    int scancode __attribute__((unused)),
+    int action __attribute__((unused)),
+    int mods __attribute__((unused))
 ) {
-	if(key < 0 || key > GLFW_KEY_LAST) return;
+    if(key < 0 || key > GLFW_KEY_LAST) return;
 
-	keyState* state = &localState.keys[key];
+    keyState* state = &localState.keys[key];
 
-	if(action == GLFW_PRESS) {
-		state->press = 1;
-		state->reles = 0;
-		state->down = 1;
-	}
-	if(action == GLFW_RELEASE) {
-		state->press = 0;
-		state->reles = 1;
-		state->down = 0;
-	}
+    if(action == GLFW_PRESS) {
+        state->press = 1;
+        state->reles = 0;
+        state->down = 1;
+    }
+    if(action == GLFW_RELEASE) {
+        state->press = 0;
+        state->reles = 1;
+        state->down = 0;
+    }
 }
 
 void inputScrollCallback(
     GLFWwindow* gl __attribute__((unused)),
-	double x __attribute__((unused)),
-	double y
+    double x __attribute__((unused)),
+    double y
 ) {
-	localState.mouse.scroll += y;
+    localState.mouse.scroll += y;
 }
 
 void inputMouseCallback(
     GLFWwindow* gl __attribute__((unused)),
-	double x,
-	double y
+    double x,
+    double y
 ) {
-	localState.mouse.x = x;
-	localState.mouse.y = y;
+    localState.mouse.x = x;
+    localState.mouse.y = y;
 }
 
 void inputMouseButtonCallback(
     GLFWwindow* gl __attribute__((unused)),
-	int button,
-	int action,
-	int mods __attribute__((unused))
+    int button,
+    int action,
+    int mods __attribute__((unused))
 ) {
-	if(button < 0 || button > GLFW_MOUSE_BUTTON_LAST) return;
+    if(button < 0 || button > GLFW_MOUSE_BUTTON_LAST) return;
 
-	keyState* state = &localState.mouse.buttons[button];
+    keyState* state = &localState.mouse.buttons[button];
 
-	if(action == GLFW_PRESS) {
-		state->press = 1;
-		state->reles = 0;
-		state->down = 1;
-	}
-	if(action == GLFW_RELEASE) {
-		state->press = 0;
-		state->reles = 1;
-		state->down = 0;
-	}
+    if(action == GLFW_PRESS) {
+        state->press = 1;
+        state->reles = 0;
+        state->down = 1;
+    }
+    if(action == GLFW_RELEASE) {
+        state->press = 0;
+        state->reles = 1;
+        state->down = 0;
+    }
 }

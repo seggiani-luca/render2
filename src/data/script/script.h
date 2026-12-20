@@ -8,11 +8,11 @@
 
 // material data type
 struct script {
-	// text buffer
-	char* buf;
+    // text buffer
+    char* buf;
 
-	// AST of script 
-	scriptContext* ctx;
+    // AST of script 
+    scriptContext* ctx;
 };
 typedef struct script script;
 

@@ -230,7 +230,7 @@ float ShadowOcclusion(vec3 worldPos, mat4 light, sampler2DShadow shadow) {
 		return 0.0;
 
 	// add bias to avoid acne
-	proj.z -= 0.003;
+	proj.z -= 0.001;
 
 	// hardware occlusion test
     return 1.0 - texture(shadow, proj);

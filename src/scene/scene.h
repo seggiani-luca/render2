@@ -6,7 +6,7 @@
 
 // macro for getting owner by member
 #define container_of(ptr, type, member) \
-	((type *)((char *)(ptr) - offsetof(type, member)))
+    ((type *)((char *)(ptr) - offsetof(type, member)))
 
 // -- scenes
 
@@ -24,32 +24,32 @@
 
 // a scene is just an entity hierarchy
 struct scene {
-	// scene name
-	char name[ENT_NAME_SIZ];
+    // scene name
+    char name[ENT_NAME_SIZ];
 
-	// root of scene hierarchy
-	entity root;
+    // root of scene hierarchy
+    entity root;
 
-	// script state
-	scriptScene script;
-	
-	// rendering state
-	renderScene render;
-	
-	// physics state
-	physicsScene physics;
+    // script state
+    scriptScene script;
+    
+    // rendering state
+    renderScene render;
+    
+    // physics state
+    physicsScene physics;
 
-	// should the scene be initialized?
-	int reborn;
+    // should the scene be initialized?
+    int reborn;
 
-	// is scene dirty? 
-	int dirty;
+    // is scene dirty? 
+    int dirty;
 
-	// dirt event read buffer
-	dirtEventBuffer dirtReadBuf;
-	
-	// dirt event write buffer
-	dirtEventBuffer dirtWriteBuf;
+    // dirt event read buffer
+    dirtEventBuffer dirtReadBuf;
+    
+    // dirt event write buffer
+    dirtEventBuffer dirtWriteBuf;
 };
 typedef struct scene scene;
 
@@ -77,11 +77,11 @@ void freeScene(scene* s);
 
 // scene iterator
 typedef struct {
-	// current entity
-	entity* cur;
+    // current entity
+    entity* cur;
 
-	// current depth in scene hierarchy
-	int depth;
+    // current depth in scene hierarchy
+    int depth;
 } sceneIter;
 
 // gets a scene iterator for a scene

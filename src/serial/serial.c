@@ -13,83 +13,83 @@ static arena* deserialArena = NULL;
 
 // JSON allocator adapter
 static void* deserialAllocator(size_t size) {
-	if(!deserialArena) return NULL;
-	return arenaAlloc(deserialArena, size);
+    if(!deserialArena) return NULL;
+    return arenaAlloc(deserialArena, size);
 }
 
 // -- fields
 
 jsonElement* intFieldSerialize(const field* f) {
-	jsonElement* elem = newJsonNumber(xmalloc, ((intField*)f)->val);
-	return elem;
+    jsonElement* elem = newJsonNumber(xmalloc, ((intField*)f)->val);
+    return elem;
 }
 
 void intFieldDeserialize(field* f, const jsonElement* elem) {
-	((intField*)f)->val = getJsonNumber(elem); 
+    ((intField*)f)->val = getJsonNumber(elem); 
 }
 
 jsonElement* floatFieldSerialize(const field* f) {
-	jsonElement* elem = newJsonNumber(xmalloc, ((floatField*)f)->val);
-	return elem;
+    jsonElement* elem = newJsonNumber(xmalloc, ((floatField*)f)->val);
+    return elem;
 }
 
 void floatFieldDeserialize(field* f, const jsonElement* elem) {
-	((floatField*)f)->val = getJsonNumber(elem); 
+    ((floatField*)f)->val = getJsonNumber(elem); 
 }
 
 jsonElement* stringFieldSerialize(const field* f) {
-	jsonElement* elem = newJsonString(xmalloc, ((stringField*)f)->str);
-	return elem;
+    jsonElement* elem = newJsonString(xmalloc, ((stringField*)f)->str);
+    return elem;
 }
 
 void stringFieldDeserialize(field* f, const jsonElement* elem) {
-	// get original string
-	const char* src = getJsonString(elem);
-	if(!src) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't deserialize string field, defaulting to \"nil\"");
-		src = "nil";
-	}
+    // get original string
+    const char* src = getJsonString(elem);
+    if(!src) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Couldn't deserialize string field, defaulting to \"nil\"");
+        src = "nil";
+    }
 
-	// copy over
-	stringField* sf = (stringField*)f;
-	strncpy(sf->str, src, ENT_STR_SIZ);
-	sf->str[ENT_STR_SIZ - 1] = '\0';
+    // copy over
+    stringField* sf = (stringField*)f;
+    strncpy(sf->str, src, ENT_STR_SIZ);
+    sf->str[ENT_STR_SIZ - 1] = '\0';
 }
 
 // serializes a vector
 jsonElement* vectorSerialize(void* val, int n) {
-	jsonElement* elem = newJsonArray(xmalloc);
+    jsonElement* elem = newJsonArray(xmalloc);
 
-	// add each component
-	float* values = val;
-	for(int i = 0; i < n; i++) {
-		addJsonAtTail(elem, newJsonNumber(xmalloc, values[i]));
-	}
+    // add each component
+    float* values = val;
+    for(int i = 0; i < n; i++) {
+        addJsonAtTail(elem, newJsonNumber(xmalloc, values[i]));
+    }
 
-	return elem;
+    return elem;
 }
 
 // deserializes a vector
 void vectorDeserialize(void* val, int n, const jsonElement* elem) {
-	// get each component
-	jsonElement* cur = getJsonHead(elem);
-	float* values = val;
-	for(int i = 0; i < n; i++) {
-		values[i] = getJsonNumber(cur);
-		
-		cur = getJsonNext(cur);
-	}
+    // get each component
+    jsonElement* cur = getJsonHead(elem);
+    float* values = val;
+    for(int i = 0; i < n; i++) {
+        values[i] = getJsonNumber(cur);
+        
+        cur = getJsonNext(cur);
+    }
 }
 
 // macro for vector field serialization / deserialization
 #define VEC_SERIAL_IMPL(n)                                               \
-	jsonElement* float##n##FieldSerialize(const field* f) {              \
-	    return vectorSerialize(&((float##n##Field*)f)->val, n);          \
-	}                                                                    \
-	void float##n##FieldDeserialize(field* f, const jsonElement* elem) { \
-	    vectorDeserialize(&((float##n##Field*)f)->val, n, elem);         \
-	}
+    jsonElement* float##n##FieldSerialize(const field* f) {              \
+        return vectorSerialize(&((float##n##Field*)f)->val, n);          \
+    }                                                                    \
+    void float##n##FieldDeserialize(field* f, const jsonElement* elem) { \
+        vectorDeserialize(&((float##n##Field*)f)->val, n, elem);         \
+    }
 
 // 2D vector field serialization / deserialization
 VEC_SERIAL_IMPL(2)
@@ -142,12 +142,12 @@ void matrixDeserialize(void* val, int n, const jsonElement* elem) {
 
 // macro for matrix field serialization / deserialization
 #define MAT_SERIAL_IMPL(n)                                              \
-	jsonElement* mat##n##FieldSerialize(const field* f) {               \
-	    return matrixSerialize(&((mat##n##Field*)f)->val, n);           \
-	}                                                                   \
-	void mat##n##FieldDeserialize(field* f, const jsonElement* elem) { \
-	    matrixDeserialize(&((mat##n##Field*)f)->val, n, elem);          \
-	}
+    jsonElement* mat##n##FieldSerialize(const field* f) {               \
+        return matrixSerialize(&((mat##n##Field*)f)->val, n);           \
+    }                                                                   \
+    void mat##n##FieldDeserialize(field* f, const jsonElement* elem) { \
+        matrixDeserialize(&((mat##n##Field*)f)->val, n, elem);          \
+    }
 
 // 2D matrix field serialization / deserialization
 MAT_SERIAL_IMPL(2)
@@ -159,52 +159,52 @@ MAT_SERIAL_IMPL(3)
 MAT_SERIAL_IMPL(4)
 
 jsonElement* quatFieldSerialize(const field* f) {
-	return float4FieldSerialize(f);
+    return float4FieldSerialize(f);
 }
 
 void quatFieldDeserialize(field* f, const jsonElement* elem) {
-	float4FieldDeserialize(f, elem);
+    float4FieldDeserialize(f, elem);
 }
 
 jsonElement* transformFieldSerialize(const field* f) {
-	transformField* tf = (transformField*)f;
-	jsonElement* elem = newJsonObject(xmalloc);
+    transformField* tf = (transformField*)f;
+    jsonElement* elem = newJsonObject(xmalloc);
 
-	// add position
-	addJsonAtKey(elem, vectorSerialize(
-		&tf->val.position, 3
-	), "position");
-	
-	// add rotation
-	addJsonAtKey(elem, vectorSerialize(
-		&tf->val.rotation, 4
-	), "rotation");
+    // add position
+    addJsonAtKey(elem, vectorSerialize(
+        &tf->val.position, 3
+    ), "position");
+    
+    // add rotation
+    addJsonAtKey(elem, vectorSerialize(
+        &tf->val.rotation, 4
+    ), "rotation");
 
-	// add scale 
-	addJsonAtKey(elem, vectorSerialize(
-		&tf->val.scale, 3
-	), "scale");
+    // add scale 
+    addJsonAtKey(elem, vectorSerialize(
+        &tf->val.scale, 3
+    ), "scale");
 
-	return elem;
+    return elem;
 }
 
 void transformFieldDeserialize(field* f, const jsonElement* elem) {
-	transformField* tf = (transformField*)f;
+    transformField* tf = (transformField*)f;
 
-	// get position
-	vectorDeserialize(&tf->val.position, 3, getJsonAtKey(
-		elem, "position")
-	);
+    // get position
+    vectorDeserialize(&tf->val.position, 3, getJsonAtKey(
+        elem, "position")
+    );
 
-	// get rotation 
-	vectorDeserialize(&tf->val.rotation, 4, getJsonAtKey(
-		elem, "rotation")
-	);
-	
-	// get scale 
-	vectorDeserialize(&tf->val.scale, 3, getJsonAtKey(
-		elem, "scale")
-	);
+    // get rotation 
+    vectorDeserialize(&tf->val.rotation, 4, getJsonAtKey(
+        elem, "rotation")
+    );
+    
+    // get scale 
+    vectorDeserialize(&tf->val.scale, 3, getJsonAtKey(
+        elem, "scale")
+    );
 }
 
 jsonElement* cameraFieldSerialize(const field* f) {
@@ -269,258 +269,258 @@ void cameraFieldDeserialize(field* f, const jsonElement* elem) {
 }
 
 jsonElement* atmosphereFieldSerialize(const field* f) {
-	atmosphereField* af = (atmosphereField*)f;
-	jsonElement* elem = newJsonObject(xmalloc);
+    atmosphereField* af = (atmosphereField*)f;
+    jsonElement* elem = newJsonObject(xmalloc);
 
-	// add properties
-	addJsonAtKey(elem, vectorSerialize(
-		&af->val.ambient, 3
-	), "ambient");
-	addJsonAtKey(elem, vectorSerialize(
-		&af->val.sun, 3
-	), "sun");
-	addJsonAtKey(elem, vectorSerialize(
-		&af->val.background, 3
-	), "background");
-	addJsonAtKey(elem, vectorSerialize(
-		&af->val.fogColor, 3
-	), "fogColor");
-	addJsonAtKey(elem, newJsonNumber(
-		xmalloc, af->val.fogDensity
-	), "fogDensity");
+    // add properties
+    addJsonAtKey(elem, vectorSerialize(
+        &af->val.ambient, 3
+    ), "ambient");
+    addJsonAtKey(elem, vectorSerialize(
+        &af->val.sun, 3
+    ), "sun");
+    addJsonAtKey(elem, vectorSerialize(
+        &af->val.background, 3
+    ), "background");
+    addJsonAtKey(elem, vectorSerialize(
+        &af->val.fogColor, 3
+    ), "fogColor");
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, af->val.fogDensity
+    ), "fogDensity");
 
-	// add cubemap
-	dataRef* cubemapRef = af->val.ambientMap;
-	if(cubemapRef) addJsonAtKey(elem, newJsonString(
-		xmalloc, af->val.ambientMap->path	
-	), "cubemap");
+    // add cubemap
+    dataRef* cubemapRef = af->val.ambientMap;
+    if(cubemapRef) addJsonAtKey(elem, newJsonString(
+        xmalloc, af->val.ambientMap->path   
+    ), "cubemap");
 
-	// add skybox 
-	dataRef* skyboxRef = af->val.backgroundMap;
-	if(skyboxRef) addJsonAtKey(elem, newJsonString(
-		xmalloc, af->val.backgroundMap->path	
-	), "skybox");
+    // add skybox 
+    dataRef* skyboxRef = af->val.backgroundMap;
+    if(skyboxRef) addJsonAtKey(elem, newJsonString(
+        xmalloc, af->val.backgroundMap->path    
+    ), "skybox");
 
-	return elem;
+    return elem;
 }
 
 void atmosphereFieldDeserialize(field* f, const jsonElement* elem) {
-	atmosphereField* af = (atmosphereField*)f;
+    atmosphereField* af = (atmosphereField*)f;
 
-	// get properties 
-	vectorDeserialize(&af->val.ambient, 3, getJsonAtKey(
-		elem, "ambient")
-	);
+    // get properties 
+    vectorDeserialize(&af->val.ambient, 3, getJsonAtKey(
+        elem, "ambient")
+    );
 
-	// cubemap 
-	const char* cubemapPath = getJsonString(getJsonAtKey(elem, "cubemap"));
-	if(!cubemapPath) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't get cubemap path");
-	} else {
-		af->val.ambientMap = textureImport(cubemapPath);
-		if(!af->val.ambientMap) logEvent(WARN, IO, "Couldn't load cubemap");
-	}
+    // cubemap 
+    const char* cubemapPath = getJsonString(getJsonAtKey(elem, "cubemap"));
+    if(!cubemapPath) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Couldn't get cubemap path");
+    } else {
+        af->val.ambientMap = textureImport(cubemapPath);
+        if(!af->val.ambientMap) logEvent(WARN, IO, "Couldn't load cubemap");
+    }
 
-	// more properties
-	vectorDeserialize(&af->val.sun, 3, getJsonAtKey(
-		elem, "sun")
-	);
-	vectorDeserialize(&af->val.background, 3, getJsonAtKey(
-		elem, "background")
-	);
-	vectorDeserialize(&af->val.fogColor, 3, getJsonAtKey(
-		elem, "fogColor")
-	);
+    // more properties
+    vectorDeserialize(&af->val.sun, 3, getJsonAtKey(
+        elem, "sun")
+    );
+    vectorDeserialize(&af->val.background, 3, getJsonAtKey(
+        elem, "background")
+    );
+    vectorDeserialize(&af->val.fogColor, 3, getJsonAtKey(
+        elem, "fogColor")
+    );
 
-	af->val.fogDensity = getJsonNumber(getJsonAtKey(
-		elem, "fogDensity")
-	);
+    af->val.fogDensity = getJsonNumber(getJsonAtKey(
+        elem, "fogDensity")
+    );
 
-	// skybox
-	const char* skyboxPath = getJsonString(getJsonAtKey(elem, "skybox"));
-	if(!skyboxPath) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't get skybox path");
-	} else {
-		af->val.backgroundMap = textureImport(skyboxPath);
-		if(!af->val.backgroundMap) logEvent(WARN, IO, "Couldn't load skybox");
-	}
+    // skybox
+    const char* skyboxPath = getJsonString(getJsonAtKey(elem, "skybox"));
+    if(!skyboxPath) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Couldn't get skybox path");
+    } else {
+        af->val.backgroundMap = textureImport(skyboxPath);
+        if(!af->val.backgroundMap) logEvent(WARN, IO, "Couldn't load skybox");
+    }
 }
 
 jsonElement* textureFieldSerialize(const field* f) {
-	textureField* tf = (textureField*)f;
+    textureField* tf = (textureField*)f;
 
-	// add path
-	dataRef* ref = tf->ref;
-	if(ref) return newJsonString(xmalloc, ref->path);
-	else return newJsonNull(xmalloc);
+    // add path
+    dataRef* ref = tf->ref;
+    if(ref) return newJsonString(xmalloc, ref->path);
+    else return newJsonNull(xmalloc);
 }
 
 void textureFieldDeserialize(field* f, const jsonElement* elem) {
-	textureField* tf = (textureField*)f;
+    textureField* tf = (textureField*)f;
 
-	// import data
-	const char* path = getJsonString(elem);
-	if(!path) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't get texture path");
-	} else {
-		tf->ref = textureImport(path);
-		if(!tf->ref) logEvent(WARN, IO, "Couldn't load texture");
-	}
+    // import data
+    const char* path = getJsonString(elem);
+    if(!path) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Couldn't get texture path");
+    } else {
+        tf->ref = textureImport(path);
+        if(!tf->ref) logEvent(WARN, IO, "Couldn't load texture");
+    }
 }
 
 jsonElement* meshFieldSerialize(const field* f) {
-	meshField* mf = (meshField*)f;
-	jsonElement* elem = newJsonObject(xmalloc);
+    meshField* mf = (meshField*)f;
+    jsonElement* elem = newJsonObject(xmalloc);
 
-	// add path
-	dataRef* ref = mf->ref;
-	addJsonAtKey(elem, ref ? newJsonString(xmalloc, ref->path)
-			: newJsonNull(xmalloc), "mesh");
+    // add path
+    dataRef* ref = mf->ref;
+    addJsonAtKey(elem, ref ? newJsonString(xmalloc, ref->path)
+            : newJsonNull(xmalloc), "mesh");
 
-	// submesh index
-	addJsonAtKey(elem, newJsonNumber(
-		xmalloc, mf->submesh
-	), "submesh");
+    // submesh index
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, mf->submesh
+    ), "submesh");
 
-	// additional useful info: slugs to point to needed materials
-	mesh* msh = ((mesh*)mf->ref->data);
-	if(!msh) return NULL;
+    // additional useful info: slugs to point to needed materials
+    mesh* msh = ((mesh*)mf->ref->data);
+    if(!msh) return NULL;
 
-	meshSubmesh* smsh = getMeshSubmesh(msh, mf->submesh);
-	if(!smsh) return NULL;
+    meshSubmesh* smsh = getMeshSubmesh(msh, mf->submesh);
+    if(!smsh) return NULL;
 
-	jsonElement* mats = newJsonArray(xmalloc);
-	for(size_t i = 0; i < smsh->surfaceCount; i++) {
-		addJsonAtTail(mats, newJsonString(xmalloc, 
-			smsh->surfaces[i].name
-		));
-	}
-	addJsonAtKey(elem, mats, "slugs");
+    jsonElement* mats = newJsonArray(xmalloc);
+    for(size_t i = 0; i < smsh->surfaceCount; i++) {
+        addJsonAtTail(mats, newJsonString(xmalloc, 
+            smsh->surfaces[i].name
+        ));
+    }
+    addJsonAtKey(elem, mats, "slugs");
 
-	return elem;
+    return elem;
 }
 
 void meshFieldDeserialize(field* f, const jsonElement* elem) {
-	meshField* mf = (meshField*)f;
+    meshField* mf = (meshField*)f;
 
-	// import data 
-	jsonElement* pathElem = getJsonAtKey(elem, "mesh");
-	const char* path = getJsonString(pathElem);
-	if(!path) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't get mesh path");
-	} else {
-		mf->ref = meshImport(path);
-		if(!mf->ref) logEvent(WARN, IO, "Couldn't load mesh");
-	}
+    // import data 
+    jsonElement* pathElem = getJsonAtKey(elem, "mesh");
+    const char* path = getJsonString(pathElem);
+    if(!path) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Couldn't get mesh path");
+    } else {
+        mf->ref = meshImport(path);
+        if(!mf->ref) logEvent(WARN, IO, "Couldn't load mesh");
+    }
 
-	mf->submesh = getJsonNumber(
-		getJsonAtKey(elem, "submesh")
-	);
+    mf->submesh = getJsonNumber(
+        getJsonAtKey(elem, "submesh")
+    );
 }
 
 jsonElement* materialFieldSerialize(const field* f) {
-	materialField* mf = (materialField*)f;
-	jsonElement* elem = newJsonArray(xmalloc);
-	
-	// get block
-	materialBlock* block = &mf->block;
+    materialField* mf = (materialField*)f;
+    jsonElement* elem = newJsonArray(xmalloc);
+    
+    // get block
+    materialBlock* block = &mf->block;
 
-	// serialize block
-	for(size_t i = 0; i < block->count; i++) {
-		dataRef* ref = block->refs[i];
+    // serialize block
+    for(size_t i = 0; i < block->count; i++) {
+        dataRef* ref = block->refs[i];
 
-		addJsonAtTail(elem, ref ? newJsonString(xmalloc, block->refs[i]->path)
-				: newJsonNull(xmalloc)
-		);
-	}
+        addJsonAtTail(elem, ref ? newJsonString(xmalloc, block->refs[i]->path)
+                : newJsonNull(xmalloc)
+        );
+    }
 
-	return elem;
+    return elem;
 }
 
 void materialFieldDeserialize(field* f, const  jsonElement* elem) {
-	materialField* mf = (materialField*)f;
-	
-	// get block
-	materialBlock* block = &mf->block;
+    materialField* mf = (materialField*)f;
+    
+    // get block
+    materialBlock* block = &mf->block;
 
-	// deserialize block
-	jsonElement* curRef = getJsonHead(elem);
-	size_t count = 0;
-	while(curRef) {
-		const char* path = getJsonString(curRef);
-		dataRef* ref = materialImport(path);
-		if(!ref) {
-			logEvent(WARN, IO, "Couldn't load material at index %lu", count);
-		} else {
-			materialBlockSet(block, count, ref);
-		}
+    // deserialize block
+    jsonElement* curRef = getJsonHead(elem);
+    size_t count = 0;
+    while(curRef) {
+        const char* path = getJsonString(curRef);
+        dataRef* ref = materialImport(path);
+        if(!ref) {
+            logEvent(WARN, IO, "Couldn't load material at index %lu", count);
+        } else {
+            materialBlockSet(block, count, ref);
+        }
 
-		curRef = getJsonNext(curRef);
-		count++;
-	}
+        curRef = getJsonNext(curRef);
+        count++;
+    }
 }
 
 jsonElement* scriptFieldSerialize(const field* f) {
-	scriptField* sf = (scriptField*)f;
+    scriptField* sf = (scriptField*)f;
 
-	// add path
-	dataRef* ref = sf->ref;
-	if(ref) return newJsonString(xmalloc, ref->path);
-	else return newJsonNull(xmalloc);
+    // add path
+    dataRef* ref = sf->ref;
+    if(ref) return newJsonString(xmalloc, ref->path);
+    else return newJsonNull(xmalloc);
 }
 
 void scriptFieldDeserialize(field* f, const  jsonElement* elem) {
-	scriptField* sf = (scriptField*)f;
+    scriptField* sf = (scriptField*)f;
 
-	// import data 
-	const char* path = getJsonString(elem);
-	if(!path) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't get script path");
-	} else {
-		sf->ref = scriptImport(path);
-		if(!sf->ref) logEvent(WARN, IO, "Couldn't load script");
-	}
+    // import data 
+    const char* path = getJsonString(elem);
+    if(!path) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Couldn't get script path");
+    } else {
+        sf->ref = scriptImport(path);
+        if(!sf->ref) logEvent(WARN, IO, "Couldn't load script");
+    }
 }
 
 jsonElement* shaderFieldSerialize(const field* f) {
-	shaderField* sf = (shaderField*)f;
+    shaderField* sf = (shaderField*)f;
 
-	// add path
-	dataRef* ref = sf->ref;
-	if(ref) return newJsonString(xmalloc, ref->path);
-	else return newJsonNull(xmalloc);
+    // add path
+    dataRef* ref = sf->ref;
+    if(ref) return newJsonString(xmalloc, ref->path);
+    else return newJsonNull(xmalloc);
 }
 
 void shaderFieldDeserialize(field* f, const  jsonElement* elem) {
-	shaderField* sf = (shaderField*)f;
+    shaderField* sf = (shaderField*)f;
 
-	// get path
-	const char* jsonPath = getJsonString(elem);
-	if(!jsonPath) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Couldn't get shader path");
+    // get path
+    const char* jsonPath = getJsonString(elem);
+    if(!jsonPath) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Couldn't get shader path");
 
-		return;
-	}
-	
-	// use temporary buffer
-	char path[DAT_PATH_SIZ];
-	strncpy(path, jsonPath, DAT_PATH_SIZ);
-	path[DAT_PATH_SIZ - 1] = '\0';
-	
-	// split path
-	char* vert;
-	char* frag;
-	splitShaderPath(path, &vert, &frag);
+        return;
+    }
+    
+    // use temporary buffer
+    char path[DAT_PATH_SIZ];
+    strncpy(path, jsonPath, DAT_PATH_SIZ);
+    path[DAT_PATH_SIZ - 1] = '\0';
+    
+    // split path
+    char* vert;
+    char* frag;
+    splitShaderPath(path, &vert, &frag);
 
-	// import shader 
-	sf->ref = shaderImport(vert, frag);
-	if(!sf->ref) logEvent(WARN, IO, "Couldn't load shader");
+    // import shader 
+    sf->ref = shaderImport(vert, frag);
+    if(!sf->ref) logEvent(WARN, IO, "Couldn't load shader");
 }
 
 jsonElement* rigidBodyFieldSerialize(const field* f) {
@@ -532,7 +532,7 @@ jsonElement* rigidBodyFieldSerialize(const field* f) {
         xmalloc, rbf->val.mass
     ), "mass");
 
-	return elem;
+    return elem;
 }
 
 void rigidBodyFieldDeserialize(field* f, const jsonElement* elem) {
@@ -553,11 +553,11 @@ jsonElement* colliderFieldSerialize(const field* f) {
         xmalloc, colf->val.shape
     ), "shape");
     
-	addJsonAtKey(elem, newJsonNumber(
+    addJsonAtKey(elem, newJsonNumber(
         xmalloc, colf->val.skin
     ), "skin");
 
-	return elem;
+    return elem;
 }
 
 void colliderFieldDeserialize(field* f, const jsonElement* elem) {
@@ -568,385 +568,385 @@ void colliderFieldDeserialize(field* f, const jsonElement* elem) {
         elem, "shape")
     );
     
-	colf->val.skin = getJsonNumber(getJsonAtKey(
+    colf->val.skin = getJsonNumber(getJsonAtKey(
         elem, "skin")
     );
 }
 
 // maps a field to its tag
 const char* getFieldTag(const field* fld) {
-	// go through table
-	for(size_t i = 0; i < FIELD_CTOR_TABLE_SIZ; i++) {
-		ctorTableElement* cur = &fieldCtorTable[i];
-		if(cur->vtable == fld->vtable) return cur->tag;
-	}
+    // go through table
+    for(size_t i = 0; i < FIELD_CTOR_TABLE_SIZ; i++) {
+        ctorTableElement* cur = &fieldCtorTable[i];
+        if(cur->vtable == fld->vtable) return cur->tag;
+    }
 
-	return NULL;
+    return NULL;
 }
 
 // maps a field tag to its vtable, returning the constructor
 const fieldVtable* getFieldVtable(const char* tag, fieldCtor* ctor) {
-	// go through table
-	for(size_t i = 0; i < FIELD_CTOR_TABLE_SIZ; i++) {
-		ctorTableElement* cur = &fieldCtorTable[i];
-		if(strcmp(cur->tag, tag) == 0) {
-			*ctor = cur->ctor;
-			return cur->vtable;
-		}
-	}
+    // go through table
+    for(size_t i = 0; i < FIELD_CTOR_TABLE_SIZ; i++) {
+        ctorTableElement* cur = &fieldCtorTable[i];
+        if(strcmp(cur->tag, tag) == 0) {
+            *ctor = cur->ctor;
+            return cur->vtable;
+        }
+    }
 
-	return NULL;
+    return NULL;
 }
 
 // serializes a field into a JSON element 
 jsonElement* serializeField(const field* fld) {
-	// build field object
-	jsonElement* obj = newJsonObject(xmalloc);
-	addJsonAtKey(obj, newJsonString(
-		xmalloc, fld->name	
-	), "name");
-	addJsonAtKey(obj, newJsonString(
-		xmalloc, getFieldTag(fld)
-	), "type");
+    // build field object
+    jsonElement* obj = newJsonObject(xmalloc);
+    addJsonAtKey(obj, newJsonString(
+        xmalloc, fld->name  
+    ), "name");
+    addJsonAtKey(obj, newJsonString(
+        xmalloc, getFieldTag(fld)
+    ), "type");
 
-	// serialize field payload
-	addJsonAtKey(obj, fld->vtable->serialize(
-		fld	
-	), "value");
+    // serialize field payload
+    addJsonAtKey(obj, fld->vtable->serialize(
+        fld 
+    ), "value");
 
-	// return JSON
-	return obj;
+    // return JSON
+    return obj;
 }
 
 // deserializes a field from a JSON element 
 field* deserializeField(jsonElement* elem) {
-	// get type
-	const char* type = getJsonString(getJsonAtKey(elem, "type"));
-	if(!type) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(ERROR, SERIAL, "Unknown field type");
-		return NULL;
-	}
+    // get type
+    const char* type = getJsonString(getJsonAtKey(elem, "type"));
+    if(!type) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(ERROR, SERIAL, "Unknown field type");
+        return NULL;
+    }
 
-	// get constructor and vtable
-	fieldCtor ctor = NULL;
-	getFieldVtable(type, &ctor);
-	if(!ctor) {
-		logEvent(ERROR, SERIAL, "Unknown field type \"%s\"", type);
-		return NULL;
-	}
+    // get constructor and vtable
+    fieldCtor ctor = NULL;
+    getFieldVtable(type, &ctor);
+    if(!ctor) {
+        logEvent(ERROR, SERIAL, "Unknown field type \"%s\"", type);
+        return NULL;
+    }
 
-	// parse field object
-	const char* name = getJsonString(getJsonAtKey(elem, "name"));
-	if(!name) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(ERROR, SERIAL, "Unknown field name");
-		return NULL;
-	}
-	
-	// construct field
-	field* fld = ctor(name);
-	if(!fld) {
-		logEvent(ERROR, SERIAL, "Couldn't construct field \"%s\"", name);
-		return NULL;
-	}
+    // parse field object
+    const char* name = getJsonString(getJsonAtKey(elem, "name"));
+    if(!name) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(ERROR, SERIAL, "Unknown field name");
+        return NULL;
+    }
+    
+    // construct field
+    field* fld = ctor(name);
+    if(!fld) {
+        logEvent(ERROR, SERIAL, "Couldn't construct field \"%s\"", name);
+        return NULL;
+    }
 
-	// deserialize field payload
-	fld->vtable->deserialize(fld, getJsonAtKey(elem, "value"));
+    // deserialize field payload
+    fld->vtable->deserialize(fld, getJsonAtKey(elem, "value"));
 
-	// return field
-	return fld;
+    // return field
+    return fld;
 }
 
 // -- entities
 
 // serializes an entity into a JSON element
 jsonElement* serializeEntity(const entity* ent) {
-	// build entity object
-	jsonElement* obj = newJsonObject(xmalloc);
-	addJsonAtKey(obj, newJsonString(
-		xmalloc, ent->name	
-	), "name");
+    // build entity object
+    jsonElement* obj = newJsonObject(xmalloc);
+    addJsonAtKey(obj, newJsonString(
+        xmalloc, ent->name  
+    ), "name");
 
-	// serialize each field
-	jsonElement* fields = newJsonArray(xmalloc);
-	addJsonAtKey(obj, fields, "fields");
-	field* curField = ent->root;
-	while(curField) {
-		addJsonAtTail(fields, serializeField(
-			curField
-		));
+    // serialize each field
+    jsonElement* fields = newJsonArray(xmalloc);
+    addJsonAtKey(obj, fields, "fields");
+    field* curField = ent->root;
+    while(curField) {
+        addJsonAtTail(fields, serializeField(
+            curField
+        ));
 
-		curField = curField->next;
-	}
-	
-	// serialize each child
-	jsonElement* children = newJsonArray(xmalloc);
-	addJsonAtKey(obj, children, "children");
-	entity* curChild = ent->child;
-	while(curChild) {
-		addJsonAtTail(children, serializeEntity(
-			curChild		
-		));
+        curField = curField->next;
+    }
+    
+    // serialize each child
+    jsonElement* children = newJsonArray(xmalloc);
+    addJsonAtKey(obj, children, "children");
+    entity* curChild = ent->child;
+    while(curChild) {
+        addJsonAtTail(children, serializeEntity(
+            curChild        
+        ));
 
-		curChild = curChild->peer;
-	}
+        curChild = curChild->peer;
+    }
 
-	// return JSON 
-	return obj;
+    // return JSON 
+    return obj;
 }
 
 // deserializes an entity from a JSON element 
 entity* deserializeEntity(jsonElement* elem) {
-	// parse entity object
-	const char* name = getJsonString(getJsonAtKey(elem, "name"));
-	if(!name) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(WARN, SERIAL, "Unknown entity name, defaulting to \"Entity\"");
-		name = "Entity";
-	}
-	entity* ent = newEntity(name);
+    // parse entity object
+    const char* name = getJsonString(getJsonAtKey(elem, "name"));
+    if(!name) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(WARN, SERIAL, "Unknown entity name, defaulting to \"Entity\"");
+        name = "Entity";
+    }
+    entity* ent = newEntity(name);
 
-	// call deserializeField for each field
-	jsonElement* curField = getJsonHead(getJsonAtKey(elem, "fields"));
-	while(curField) {
-		field* fld = deserializeField(curField);
-		if(fld) appendField(ent, fld);
+    // call deserializeField for each field
+    jsonElement* curField = getJsonHead(getJsonAtKey(elem, "fields"));
+    while(curField) {
+        field* fld = deserializeField(curField);
+        if(fld) appendField(ent, fld);
 
-		curField = getJsonNext(curField);
-	}
-	
-	// call deserializeEntity for each child
-	jsonElement* curChild = getJsonHead(getJsonAtKey(elem, "children"));
-	while(curChild) {
-		entity* child = deserializeEntity(curChild);
-		if(child) appendChild(ent, child);
+        curField = getJsonNext(curField);
+    }
+    
+    // call deserializeEntity for each child
+    jsonElement* curChild = getJsonHead(getJsonAtKey(elem, "children"));
+    while(curChild) {
+        entity* child = deserializeEntity(curChild);
+        if(child) appendChild(ent, child);
 
-		curChild = getJsonNext(curChild);
-	}
-	
-	// return entity
-	return ent;
+        curChild = getJsonNext(curChild);
+    }
+    
+    // return entity
+    return ent;
 }
 
-void serializeEntityFile(const entity* ent, const char* path) {	
-	// serialize entity to JSON
-	jsonElement* obj = serializeEntity(ent);
+void serializeEntityFile(const entity* ent, const char* path) { 
+    // serialize entity to JSON
+    jsonElement* obj = serializeEntity(ent);
 
-	// open file
-	FILE* file = fopen(path, "wb");
-	if(!file) {
-		logEvent(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
-		freeJsonObject(free, obj);
-		return;
-	}
+    // open file
+    FILE* file = fopen(path, "wb");
+    if(!file) {
+        logEvent(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
+        freeJsonObject(free, obj);
+        return;
+    }
 
-	// write JSON to file
-	serializeJsonObject(file, obj);
+    // write JSON to file
+    serializeJsonObject(file, obj);
 
-	// cleanup
-	fclose(file);
-	freeJsonObject(free, obj);
+    // cleanup
+    fclose(file);
+    freeJsonObject(free, obj);
 }
 
 entity* deserializeEntityFile(const char* path) {
-	INIT_JUMPS;
+    INIT_JUMPS;
 
-	// open file
-	FILE *f = fopen(path, "rb");
-	if(!f) {
-		logEvent(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
-		return NULL;
-	}
-	
-	// get file buffer
-	char* buf = slurpBuffer(f);
-	fclose(f);
-	
-	// initialize arena
-	arena a = newArena();
-	deserialArena = &a;
+    // open file
+    FILE *f = fopen(path, "rb");
+    if(!f) {
+        logEvent(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
+        return NULL;
+    }
+    
+    // get file buffer
+    char* buf = slurpBuffer(f);
+    fclose(f);
+    
+    // initialize arena
+    arena a = newArena();
+    deserialArena = &a;
 
-	// parse JSON from file
-	char* ptr = buf;
-	jsonElement* obj = NULL;
-	
-	obj = deserializeJsonObject(deserialAllocator, &ptr);
-	
-	// clear allocator context
-	deserialArena = NULL;
-	
-	if(!obj) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(ERROR, JSON, "Couldn't parse JSON for entity at \"%s\"", path);
-		freeArena(&a);
-		free(buf);
+    // parse JSON from file
+    char* ptr = buf;
+    jsonElement* obj = NULL;
+    
+    obj = deserializeJsonObject(deserialAllocator, &ptr);
+    
+    // clear allocator context
+    deserialArena = NULL;
+    
+    if(!obj) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(ERROR, JSON, "Couldn't parse JSON for entity at \"%s\"", path);
+        freeArena(&a);
+        free(buf);
 
-		return NULL;
-	}
+        return NULL;
+    }
 
-	// deserialize entity from JSON
-	entity* ent = deserializeEntity(obj);
+    // deserialize entity from JSON
+    entity* ent = deserializeEntity(obj);
 
-	// cleanup
-	freeArena(&a);
-	free(buf);
+    // cleanup
+    freeArena(&a);
+    free(buf);
 
-	return ent;
+    return ent;
 }
 
 // -- scenes
 
 // serializes a scene into a JSON element
 jsonElement* serializeScene(const scene* scn) {
-	// build scene object
-	jsonElement* obj = newJsonObject(xmalloc);
-	addJsonAtKey(obj, newJsonString(
-		xmalloc, scn->name
-	), "name");
-	
-	// add all root entities
-	jsonElement* root = newJsonArray(xmalloc);
-	entity* cur = scn->root.child;
-	while(cur) {
-		addJsonAtTail(root, serializeEntity(cur));
+    // build scene object
+    jsonElement* obj = newJsonObject(xmalloc);
+    addJsonAtKey(obj, newJsonString(
+        xmalloc, scn->name
+    ), "name");
+    
+    // add all root entities
+    jsonElement* root = newJsonArray(xmalloc);
+    entity* cur = scn->root.child;
+    while(cur) {
+        addJsonAtTail(root, serializeEntity(cur));
 
-		cur = cur->peer;
-	}
-	addJsonAtKey(obj, root, "root");
+        cur = cur->peer;
+    }
+    addJsonAtKey(obj, root, "root");
 
-	return obj;
+    return obj;
 }
 
 // deserializes a scene from a JSON element 
 void deserializeScene(scene* scn, const jsonElement* elem) {
-	// rewind render scene and set as dirty
-	resetScene(scn);
-		
-	// free scene children
-	freeEntityChildren(&scn->root);
+    // rewind render scene and set as dirty
+    resetScene(scn);
+        
+    // free scene children
+    freeEntityChildren(&scn->root);
 
-	// parse scene object
-	const char* name = getJsonString(getJsonAtKey(elem, "name"));
-	if(!name) {
-		logEvent(WARN, SERIAL, "Unknown scene name, defaulting to \"Scene\"");
-		name = "Scene";
-	}
+    // parse scene object
+    const char* name = getJsonString(getJsonAtKey(elem, "name"));
+    if(!name) {
+        logEvent(WARN, SERIAL, "Unknown scene name, defaulting to \"Scene\"");
+        name = "Scene";
+    }
 
-	// copy over
-	strncpy(scn->name, name, ENT_NAME_SIZ);
-	scn->name[ENT_NAME_SIZ - 1] = '\0';
+    // copy over
+    strncpy(scn->name, name, ENT_NAME_SIZ);
+    scn->name[ENT_NAME_SIZ - 1] = '\0';
 
-	// rebuild root
-	jsonElement* cur = getJsonHead(getJsonAtKey(elem, "root"));
-	while(cur) {
-		appendChild(&scn->root, deserializeEntity(cur));
+    // rebuild root
+    jsonElement* cur = getJsonHead(getJsonAtKey(elem, "root"));
+    while(cur) {
+        appendChild(&scn->root, deserializeEntity(cur));
 
-		cur = getJsonNext(cur);
-	}
+        cur = getJsonNext(cur);
+    }
 }
 
 void serializeSceneFile(const scene* scn, const char* path) {
-	// serialize scene to JSON
-	jsonElement* obj = serializeScene(scn);
+    // serialize scene to JSON
+    jsonElement* obj = serializeScene(scn);
 
-	// open file
-	FILE* file = fopen(path, "wb");
-	if(!file) {
-		logEvent(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
-		freeJsonObject(free, obj);
-		return;
-	}
+    // open file
+    FILE* file = fopen(path, "wb");
+    if(!file) {
+        logEvent(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
+        freeJsonObject(free, obj);
+        return;
+    }
 
-	// write JSON to file
-	serializeJsonObject(file, obj);
+    // write JSON to file
+    serializeJsonObject(file, obj);
 
-	// cleanup
-	fclose(file);
-	freeJsonObject(free, obj);
+    // cleanup
+    fclose(file);
+    freeJsonObject(free, obj);
 }
 
 void deserializeSceneFile(scene* scn, const char* path) {
-	INIT_JUMPS;
+    INIT_JUMPS;
 
-	// open file
-	FILE *f = fopen(path, "rb");
-	if(!f) {
-		logEvent(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
-		return;
-	} 
-	
-	// get file buffer
-	char* buf = slurpBuffer(f);
-	fclose(f);
+    // open file
+    FILE *f = fopen(path, "rb");
+    if(!f) {
+        logEvent(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
+        return;
+    } 
+    
+    // get file buffer
+    char* buf = slurpBuffer(f);
+    fclose(f);
 
-	// initialize arena
-	arena a = newArena();
-	deserialArena = &a;
+    // initialize arena
+    arena a = newArena();
+    deserialArena = &a;
 
-	// parse JSON from file
-	char* ptr = buf;
-	jsonElement* obj = NULL;
-		
-	obj = deserializeJsonObject(deserialAllocator, &ptr);
-	
-	// clear allocator context
-	deserialArena = NULL;
-	
-	if(!obj) {
-		logEvent(WARN, JSON, jsonError());
-		logEvent(ERROR, JSON, "Couldn't parse JSON for scene at \"%s\"", path);
-		freeArena(&a);
-		free(buf);
+    // parse JSON from file
+    char* ptr = buf;
+    jsonElement* obj = NULL;
+        
+    obj = deserializeJsonObject(deserialAllocator, &ptr);
+    
+    // clear allocator context
+    deserialArena = NULL;
+    
+    if(!obj) {
+        logEvent(WARN, JSON, jsonError());
+        logEvent(ERROR, JSON, "Couldn't parse JSON for scene at \"%s\"", path);
+        freeArena(&a);
+        free(buf);
 
-		return;
-	}
+        return;
+    }
 
-	if(!obj) return;
+    if(!obj) return;
 
-	// deserialize scene from JSON
-	deserializeScene(scn, obj);
+    // deserialize scene from JSON
+    deserializeScene(scn, obj);
 
-	// cleanup
-	freeArena(&a);
-	free(buf);
+    // cleanup
+    freeArena(&a);
+    free(buf);
 
 }
 
 const char* getEntityPath(const char* name) {
-	// static path string
-	static char path[DAT_PATH_SIZ];
-	path[0] = '\0';
+    // static path string
+    static char path[DAT_PATH_SIZ];
+    path[0] = '\0';
 
-	// build path name
-	strcat(path, ENTITY_DIR);
-	strcat(path, "/");
-	strcat(path, name);
-	strcat(path, ENTITY_EXT);
+    // build path name
+    strcat(path, ENTITY_DIR);
+    strcat(path, "/");
+    strcat(path, name);
+    strcat(path, ENTITY_EXT);
 
-	// remove silly spaces
-	for(int i = 0; i < DAT_PATH_SIZ; i++) {
-		if(path[i] == ' ') path[i] = '_';
-	}
+    // remove silly spaces
+    for(int i = 0; i < DAT_PATH_SIZ; i++) {
+        if(path[i] == ' ') path[i] = '_';
+    }
 
-	return path;
+    return path;
 }
 
 const char* getScenePath(const char* name) {
-	// static path string
-	static char path[DAT_PATH_SIZ];
-	path[0] = '\0';
+    // static path string
+    static char path[DAT_PATH_SIZ];
+    path[0] = '\0';
 
-	// build path name
-	strcat(path, SCENE_DIR);
-	strcat(path, "/");
-	strcat(path, name);
-	strcat(path, SCENE_EXT);
+    // build path name
+    strcat(path, SCENE_DIR);
+    strcat(path, "/");
+    strcat(path, name);
+    strcat(path, SCENE_EXT);
 
-	// remove silly spaces
-	for(int i = 0; i < DAT_PATH_SIZ; i++) {
-		if(path[i] == ' ') path[i] = '_';
-	}
+    // remove silly spaces
+    for(int i = 0; i < DAT_PATH_SIZ; i++) {
+        if(path[i] == ' ') path[i] = '_';
+    }
 
-	return path;
+    return path;
 }

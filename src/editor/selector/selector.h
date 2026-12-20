@@ -24,23 +24,23 @@
 
 // selects data for arbitrary table
 int dataGui(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	dataRef** ref,
-	dataTable* tab
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    dataRef** ref,
+    dataTable* tab
 );
 
 // specializes dataGui for a certain data table
 #define SELECTOR_GUI(data)                                              \
-	static inline int data##Gui(                                        \
-	    guiContext* ctx,                                                \
-	    guiLayerId layId,                                               \
-	    guiRect rect,                                                   \
-	    void* val                                                       \
-	) {                                                                 \
-	    return dataGui(ctx, layId, rect, (dataRef**)val, &data##Table); \
-	}
+    static inline int data##Gui(                                        \
+        guiContext* ctx,                                                \
+        guiLayerId layId,                                               \
+        guiRect rect,                                                   \
+        void* val                                                       \
+    ) {                                                                 \
+        return dataGui(ctx, layId, rect, (dataRef**)val, &data##Table); \
+    }
 
 // specializations of dataGui
 SELECTOR_GUI(texture)
@@ -58,9 +58,9 @@ int pathGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val);
 
 // makes data selector callback
 winRenderCallback makeDataselCallback(
-	dataRef** ref,
-	dataTable* tab,
-	guiContext* orig
+    dataRef** ref,
+    dataTable* tab,
+    guiContext* orig
 );
 
 // makes shader selector callback
@@ -68,9 +68,9 @@ winRenderCallback makeShaderselCallback(dataRef** ref, guiContext* orig);
 
 // makes path selector callback
 winRenderCallback makePathselCallback(
-	char* path,
-	guiContext* orig,
-	char* curPath
+    char* path,
+    guiContext* orig,
+    char* curPath
 );
 
 #endif

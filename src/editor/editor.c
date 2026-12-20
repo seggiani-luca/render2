@@ -13,25 +13,25 @@ extern window* hierarchyWin;
 extern window* inspectorWin;
 
 void createEditorWindows(scene* scn) {
-	// create hierarchy
-	hierarchyWin = winNew(
-		HIERARCHY_WIDTH,
-		HIERARCHY_HEIGHT,
-		"Hierarchy",
-		makeSceneCallback(scn),
-		NULL,
-		WIN_DEPTH_OFF
-	);
-	if(!hierarchyWin) logEvent(ERROR, GUI, "Couldn't create hierarchy window");
+    // create hierarchy
+    hierarchyWin = winNew(
+        HIERARCHY_WIDTH,
+        HIERARCHY_HEIGHT,
+        "Hierarchy",
+        makeSceneCallback(scn),
+        NULL,
+        WIN_DEPTH_OFF
+    );
+    if(!hierarchyWin) logEvent(ERROR, GUI, "Couldn't create hierarchy window");
 
-	// create inspector
-	inspectorWin = winNew(
-		INSPECTOR_WIDTH,
-		INSPECTOR_HEIGHT,
-		"Inspector",
-		makeEntityCallback(NULL),
-		NULL,
-		WIN_DEPTH_OFF
-	);
-	if(!inspectorWin) logEvent(ERROR, GUI, "Couldn't create inspector window");
+    // create inspector
+    inspectorWin = winNew(
+        INSPECTOR_WIDTH,
+        INSPECTOR_HEIGHT,
+        "Inspector",
+        makeEntityCallback(NULL),
+        NULL,
+        WIN_DEPTH_OFF
+    );
+    if(!inspectorWin) logEvent(ERROR, GUI, "Couldn't create inspector window");
 }

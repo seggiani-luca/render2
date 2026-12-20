@@ -26,8 +26,8 @@ void stringFieldSet(field* f, const value* val);
 
 // vector field get / set
 #define VEC_VALUE_DECL(n)                                \
-	value* float##n##FieldGet(arena* a, const field* f); \
-	void float##n##FieldSet(field* f, const value* val);
+    value* float##n##FieldGet(arena* a, const field* f); \
+    void float##n##FieldSet(field* f, const value* val);
 
 // 2D vector field get / set
 VEC_VALUE_DECL(2)
@@ -40,8 +40,8 @@ VEC_VALUE_DECL(4)
 
 // matrix field get / set
 #define MAT_VALUE_DECL(n)                              \
-	value* mat##n##FieldGet(arena* a, const field* f); \
-	void mat##n##FieldSet(field* f, const value* val);
+    value* mat##n##FieldGet(arena* a, const field* f); \
+    void mat##n##FieldSet(field* f, const value* val);
 
 // 2D matrix field get / set
 MAT_VALUE_DECL(2)

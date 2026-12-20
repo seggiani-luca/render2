@@ -14,7 +14,7 @@
 
 // custom value types
 typedef enum {
-	VAL_ENTITY
+    VAL_ENTITY
 } customValueType;
 
 #include "lisp/lisp.h"
@@ -55,34 +55,34 @@ void scriptForceStart(entity* ent, scriptField* field);
 typedef struct script script;
 
 // an entity, which can be executed 
-struct scriptEntity {	
-	// entity id	
+struct scriptEntity {   
+    // entity id    
     uint32_t id;
 
-	// list of entity scripts
-	script** scripts;
+    // list of entity scripts
+    script** scripts;
 
-	// number of entity scripts
-	size_t count;
+    // number of entity scripts
+    size_t count;
 
-	// capacity for entity scripts
-	size_t capacity;
+    // capacity for entity scripts
+    size_t capacity;
 
-	// entity transformation
-	mat4 transform;
+    // entity transformation
+    mat4 transform;
 
-	// collider of entity
-	collider* col;
+    // collider of entity
+    collider* col;
 
-	// mesh to base collider on
-	meshSubmesh* sm;
+    // mesh to base collider on
+    meshSubmesh* sm;
 };
 typedef struct scriptEntity scriptEntity;
 
 // an execution view of a scene
 typedef struct {
-	// execution index
-	spatialIndex index;
+    // execution index
+    spatialIndex index;
 } scriptScene;
 
 // creates execution view of a scene

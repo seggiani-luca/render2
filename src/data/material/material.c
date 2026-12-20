@@ -6,35 +6,35 @@
 extern int materialDecode(material* material, FILE* file);
 
 void materialPrint(void* dat) {
-	material* mat = (material*)dat;
-	printf("Material (opacity: %f)", mat->opacity);
+    material* mat = (material*)dat;
+    printf("Material (opacity: %f)", mat->opacity);
 }
 
 void* material_import(FILE* file) {
-	// initialize material 
-	material* new_material = xmalloc(sizeof(material));
-	memset(new_material, 0, sizeof(material));
+    // initialize material 
+    material* new_material = xmalloc(sizeof(material));
+    memset(new_material, 0, sizeof(material));
 
-	if(!materialDecode(new_material, file)) {
-		logEvent(ERROR, IO, "Couldn't parse material");
-		free(new_material);
-		return NULL;
-	}
+    if(!materialDecode(new_material, file)) {
+        logEvent(ERROR, IO, "Couldn't parse material");
+        free(new_material);
+        return NULL;
+    }
 
-	return new_material;
+    return new_material;
 }
 
 void material_free(void* dat) {
-	if(!dat) return;
+    if(!dat) return;
 
-	material* mat = (material*)dat;
-	if(mat->albedoMap) textureFree(mat->albedoMap);
-	if(mat->metallicMap) textureFree(mat->metallicMap);
-	if(mat->roughnessMap) textureFree(mat->roughnessMap);
-	if(mat->occlusionMap) textureFree(mat->occlusionMap);
-	if(mat->normalMap) textureFree(mat->normalMap);
+    material* mat = (material*)dat;
+    if(mat->albedoMap) textureFree(mat->albedoMap);
+    if(mat->metallicMap) textureFree(mat->metallicMap);
+    if(mat->roughnessMap) textureFree(mat->roughnessMap);
+    if(mat->occlusionMap) textureFree(mat->occlusionMap);
+    if(mat->normalMap) textureFree(mat->normalMap);
 
-	free(dat);
+    free(dat);
 }
 
 // material handler implementations

@@ -33,29 +33,29 @@ void physics(scene* scn);
 
 // an entity, which can be physically simulated
 struct physicsEntity {
-	// entity id
-	uint32_t id;
+    // entity id
+    uint32_t id;
 
-	// entity transform
-	transform* transformField;
+    // entity transform
+    transform* transformField;
 
-	// entity transformation
-	mat4 transform;
+    // entity transformation
+    mat4 transform;
 
-	// rigidbody of entity
-	rigidBody* rigidbody;
+    // rigidbody of entity
+    rigidBody* rigidbody;
 
-	// collider of entity
-	collider* collider;
+    // collider of entity
+    collider* collider;
 };
 
 // a physics view of a scene
 typedef struct {
-	// physics spatial index
-	spatialIndex index;
+    // physics spatial index
+    spatialIndex index;
 
-	// collision buffer
-	collisionEventBuffer collisions;
+    // collision buffer
+    collisionEventBuffer collisions;
 } physicsScene;
 
 // creates physics view of a scene

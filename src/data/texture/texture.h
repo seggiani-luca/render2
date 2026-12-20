@@ -9,14 +9,14 @@
 
 // texture data type
 typedef struct {
-	// texture dimensions
-	int width, height;
+    // texture dimensions
+    int width, height;
 
-	// texture data
-	uint8_t* data;
+    // texture data
+    uint8_t* data;
 
-	// OpenGL texture handle
-	GLuint tex;
+    // OpenGL texture handle
+    GLuint tex;
 } texture;
 
 // set the filtering options for a texture
@@ -25,7 +25,7 @@ void textureFilter(texture* tex, int mip);
 // set the color format options for a texture
 void textureColor(texture* tex, int srgb);
 
-	// print texture info
+    // print texture info
 void texturePrint(void* dat);
 
 // texture handler declarations

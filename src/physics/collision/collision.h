@@ -12,72 +12,72 @@ typedef struct physicsEntity physicsEntity;
 
 // typedef of OBB box
 typedef struct {
-	float3 center;
-	float3 extent;
-	mat3 transform;
+    float3 center;
+    float3 extent;
+    mat3 transform;
 } obb;
 
 // typedef of ellipsoid 
 typedef struct {
-	float3 center;
-	float3 radii;
-	mat3 transform;
+    float3 center;
+    float3 radii;
+    mat3 transform;
 } ellipsoid;
 
 // typedef of mesh collider
 typedef struct {
-	meshSubmesh* submesh;
-	mat4 transform;
+    meshSubmesh* submesh;
+    mat4 transform;
 } meshCollider;
 
 // -- objects
 
 // types of colliders
 typedef enum {
-	COLLIDER_BOX       = 0,
-	COLLIDER_ELLIPSOID = 1,
-	COLLIDER_MESH      = 2,
-	COLLIDER_SHAPES
+    COLLIDER_BOX       = 0,
+    COLLIDER_ELLIPSOID = 1,
+    COLLIDER_MESH      = 2,
+    COLLIDER_SHAPES
 } colliderShape;
 
 // key for collider, associates a collider to an entity 
 typedef struct {
-	// submesh the collider is based on
+    // submesh the collider is based on
     meshSubmesh* submesh;
 
-	// shape of collider
+    // shape of collider
     colliderShape shape;
 
-	// skin of collider
+    // skin of collider
     float skin;
 } colliderKey;
 
 // definition of collider
 struct collider {
-	// skin thickness of collider
-	float skin;
+    // skin thickness of collider
+    float skin;
 
-	// shape of collider
-	colliderShape shape;
+    // shape of collider
+    colliderShape shape;
 
-	// local computed collision bounds
-	union {
-		obb box;
-		ellipsoid ellipsoid;
-		meshCollider mesh;
-	} local;
+    // local computed collision bounds
+    union {
+        obb box;
+        ellipsoid ellipsoid;
+        meshCollider mesh;
+    } local;
 
-	// global computed collision bounds 
-	aabb global;
-	
-	// cached center offset of local bounsd
-	float3 centerOffset;
+    // global computed collision bounds 
+    aabb global;
+    
+    // cached center offset of local bounsd
+    float3 centerOffset;
 
-	// cached local bounds of collider
-	aabb localBounds;
-	
-	// key for this collider 
-	colliderKey key;
+    // cached local bounds of collider
+    aabb localBounds;
+    
+    // key for this collider 
+    colliderKey key;
 };
 typedef struct collider collider;
 
@@ -85,55 +85,55 @@ typedef struct collider collider;
 
 // typedef of collision result
 typedef struct {
-	// point of collision
-	float3 point;
+    // point of collision
+    float3 point;
 
-	// normal of collision, A to B
+    // normal of collision, A to B
     float3 normal;
 
-	// penetration amount of collision
-	float penetration;
+    // penetration amount of collision
+    float penetration;
 } collisionHit;
 
 // typedef of raycast result
 typedef struct {
-	// TODO me
+    // TODO me
 } rayHit;
 
 // -- buffer
 
 // collision event
 struct collisionEvent {
-	// first entity involved 
-	physicsEntity* a;
-	
-	// second entity involved 
-	physicsEntity* b;
+    // first entity involved 
+    physicsEntity* a;
+    
+    // second entity involved 
+    physicsEntity* b;
 
-	// collision info
-	collisionHit hit;
+    // collision info
+    collisionHit hit;
 };
 typedef struct collisionEvent collisionEvent;
 
 // buffer of collision events
 struct collisionEventBuffer {
-	// buffer of collision events
-	collisionEvent* buf;
+    // buffer of collision events
+    collisionEvent* buf;
 
-	// top of the event stack 
-	size_t top; 
+    // top of the event stack 
+    size_t top; 
 
-	// high water mark 
-	size_t capacity;
+    // high water mark 
+    size_t capacity;
 };
 typedef struct collisionEventBuffer collisionEventBuffer;
 
 // add collision event to buffer
 int addCollisionEvent(
-	collisionEventBuffer* buf,
-	physicsEntity* a,
-	physicsEntity* b,
-	collisionHit hit
+    collisionEventBuffer* buf,
+    physicsEntity* a,
+    physicsEntity* b,
+    collisionHit hit
 );
 
 // poll collision event from buffer
@@ -144,6 +144,41 @@ void resetCollisionEvents(collisionEventBuffer* buf);
 
 // free collision event buffer 
 void freeCollisionEvents(collisionEventBuffer* buf);
+
+// -- collision helpers
+
+// max GJK iterations
+#define GJK_MAX_ITERS 100
+
+// typedef of support function, used in GJK
+typedef float3 (*supportFunction)(float3 axis, void* ctx);
+
+// forward declaration of polytope, used in GJK
+typedef struct polytope polytope;
+
+// implementation of the GJK collision detection algorithm
+int collideGJK(
+    supportFunction aSupport, supportFunction bSupport,
+    void* aCtx              , void* bCtx,
+    polytope* s // simplex for EPA, has to be zero-initialized
+);
+
+// implementation of the EPA collision point estimation algorithm
+void collideEPA(
+    supportFunction aSupport, supportFunction bSupport,
+    void* aCtx              , void* bCtx,
+    polytope* p,        // simplex from GJK
+    float3* point,      // collision point
+    float3* normal,     // collision normal
+    float* penetration  // collision penetration
+);
+
+// collision detection with GJK + EPA, returns collision hit
+int collideSupport(
+    supportFunction aSupport, supportFunction bSupport,
+    void* aCtx              , void* bCtx,
+    collisionHit* hit
+);
 
 // -- collision
 
@@ -177,11 +212,11 @@ typedef int (*collisionFunc)(void* a, void* b, collisionHit* hit);
 // the actual collision function matrix. quite neat!
 extern collisionFunc collisionMatrix[3][3];
 
-// max GJK iterations
-#define GJK_MAX_ITERS 100
-
 // max EPA iterations
 #define EPA_MAX_ITERS 100
+
+// EPA tolerance
+#define EPA_TOLERANCE 0.001f
 
 // -- raycast
 

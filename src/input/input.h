@@ -165,35 +165,35 @@ extern const inputKeyName mouseButtonNames[];
 
 // struct for single key state
 typedef struct {
-	// key state (1 if pressed, 0 otherwise) 
-	int down;
+    // key state (1 if pressed, 0 otherwise) 
+    int down;
 
-	// key state rising edge
-	int press;
+    // key state rising edge
+    int press;
 
-	// key state falling edge;
-	int reles;
+    // key state falling edge;
+    int reles;
 } keyState;
 
 // struct for mouse state
 typedef struct {
-	// mouse X and Y
-	double x, y;
+    // mouse X and Y
+    double x, y;
 
-	// scroll wheel delta
-	double scroll;
+    // scroll wheel delta
+    double scroll;
 
-	// mouse buttons
-	keyState buttons[GLFW_MOUSE_BUTTON_LAST + 1];
+    // mouse buttons
+    keyState buttons[GLFW_MOUSE_BUTTON_LAST + 1];
 } mouseState;
 
 // struct for whole input state
 typedef struct {
-	// keyboard keys
-	keyState keys[GLFW_KEY_LAST + 1];
+    // keyboard keys
+    keyState keys[GLFW_KEY_LAST + 1];
 
-	// mouse
-	mouseState mouse;
+    // mouse
+    mouseState mouse;
 } inputState;
 
 // attach input callbacks to window
@@ -208,32 +208,32 @@ void inputReset();
 // GLFW key callback for input
 void inputKeyCallback(
     GLFWwindow* gl __attribute__((unused)),
-	int key,
-	int scancode __attribute__((unused)),
-	int action __attribute__((unused)),
-	int mods __attribute__((unused))
+    int key,
+    int scancode __attribute__((unused)),
+    int action __attribute__((unused)),
+    int mods __attribute__((unused))
 );
 
 // GLFW scroll callback for input
 void inputScrollCallback(
     GLFWwindow* gl __attribute__((unused)),
-	double x __attribute__((unused)),
-	double y
+    double x __attribute__((unused)),
+    double y
 );
 
 // GLFW mouse callback for input
 void inputMouseCallback(
     GLFWwindow* gl __attribute__((unused)),
-	double xpos,
-	double ypos
+    double xpos,
+    double ypos
 );
 
 // GLFW mouse button callback for input
 void inputMouseButtonCallback(
     GLFWwindow* gl __attribute__((unused)),
-	int button,
-	int action,
-	int mods __attribute__((unused))
+    int button,
+    int action,
+    int mods __attribute__((unused))
 );
 
 #endif

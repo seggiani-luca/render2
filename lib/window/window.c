@@ -9,14 +9,14 @@
 
 __attribute__((weak))
 void* xmalloc(size_t size) {
-	void* ptr = malloc(size);
+    void* ptr = malloc(size);
 
-	if(!ptr && size != 0) {
-		printf("Memory allocation failed via malloc()\n");
-		exit(1);
-	}
+    if(!ptr && size != 0) {
+        printf("Memory allocation failed via malloc()\n");
+        exit(1);
+    }
 
-	return ptr;
+    return ptr;
 }
 
 // current error message
@@ -38,297 +38,297 @@ static int glLoaded = 0;
 
 // initializes OpenGL window context
 int winNewGL() {
-	// GLFW platform hints
-	glfwInitHint(GLFW_PLATFORM, WIN_USE_WAYLAND ? 
-		GLFW_PLATFORM_WAYLAND : GLFW_PLATFORM_X11);
+    // GLFW platform hints
+    glfwInitHint(GLFW_PLATFORM, WIN_USE_WAYLAND ? 
+        GLFW_PLATFORM_WAYLAND : GLFW_PLATFORM_X11);
 
-	// initialize GLFW
-	if(!glfwInit()) return 0;
-	glfwInitialized = 1;
+    // initialize GLFW
+    if(!glfwInit()) return 0;
+    glfwInitialized = 1;
 
-	return 1;
+    return 1;
 }
 
 // frees OpenGL window context
 void winFreeGL() {
-	// only if initialized
-	if(!glfwInitialized) return;
+    // only if initialized
+    if(!glfwInitialized) return;
 
-	// terminate OpenGL
-	glfwTerminate();
+    // terminate OpenGL
+    glfwTerminate();
 
-	// reset state
-	glfwInitialized = 0;
-	glLoaded = 0;
-	rootContext = NULL;
+    // reset state
+    glfwInitialized = 0;
+    glLoaded = 0;
+    rootContext = NULL;
 
-	return;
+    return;
 }
 
 // prints OpenGL information
 void winPrintGL() {
-	// print platform
-	int platform = glfwGetPlatform();
-	const char* platfString;
-	switch(platform) {
-		case GLFW_PLATFORM_WIN32:   platfString = "win32";   break;
-		case GLFW_PLATFORM_COCOA:   platfString = "cocoa";   break;
-		case GLFW_PLATFORM_WAYLAND: platfString = "wayland"; break;
-		case GLFW_PLATFORM_X11:     platfString = "x11";     break;
-		case GLFW_PLATFORM_NULL:    platfString = "null";    break;
-		default:                    platfString = "unknown"; break;
-	}
+    // print platform
+    int platform = glfwGetPlatform();
+    const char* platfString;
+    switch(platform) {
+        case GLFW_PLATFORM_WIN32:   platfString = "win32";   break;
+        case GLFW_PLATFORM_COCOA:   platfString = "cocoa";   break;
+        case GLFW_PLATFORM_WAYLAND: platfString = "wayland"; break;
+        case GLFW_PLATFORM_X11:     platfString = "x11";     break;
+        case GLFW_PLATFORM_NULL:    platfString = "null";    break;
+        default:                    platfString = "unknown"; break;
+    }
 
-	// print renderer
-	printf("Renderer:\t%s on %s\n",
-		platfString,
-		(const char*)glGetString(GL_RENDERER)
-	);
+    // print renderer
+    printf("Renderer:\t%s on %s\n",
+        platfString,
+        (const char*)glGetString(GL_RENDERER)
+    );
 
-	// print OpenGL version
-	printf("OpenGL:\t%s\n",
-		(const char*)glGetString(GL_VERSION)
-	);
+    // print OpenGL version
+    printf("OpenGL:\t%s\n",
+        (const char*)glGetString(GL_VERSION)
+    );
 }
 
 // loads OpenGL (done when the first window is created)
 int winLoadGL() {
-	// load OpenGL via GLAD
-	if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) return 0;
-	glLoaded = 1;
+    // load OpenGL via GLAD
+    if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) return 0;
+    glLoaded = 1;
 
-	// at this point, print OpenGL info
-	winPrintGL();
+    // at this point, print OpenGL info
+    winPrintGL();
 
-	return 1;
+    return 1;
 }
 
 // -- icons
 
 winIcon* winLoadIcon(int height, int width, uint8_t* data) {
-	// allocate icon
-	winIcon* ico = xmalloc(sizeof(winIcon));
-	memset(ico, 0, sizeof(winIcon));
+    // allocate icon
+    winIcon* ico = xmalloc(sizeof(winIcon));
+    memset(ico, 0, sizeof(winIcon));
 
-	// setup icon
-	ico->height = height;
-	ico->width = width;
-	ico->pixels = data;
+    // setup icon
+    ico->height = height;
+    ico->width = width;
+    ico->pixels = data;
 
-	return ico;
+    return ico;
 }
 
 // -- window
 
 // callback for window resizing
 void winResizeCallback(GLFWwindow* gl, int width, int height) {
-	window* win = glfwGetWindowUserPointer(gl);
+    window* win = glfwGetWindowUserPointer(gl);
 
-	// setup framebuffer
-	win->fbWidth = width;
-	win->fbHeight = height;
+    // setup framebuffer
+    win->fbWidth = width;
+    win->fbHeight = height;
 }
 
 window* winNew(
-	int width,
-	int height,
-	const char* title,
-	winRenderCallback cbak,
-	winIcon* ico,
-	int depth	
+    int width,
+    int height,
+    const char* title,
+    winRenderCallback cbak,
+    winIcon* ico,
+    int depth   
 ) {
-	// allocate window data
-	window* win = xmalloc(sizeof(window));
+    // allocate window data
+    window* win = xmalloc(sizeof(window));
 
-	// setup window data
-	win->height = height;
-	win->width = width;
-	win->title = title;
-	win->cbak = cbak;
+    // setup window data
+    win->height = height;
+    win->width = width;
+    win->title = title;
+    win->cbak = cbak;
 
-	// initalize GLFW if needed
-	if(!glfwInitialized) {
-		if(!winNewGL()) {
-			strError = "Couldn't initialize OpenGL window context";
-			if(cbak.ctx) cbak.free(cbak.ctx);
-			free(win);
-			free(ico);
-			return NULL;
-		}
-	}
+    // initalize GLFW if needed
+    if(!glfwInitialized) {
+        if(!winNewGL()) {
+            strError = "Couldn't initialize OpenGL window context";
+            if(cbak.ctx) cbak.free(cbak.ctx);
+            free(win);
+            free(ico);
+            return NULL;
+        }
+    }
 
-	// GLFW window hints
-	glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-	glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
-	glfwWindowHint(GLFW_SRGB_CAPABLE, GLFW_TRUE);
+    // GLFW window hints
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+    glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
+    glfwWindowHint(GLFW_SRGB_CAPABLE, GLFW_TRUE);
 
-	// GLFW OpenGL version hints
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, WIN_GL_VERSION_MAJOR);
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, WIN_GL_VERSION_MINOR);
-	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    // GLFW OpenGL version hints
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, WIN_GL_VERSION_MAJOR);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, WIN_GL_VERSION_MINOR);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-	// GLFW double buffering hints
-	glfwWindowHint(GLFW_DOUBLEBUFFER, GLFW_TRUE);
+    // GLFW double buffering hints
+    glfwWindowHint(GLFW_DOUBLEBUFFER, GLFW_TRUE);
 
-	// GLFW depth buffer hints 
-	glfwWindowHint(GLFW_DEPTH_BITS, depth ? 24 : 0);
+    // GLFW depth buffer hints 
+    glfwWindowHint(GLFW_DEPTH_BITS, depth ? 24 : 0);
 
-	// create GLFW window
-	win->gl = glfwCreateWindow(
-		width,
-		height,
-		title,
-		NULL,
-		rootContext
-	);
-	if(!win->gl) {
-		strError = "Couldn't create OpenGL window";
-		if(cbak.ctx) cbak.free(cbak.ctx);
-		free(win);
-		free(ico);
-		return NULL;
-	}
+    // create GLFW window
+    win->gl = glfwCreateWindow(
+        width,
+        height,
+        title,
+        NULL,
+        rootContext
+    );
+    if(!win->gl) {
+        strError = "Couldn't create OpenGL window";
+        if(cbak.ctx) cbak.free(cbak.ctx);
+        free(win);
+        free(ico);
+        return NULL;
+    }
 
-	// update OpenGL context
-	if(!rootContext) rootContext = win->gl;
+    // update OpenGL context
+    if(!rootContext) rootContext = win->gl;
 
-	// make context current
-	glfwMakeContextCurrent(win->gl);
+    // make context current
+    glfwMakeContextCurrent(win->gl);
 
-	// load OpenGL if needed
-	if(!glLoaded) {
-		if(!winLoadGL()) {
-			strError = "Couldn't load OpenGL hooks";
-			if(cbak.ctx) cbak.free(cbak.ctx);
-			glfwDestroyWindow(win->gl);
-			free(win);
-			free(ico);
-			return NULL;
-		}
-	}
-	
-	// setup framebuffer
-	glfwGetFramebufferSize(win->gl, &win->fbWidth, &win->fbHeight);
-	
-	// install framebuffer callback (timing matters on HiDPI)
-	glfwSetWindowUserPointer(win->gl, win);
-	glfwSetFramebufferSizeCallback(win->gl, winResizeCallback);
+    // load OpenGL if needed
+    if(!glLoaded) {
+        if(!winLoadGL()) {
+            strError = "Couldn't load OpenGL hooks";
+            if(cbak.ctx) cbak.free(cbak.ctx);
+            glfwDestroyWindow(win->gl);
+            free(win);
+            free(ico);
+            return NULL;
+        }
+    }
+    
+    // setup framebuffer
+    glfwGetFramebufferSize(win->gl, &win->fbWidth, &win->fbHeight);
+    
+    // install framebuffer callback (timing matters on HiDPI)
+    glfwSetWindowUserPointer(win->gl, win);
+    glfwSetFramebufferSizeCallback(win->gl, winResizeCallback);
 
-	// setup depth
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	if(depth) {
-		glEnable(GL_DEPTH_TEST);
-		glDepthFunc(GL_LESS);
-		glEnable(GL_CULL_FACE);
-		glCullFace(GL_BACK);
-		glFrontFace(GL_CCW);
-	}
+    // setup depth
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if(depth) {
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LESS);
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_BACK);
+        glFrontFace(GL_CCW);
+    }
 
-	// setup SRGB
-	glEnable(GL_FRAMEBUFFER_SRGB);
+    // setup SRGB
+    glEnable(GL_FRAMEBUFFER_SRGB);
 
-	// setup icon, if present
-	if(ico) {
-		glfwSetWindowIcon(win->gl, 1, ico);
-		free(ico->pixels);
-	}
-	free(ico);
+    // setup icon, if present
+    if(ico) {
+        glfwSetWindowIcon(win->gl, 1, ico);
+        free(ico->pixels);
+    }
+    free(ico);
 
-	// inc. window counter
-	windows++;
+    // inc. window counter
+    windows++;
 
-	return win;
+    return win;
 }
 
 void winFree(window* win) {
-	if(!win) return;
+    if(!win) return;
 
-	// error if trying to destroy root window with other windows alive
-	if(win->gl == rootContext && windows != 1) {
-		printf(
-		  "Warning! Trying to destroy root window with other windows alive.\n"
-		  "I will leak memory to prevent dangling pointers.\n");
-		return;
-	}
+    // error if trying to destroy root window with other windows alive
+    if(win->gl == rootContext && windows != 1) {
+        printf(
+          "Warning! Trying to destroy root window with other windows alive.\n"
+          "I will leak memory to prevent dangling pointers.\n");
+        return;
+    }
 
-	// free context if present
-	glfwMakeContextCurrent(win->gl);
-	if(win->cbak.ctx) win->cbak.free(win->cbak.ctx);
+    // free context if present
+    glfwMakeContextCurrent(win->gl);
+    if(win->cbak.ctx) win->cbak.free(win->cbak.ctx);
 
-	// destroy window
-	glfwDestroyWindow(win->gl);
-	free(win);
+    // destroy window
+    glfwDestroyWindow(win->gl);
+    free(win);
 
-	// dec. window counter
-	windows--;
+    // dec. window counter
+    windows--;
 
-	// on last window, free GL context
-	if(windows == 0) winFreeGL();
+    // on last window, free GL context
+    if(windows == 0) winFreeGL();
 }
 
 int winUpdate(window* win) {
-	glfwMakeContextCurrent(win->gl);
-	glfwPollEvents();
-	glViewport(0, 0, win->fbWidth, win->fbHeight);
+    glfwMakeContextCurrent(win->gl);
+    glfwPollEvents();
+    glViewport(0, 0, win->fbWidth, win->fbHeight);
 
-	// signal if should close
-	if(glfwWindowShouldClose(win->gl)) {
-		return 0;
-	}
+    // signal if should close
+    if(glfwWindowShouldClose(win->gl)) {
+        return 0;
+    }
 
-	// call callback with given context
-	if(win->cbak.fun) win->cbak.fun(win);
+    // call callback with given context
+    if(win->cbak.fun) win->cbak.fun(win);
 
-	// swap buffers
-	glfwSwapBuffers(win->gl);
-	return 1;
+    // swap buffers
+    glfwSwapBuffers(win->gl);
+    return 1;
 }
 
 void winResize(window* win, int width, int height) {
-	// get scale
-	float sx, sy;
-	glfwGetWindowContentScale(win->gl, &sx, &sy);
+    // get scale
+    float sx, sy;
+    glfwGetWindowContentScale(win->gl, &sx, &sy);
 
-	// set size
-	win->width = width;
-	win->height = height;
-	glfwSetWindowSize(win->gl, width * sx, height * sy);
-	
-	// setup framebuffer
-	glfwGetFramebufferSize(win->gl, &win->fbWidth, &win->fbHeight);
+    // set size
+    win->width = width;
+    win->height = height;
+    glfwSetWindowSize(win->gl, width * sx, height * sy);
+    
+    // setup framebuffer
+    glfwGetFramebufferSize(win->gl, &win->fbWidth, &win->fbHeight);
 }
 
 void winMove(window* win, int x, int y) {
-	glfwSetWindowPos(win->gl, x, y);
+    glfwSetWindowPos(win->gl, x, y);
 }
 
 void winClose(window* win) {
-	glfwSetWindowShouldClose(win->gl, GLFW_TRUE);
+    glfwSetWindowShouldClose(win->gl, GLFW_TRUE);
 }
 
 // -- conversions
 
 float winToFbW(window* win, float from) {
-	return from * ((float)win->fbWidth  / win->width);
+    return from * ((float)win->fbWidth  / win->width);
 }
 
 float winToFbH(window* win, float from) {
-	return from * ((float)win->fbHeight  / win->height);
+    return from * ((float)win->fbHeight  / win->height);
 }
 
 float fbToWinW(window* win, float from) {
-	return from / ((float)win->fbWidth  / win->width);
+    return from / ((float)win->fbWidth  / win->width);
 }
 
 float fbToWinH(window* win, float from) {
-	return from / ((float)win->fbHeight  / win->height);
+    return from / ((float)win->fbHeight  / win->height);
 }
 
 // -- errors
 
 const char* winError() {
-	const char* prev = strError;
-	strError = NULL;
-	return prev;
+    const char* prev = strError;
+    strError = NULL;
+    return prev;
 }

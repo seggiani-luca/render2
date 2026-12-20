@@ -177,12 +177,12 @@ int guiPress(guiContext* ctx, guiLayerId layId, guiRect rect);
  * @param active flag that signals if an editing operation is in progress
  */
 char* guiBuffer(
-	guiContext* ctx,
-	guiLayerId layId,
-	uint64_t id,
-	guiRect rect,
-	int* submit,
-	int* active
+    guiContext* ctx,
+    guiLayerId layId,
+    uint64_t id,
+    guiRect rect,
+    int* submit,
+    int* active
 );
 
 /**
@@ -233,10 +233,10 @@ void guiPushQuad(guiContext* ctx, guiLayerId layId, guiRect rect, guiRect uv);
  *                  a flat is recommended to avoid artifacts) 
  */
 void guiBorder(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	guiRect uv
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    guiRect uv
 );
 
 /**
@@ -249,11 +249,11 @@ void guiBorder(
  * @param len   length of text string
  */
 void guiTextN(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiPos pos,
-	const char* str,
-	size_t len
+    guiContext* ctx,
+    guiLayerId layId,
+    guiPos pos,
+    const char* str,
+    size_t len
 );
 
 /**
@@ -277,10 +277,10 @@ void guiText(guiContext* ctx, guiLayerId layId, guiPos pos, const char* str);
  * @param str   string of text to display
  */
 void guiSeparator(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	const char* str
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    const char* str
 );
 
 /**
@@ -304,11 +304,11 @@ void guiIcon(guiContext* ctx, guiLayerId layId, guiPos pos, guiRect uv);
  * @return      was the button pressed?
  */
 int guiButton(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	guiRect ico,
-	const char* st
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    guiRect ico,
+    const char* st
 );
 
 /**
@@ -320,10 +320,10 @@ int guiButton(
  * @param str   string to display 
  */
 void guiTextBox(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	const char* str
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    const char* str
 );
 
 /**
@@ -336,11 +336,11 @@ void guiTextBox(
  * @return      pointer to edited buffer
  */
 char* guiEditBox(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	const char* str,
-	uint64_t id
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    const char* str,
+    uint64_t id
 );
 
 /**
@@ -356,15 +356,15 @@ void guiChildWindow(guiContext* ctx, window* win);
  * Element of a drop-down selector.
  */
 typedef struct {
-	/**
-	 * Name of element.
-	 */
-	const char* name;
+    /**
+     * Name of element.
+     */
+    const char* name;
 
-	/**
-	 * Value (as integer) of element.
-	 */
-	int val;
+    /**
+     * Value (as integer) of element.
+     */
+    int val;
 } guiDropDownElem;
 
 /**
@@ -372,13 +372,13 @@ typedef struct {
  * in a separate list. Treats all enums as integers.
  */
 int guiDropDown(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	const guiDropDownElem* elem,
-	size_t elemCount,
-	int* enu,
-	uint64_t id
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    const guiDropDownElem* elem,
+    size_t elemCount,
+    int* enu,
+    uint64_t id
 );
 
 // -- example widgets

@@ -52,15 +52,15 @@
  * Each entry associates a symbol name with a native function.
  */
 typedef struct {
-	/**
-	 * Symbol associated with the native function.
-	 */
-	char key[SYM_SIZE];
+    /**
+     * Symbol associated with the native function.
+     */
+    char key[SYM_SIZE];
 
-	/**
-	 * Native function implementing the special form.
-	 */
-	nativeFn fn;
+    /**
+     * Native function implementing the special form.
+     */
+    nativeFn fn;
 } nativeEnvEntry;
 
 // -- arithmetic
@@ -78,36 +78,36 @@ typedef float (*arithmFunc)(float a, float b);
 
 // pops the next element from a CONS list into a new variable
 #define CONS_NEXT(list, dst, err)           \
-	if((list)->type != VAL_CONS) {          \
-	    logEvent(ERROR, EXEC, "%s", (err)); \
-	    throw;                              \
-	}                                       \
-	value* dst = (list)->cons.car;          \
-	(list) = (list)->cons.cdr
+    if((list)->type != VAL_CONS) {          \
+        logEvent(ERROR, EXEC, "%s", (err)); \
+        throw;                              \
+    }                                       \
+    value* dst = (list)->cons.car;          \
+    (list) = (list)->cons.cdr
 
 // asserts the end of a CONS list
 #define CONS_END(list, err)                 \
-	if((list)->type != VAL_NIL) {           \
-	    logEvent(ERROR, EXEC, "%s", (err)); \
-	    throw;                              \
-	}
+    if((list)->type != VAL_NIL) {           \
+        logEvent(ERROR, EXEC, "%s", (err)); \
+        throw;                              \
+    }
 
 // appends a value to a CONS list using a tail pointer
 #define CONS_APPEND(arenaPtr, tail, val)                   \
-	{                                                      \
-	    value* _node = makeCons((arenaPtr), (val), makeNil()); \
-	    *(tail) = _node;                                   \
-	    (tail) = &_node->cons.cdr;                         \
-	}
+    {                                                      \
+        value* _node = makeCons((arenaPtr), (val), makeNil()); \
+        *(tail) = _node;                                   \
+        (tail) = &_node->cons.cdr;                         \
+    }
 
 // pops and evaluates the next argument from args
 #define ARG_NEXT(dst, err)                                \
-	if(args->type != VAL_CONS) {                          \
-	    logEvent(ERROR, EXEC, "%s", (err));               \
-	    throw;                                            \
-	}                                                     \
-	value* dst = evaluateValue(a, env, args->cons.car);   \
-	args = args->cons.cdr
+    if(args->type != VAL_CONS) {                          \
+        logEvent(ERROR, EXEC, "%s", (err));               \
+        throw;                                            \
+    }                                                     \
+    value* dst = evaluateValue(a, env, args->cons.car);   \
+    args = args->cons.cdr
 
 // pops the next unevaluated argument from args
 #define ARG_NEXT_RAW(dst, err) CONS_NEXT(args, dst, err)
@@ -117,10 +117,10 @@ typedef float (*arithmFunc)(float a, float b);
 
 // asserts a value has the expected type
 #define ARG_CHECK(val, expected, err)       \
-	if((val)->type != (expected)) {         \
-	    logEvent(ERROR, EXEC, "%s", (err)); \
-	    throw;                              \
-	}
+    if((val)->type != (expected)) {         \
+        logEvent(ERROR, EXEC, "%s", (err)); \
+        throw;                              \
+    }
 
 // -- values
 
@@ -258,9 +258,9 @@ value* applyFunction(arena* a, environment* env, function func, value* args);
  * @return    resolved value
  */
 value* evaluateSymbol(
-	arena* a __attribute__ ((unused)),
-	environment* env,
-	value* val
+    arena* a __attribute__ ((unused)),
+    environment* env,
+    value* val
 );
 
 /**
@@ -272,9 +272,9 @@ value* evaluateSymbol(
  * @return    evaluated value
  */
 value* evaluateNumber(
-	arena* a __attribute__ ((unused)),
-	environment* env __attribute__ ((unused)),
-	value* val
+    arena* a __attribute__ ((unused)),
+    environment* env __attribute__ ((unused)),
+    value* val
 );
 
 /**
@@ -286,9 +286,9 @@ value* evaluateNumber(
  * @return    evaluated value
  */
 value* evaluateBool(
-	arena* a __attribute__ ((unused)),
-	environment* env __attribute__ ((unused)),
-	value* val
+    arena* a __attribute__ ((unused)),
+    environment* env __attribute__ ((unused)),
+    value* val
 );
 
 /**
@@ -300,9 +300,9 @@ value* evaluateBool(
  * @return    evaluated value
  */
 value* evaluateString(
-	arena* a __attribute__ ((unused)),
-	environment* env __attribute__ ((unused)),
-	value* val
+    arena* a __attribute__ ((unused)),
+    environment* env __attribute__ ((unused)),
+    value* val
 );
 
 /**
@@ -324,9 +324,9 @@ value* evaluateList(arena* a, environment* env, value* val);
  * @return    evaluated value
  */
 value* evaluateFunction(
-	arena* a __attribute__ ((unused)),
-	environment* env __attribute__ ((unused)),
-	value* val
+    arena* a __attribute__ ((unused)),
+    environment* env __attribute__ ((unused)),
+    value* val
 );
 
 /**
@@ -338,9 +338,9 @@ value* evaluateFunction(
  * @return    evaluated value
  */
 value* evaluateNative(
-	arena* a __attribute__ ((unused)),
-	environment* env __attribute__ ((unused)),
-	value* val
+    arena* a __attribute__ ((unused)),
+    environment* env __attribute__ ((unused)),
+    value* val
 );
 
 /**
@@ -352,9 +352,9 @@ value* evaluateNative(
  * @return    evaluated value
  */
 value* evaluateNil(
-	arena* a __attribute__ ((unused)),
-	environment* env __attribute__ ((unused)),
-	value* val
+    arena* a __attribute__ ((unused)),
+    environment* env __attribute__ ((unused)),
+    value* val
 );
 
 /**

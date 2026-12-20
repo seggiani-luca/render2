@@ -9,11 +9,11 @@ typedef struct arenaChunk arenaChunk;
 
 // basic arena allocator
 typedef struct {
-	// first arena chunk
-	arenaChunk* first;
+    // first arena chunk
+    arenaChunk* first;
 
-	// current arena chunk
-	arenaChunk* current;
+    // current arena chunk
+    arenaChunk* current;
 } arena;
 
 // allocates a new arena 

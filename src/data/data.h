@@ -11,17 +11,17 @@
 
 // data reference
 struct dataRef {
-	// path of loaded data
-	char path[DAT_PATH_SIZ];
+    // path of loaded data
+    char path[DAT_PATH_SIZ];
 
-	// pointer to data
-	void* data;
+    // pointer to data
+    void* data;
 
-	// reference counter
-	unsigned int refCount;
+    // reference counter
+    unsigned int refCount;
 
-	// next data reference in data table
-	struct dataRef* next;
+    // next data reference in data table
+    struct dataRef* next;
 };
 typedef struct dataRef dataRef;
 
@@ -29,41 +29,41 @@ typedef struct dataRef dataRef;
 
 // data table typedef
 typedef struct {
-	// root of table
-	dataRef* root;
-	
-	// print method
-	void (*print)(void*);
+    // root of table
+    dataRef* root;
+    
+    // print method
+    void (*print)(void*);
 
-	// import method
-	void* (*import)(FILE*);
+    // import method
+    void* (*import)(FILE*);
 
-	// free method
-	void (*free)(void*);
+    // free method
+    void (*free)(void*);
 } dataTable;
 
 // data table and handlers declaration macro
 #define DATA_TABLE_DECL(type)                    \
-	    dataRef* type##Import(const char* path); \
-	    void type##Free(type* dat);              \
-	    extern dataTable type##Table;
+        dataRef* type##Import(const char* path); \
+        void type##Free(type* dat);              \
+        extern dataTable type##Table;
 
 // data table and handlers implementation macro
 #define DATA_TABLE_IMPL(type)                  \
-	dataTable type##Table = {                  \
-	    .root   = NULL,                        \
-	    .print  = type##Print,                 \
-	    .import = type##_import,               \
-	    .free   = type##_free                  \
-	};                                         \
-	                                           \
-	dataRef* type##Import(const char* path) {  \
-	    return importData(path, &type##Table); \
-	}                                          \
-	                                           \
-	void type##Free(type* dat) {               \
-	    freeData(dat, &type##Table);           \
-	}
+    dataTable type##Table = {                  \
+        .root   = NULL,                        \
+        .print  = type##Print,                 \
+        .import = type##_import,               \
+        .free   = type##_free                  \
+    };                                         \
+                                               \
+    dataRef* type##Import(const char* path) {  \
+        return importData(path, &type##Table); \
+    }                                          \
+                                               \
+    void type##Free(type* dat) {               \
+        freeData(dat, &type##Table);           \
+    }
 
 // debug prints a data table
 void printTable(const dataTable* table);

@@ -20,49 +20,49 @@
 
 // generic vector declaration
 #define VEC_DECL(n, ...)                           \
-	typedef union {                                \
-	    struct { float __VA_ARGS__; };             \
-	    float dat[n];                              \
-	} float##n;                                    \
-	                                               \
-	/* vector negation */                          \
-	float##n vecNeg##n(float##n v1);               \
-	                                               \
-	/* vector component-wise max */                \
-	float##n vecMax##n(float##n v1, float##n v2);  \
-	                                               \
-	/* vector component-wise min */                \
-	float##n vecMin##n(float##n v1, float##n v2);  \
-	                                               \
-	/* vector addition */                          \
-	float##n vecAdd##n(float##n v1, float##n v2);  \
-	                                               \
-	/* vector subtraction */                       \
-	float##n vecSub##n(float##n v1, float##n v2);  \
-	                                               \
-	/* vector multiplication by scalar */          \
-	float##n vecMul##n(float##n v,  float s);      \
-	                                               \
-	/* vector division by scalar */                \
-	float##n vecDiv##n(float##n v,  float s);      \
-	                                               \
-	/* vector dot product */                       \
-	float vecDot##n(float##n v1, float##n v2);     \
-	                                               \
-	/* vector hadamard (component-wise) product */ \
-	float##n vecHad##n(float##n v1, float##n v2);  \
-	                                               \
-	/* vector squared norm */                      \
-	float vecNormSqr##n(float##n v);               \
-	                                               \
-	/* vector norm */                              \
-	float vecNorm##n(float##n v);                  \
-	                                               \
-	/* normalizes a vector */                      \
-	float##n vecNormalized##n(float##n v);         \
-	                                               \
-	/* prints a vector */                          \
-	void vecPrint##n(float##n v);
+    typedef union {                                \
+        struct { float __VA_ARGS__; };             \
+        float dat[n];                              \
+    } float##n;                                    \
+                                                   \
+    /* vector negation */                          \
+    float##n vecNeg##n(float##n v1);               \
+                                                   \
+    /* vector component-wise max */                \
+    float##n vecMax##n(float##n v1, float##n v2);  \
+                                                   \
+    /* vector component-wise min */                \
+    float##n vecMin##n(float##n v1, float##n v2);  \
+                                                   \
+    /* vector addition */                          \
+    float##n vecAdd##n(float##n v1, float##n v2);  \
+                                                   \
+    /* vector subtraction */                       \
+    float##n vecSub##n(float##n v1, float##n v2);  \
+                                                   \
+    /* vector multiplication by scalar */          \
+    float##n vecMul##n(float##n v,  float s);      \
+                                                   \
+    /* vector division by scalar */                \
+    float##n vecDiv##n(float##n v,  float s);      \
+                                                   \
+    /* vector dot product */                       \
+    float vecDot##n(float##n v1, float##n v2);     \
+                                                   \
+    /* vector hadamard (component-wise) product */ \
+    float##n vecHad##n(float##n v1, float##n v2);  \
+                                                   \
+    /* vector squared norm */                      \
+    float vecNormSqr##n(float##n v);               \
+                                                   \
+    /* vector norm */                              \
+    float vecNorm##n(float##n v);                  \
+                                                   \
+    /* normalizes a vector */                      \
+    float##n vecNormalized##n(float##n v);         \
+                                                   \
+    /* prints a vector */                          \
+    void vecPrint##n(float##n v);
 
 // 2D vector
 VEC_DECL(2, x, y)
@@ -78,8 +78,8 @@ VEC_DECL(4, x, y, z, w)
 
 // color vector
 typedef union {
-	struct { float r, g, b; };
-	float dat[3];
+    struct { float r, g, b; };
+    float dat[3];
 } color;
 
 // basic color definitions
@@ -110,44 +110,44 @@ typedef union {
 // -- matrices
 
 #define MAT_DECL(n, ...)                          \
-	typedef union {                               \
-	    struct { float __VA_ARGS__; };            \
-	    float##n col[n];                          \
-	    float dat[n * n];                         \
-	} mat##n;                                     \
-	                                              \
-	/* identity matrix */                         \
-	mat##n matEye##n();                           \
-	                                              \
-	/* absolute matrix */                         \
-	mat##n matAbs##n(mat##n m);                   \
-	                                              \
-	/* matrix from row major array */             \
-	mat##n makeMat##n(float f[n * n]);            \
-	                                              \
-	/* vector multiplication by matrix (right) */ \
-	float##n matVec##n (mat##n m,  float##n v);   \
-	                                              \
-	/* matrix addition */                         \
-	mat##n matAdd##n(mat##n m1, mat##n m2);       \
-	                                              \
-	/* matrix subtraction */                      \
-	mat##n matSub##n(mat##n m,  mat##n m2);       \
-	                                              \
-	/* matrix multiplication by scalar */         \
-	mat##n matMulSca##n(mat##n m,  float s);      \
-	                                              \
-	/*  matrix division by scalar */              \
-	mat##n matDivSca##n(mat##n m1, float s);      \
-	                                              \
-	/* matrix multiplication */                   \
-	mat##n matMul##n(mat##n m1, mat##n m2);       \
-	                                              \
-	/* matrix transpose */                        \
-	mat##n matTran##n(mat##n m);                  \
-	                                              \
-	/* prints a matrix */                         \
-	void matPrint##n(mat##n m);
+    typedef union {                               \
+        struct { float __VA_ARGS__; };            \
+        float##n col[n];                          \
+        float dat[n * n];                         \
+    } mat##n;                                     \
+                                                  \
+    /* identity matrix */                         \
+    mat##n matEye##n();                           \
+                                                  \
+    /* absolute matrix */                         \
+    mat##n matAbs##n(mat##n m);                   \
+                                                  \
+    /* matrix from row major array */             \
+    mat##n makeMat##n(float f[n * n]);            \
+                                                  \
+    /* vector multiplication by matrix (right) */ \
+    float##n matVec##n (mat##n m,  float##n v);   \
+                                                  \
+    /* matrix addition */                         \
+    mat##n matAdd##n(mat##n m1, mat##n m2);       \
+                                                  \
+    /* matrix subtraction */                      \
+    mat##n matSub##n(mat##n m,  mat##n m2);       \
+                                                  \
+    /* matrix multiplication by scalar */         \
+    mat##n matMulSca##n(mat##n m,  float s);      \
+                                                  \
+    /*  matrix division by scalar */              \
+    mat##n matDivSca##n(mat##n m1, float s);      \
+                                                  \
+    /* matrix multiplication */                   \
+    mat##n matMul##n(mat##n m1, mat##n m2);       \
+                                                  \
+    /* matrix transpose */                        \
+    mat##n matTran##n(mat##n m);                  \
+                                                  \
+    /* prints a matrix */                         \
+    void matPrint##n(mat##n m);
 
 // 2x2 matrix
 MAT_DECL(2, a, c, b, d)
@@ -194,12 +194,12 @@ mat4 matOrtho(float left, float right,
 
 // quaternion
 typedef union {
-	struct { float x, y, z, w; };
-	struct {
-		float3 v;
-		float w;
-	} vec;
-	float dat[4];
+    struct { float x, y, z, w; };
+    struct {
+        float3 v;
+        float w;
+    } vec;
+    float dat[4];
 } quat;
 
 // identity quaternion
@@ -260,14 +260,14 @@ void quatPrint(quat q);
 
 // definition of transform
 typedef struct {
-	// position
-	float3 position;
+    // position
+    float3 position;
 
-	// rotation
-	quat rotation;
+    // rotation
+    quat rotation;
 
-	// scale
-	float3 scale;
+    // scale
+    float3 scale;
 } transform;
 
 // identity transform

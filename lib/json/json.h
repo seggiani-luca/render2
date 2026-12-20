@@ -62,58 +62,58 @@ typedef void (*jsonDeallocator)(void*);
  * Type of JSON element.
  */
 typedef enum {
-	JSON_STRING,
-	JSON_NUMBER,
-	JSON_OBJECT,
-	JSON_ARRAY,
-	JSON_BOOLEAN,
-	JSON_NULL
+    JSON_STRING,
+    JSON_NUMBER,
+    JSON_OBJECT,
+    JSON_ARRAY,
+    JSON_BOOLEAN,
+    JSON_NULL
 } jsonType;
 
 /**
  * JSON element definition.
  */
 typedef struct jsonElement {
-	/**
-	 * Key associated with the element when it belongs to an object.
-	 * NULL for array elements and root elements.
-	 */
-	const char* key;
+    /**
+     * Key associated with the element when it belongs to an object.
+     * NULL for array elements and root elements.
+     */
+    const char* key;
 
-	/**
-	 * Type of the stored value.
-	 */
-	jsonType type;
+    /**
+     * Type of the stored value.
+     */
+    jsonType type;
 
-	/**
-	 * Payload of the element, interpreted according to its type.
-	 */
-	union {
-		/**
-		 * Pointer to the string value.
-		 */
-		const char* string;
+    /**
+     * Payload of the element, interpreted according to its type.
+     */
+    union {
+        /**
+         * Pointer to the string value.
+         */
+        const char* string;
 
-		/**
-		 * Floating-point number value.
-		 */
-		float number;
+        /**
+         * Floating-point number value.
+         */
+        float number;
 
-		/**
-		 * Integer boolean value (0 or nonzero).
-		 */
-		int boolean;
+        /**
+         * Integer boolean value (0 or nonzero).
+         */
+        int boolean;
 
-		/**
-		 * First child of an object or array.
-		 */
-		struct jsonElement* head;
-	} value;
+        /**
+         * First child of an object or array.
+         */
+        struct jsonElement* head;
+    } value;
 
-	/**
-	 * Pointer to the next element in the containing object or array.
-	 */
-	struct jsonElement* next;
+    /**
+     * Pointer to the next element in the containing object or array.
+     */
+    struct jsonElement* next;
 } jsonElement;
 
 // -- getting

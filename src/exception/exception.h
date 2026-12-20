@@ -14,10 +14,10 @@
 
 // enum for event classes
 typedef enum {
-	INFO,  // nothing wrong happened, just info - basically unused 
-	WARN,  // an error happened but the operation can be recovered
-	ERROR, // an error happened and the operation has to be halted
-	FATAL  // a fatal error happened and the whole program has to shutdown
+    INFO,  // nothing wrong happened, just info - basically unused 
+    WARN,  // an error happened but the operation can be recovered
+    ERROR, // an error happened and the operation has to be halted
+    FATAL  // a fatal error happened and the whole program has to shutdown
 } eventClass;
 
 // sets verbosity up to event class
@@ -25,29 +25,29 @@ void setVerbose(eventClass clas);
 
 // enum for event categories 
 typedef enum {
-	IO,     // file I/O
-	JSON,   // json parsing
-	SERIAL, // object serialization
-	LISP,   // lisp script parsing
-	EXEC,   // lisp script execution
-	GUI,    // windows / GUI
-	GL,     // OpenGL loading
-	SCENE,  // scene management
-	GLSL,   // GLSL shader compilation
-	MEMORY, // memory allocation
-	EXCEPT  // exceptions
+    IO,     // file I/O
+    JSON,   // json parsing
+    SERIAL, // object serialization
+    LISP,   // lisp script parsing
+    EXEC,   // lisp script execution
+    GUI,    // windows / GUI
+    GL,     // OpenGL loading
+    SCENE,  // scene management
+    GLSL,   // GLSL shader compilation
+    MEMORY, // memory allocation
+    EXCEPT  // exceptions
 } eventCategory;
 
 // struct for events
 typedef struct {
-	// class of event
-	eventClass clas;
+    // class of event
+    eventClass clas;
 
-	// category of event
-	eventCategory categ;
+    // category of event
+    eventCategory categ;
 
-	// message of event
-	char mess[EVENT_SIZE];
+    // message of event
+    char mess[EVENT_SIZE];
 } event;
 
 // logs an event
@@ -71,30 +71,30 @@ extern jmp_buf* cpPointer;
 
 // initializes exceptions
 #define INIT_JUMPS                                       \
-	jmp_buf cp;                                          \
-	__attribute__((unused)) jmp_buf* prevCp = cpPointer; \
-	cpPointer = &cp
+    jmp_buf cp;                                          \
+    __attribute__((unused)) jmp_buf* prevCp = cpPointer; \
+    cpPointer = &cp
 
 // restores exceptions
 #define RESTORE_JUMPS \
-	(cpPointer = prevCp)
+    (cpPointer = prevCp)
 
 // try-catch blocks, automatically restores jumps
 // WARNING - Don't return from the catch block or you'll leak state!
 #define try                            \
-	for (int _exc_once = 1; _exc_once; \
-	     _exc_once = 0, RESTORE_JUMPS) \
-	    if (setjmp(cp) == 0)
+    for (int _exc_once = 1; _exc_once; \
+         _exc_once = 0, RESTORE_JUMPS) \
+        if (setjmp(cp) == 0)
 #define catch else
 
 // throw clause
 #define throw                                                     \
-	{                                                             \
-	    if (cpPointer) longjmp(*cpPointer, 1);                    \
-	    else {                                                    \
-	        logEvent(FATAL, EXCEPT, "Unhandled exception throw"); \
-	        exit(1);                                              \
-	    }                                                         \
-	}
+    {                                                             \
+        if (cpPointer) longjmp(*cpPointer, 1);                    \
+        else {                                                    \
+            logEvent(FATAL, EXCEPT, "Unhandled exception throw"); \
+            exit(1);                                              \
+        }                                                         \
+    }
 
 #endif

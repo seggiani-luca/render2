@@ -45,8 +45,8 @@ void stringFieldDeserialize(field* f, const jsonElement* elem);
 
 // vector field serialization / deserialization
 #define VEC_SERIAL_DECL(n)                                              \
-	jsonElement* float##n##FieldSerialize(const field* f);              \
-	void float##n##FieldDeserialize(field* f, const jsonElement* elem);
+    jsonElement* float##n##FieldSerialize(const field* f);              \
+    void float##n##FieldDeserialize(field* f, const jsonElement* elem);
 
 // 2D vector field serialization / deserialization
 VEC_SERIAL_DECL(2)
@@ -59,8 +59,8 @@ VEC_SERIAL_DECL(4)
 
 // matrix field serialization / deserialization
 #define MAT_SERIAL_DECL(n)                                            \
-	jsonElement* mat##n##FieldSerialize(const field* f);              \
-	void mat##n##FieldDeserialize(field* f, const jsonElement* elem);
+    jsonElement* mat##n##FieldSerialize(const field* f);              \
+    void mat##n##FieldDeserialize(field* f, const jsonElement* elem);
 
 // 2D matrix field serialization / deserialization
 MAT_SERIAL_DECL(2)

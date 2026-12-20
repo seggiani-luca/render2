@@ -15,8 +15,8 @@ typedef struct entity entity;
 
 // typedef of AABB box
 typedef struct {
-	float3 lower;
-	float3 upper;
+    float3 lower;
+    float3 upper;
 } aabb;
 
 // default empty bound definition
@@ -79,8 +79,8 @@ int aabbIntersectsFrustum(aabb box, frustum f);
 
 // typedef of ray 
 typedef struct {
-	float3 point;
-	float3 direction;
+    float3 point;
+    float3 direction;
 } ray;
 
 // checks if an AABB lies on a ray
@@ -90,25 +90,25 @@ int aabbIntersectsRay(aabb box, ray r);
 
 // a BVH node, doubles as handle for BVH elements
 struct bvhNode {
-	// bounding box of node
-	aabb bounds;
+    // bounding box of node
+    aabb bounds;
 
-	// pointer to parent
-	struct bvhNode* parent;
+    // pointer to parent
+    struct bvhNode* parent;
 
-	// binary pointers to left and right nodes
-	struct bvhNode* left;
-	struct bvhNode* right;
+    // binary pointers to left and right nodes
+    struct bvhNode* left;
+    struct bvhNode* right;
 
-	// object pointed to by the node, non-NULL on leaves only
-	uintptr_t object;
+    // object pointed to by the node, non-NULL on leaves only
+    uintptr_t object;
 };
 typedef struct bvhNode bvhNode;
 
 // a BVH (Bounding Volume Hierarchy) for spatial queries
 struct spatialBvh {
-	// root of tree
-	bvhNode* root;
+    // root of tree
+    bvhNode* root;
 };
 typedef struct spatialBvh spatialBvh;
 
@@ -144,11 +144,11 @@ int bvhQueryRay(aabb bounds, void* ctx);
 
 // dispatches a query on a BVH based on a configurable predicate
 size_t bvhQuery(
-	spatialBvh* tree,
-	uintptr_t* results,
-	size_t capacity,
-	bvhQueryFunc func,
-	void* ctx
+    spatialBvh* tree,
+    uintptr_t* results,
+    size_t capacity,
+    bvhQueryFunc func,
+    void* ctx
 );
 
 // debug prints a BVH
@@ -158,24 +158,24 @@ void bvhPrint(spatialBvh* tree);
 
 // change (dirt) event in the scene
 typedef enum {
-	// an entity was modified, usually chill to update it alone
-	DIRT_MODIFY,
+    // an entity was modified, usually chill to update it alone
+    DIRT_MODIFY,
 
-	// an entity was deleted, remove it from views
-	DIRT_DELETE,
+    // an entity was deleted, remove it from views
+    DIRT_DELETE,
 
-	// an entity was created, add it to views
-	DIRT_CREATE,
+    // an entity was created, add it to views
+    DIRT_CREATE,
 
-	// an entity was moved, means all childrens have to move too
-	DIRT_MOVE
+    // an entity was moved, means all childrens have to move too
+    DIRT_MOVE
 } dirtEventType;
 struct dirtEvent {
-	// subject entity
-	uint32_t id;
+    // subject entity
+    uint32_t id;
 
-	// type of event
-	dirtEventType type;
+    // type of event
+    dirtEventType type;
 };
 typedef struct dirtEvent dirtEvent;
 
@@ -184,14 +184,14 @@ typedef struct dirtEvent dirtEvent;
 
 // buffer of dirt events
 struct dirtEventBuffer {
-	// buffer of dirt events
-	dirtEvent* buf;
+    // buffer of dirt events
+    dirtEvent* buf;
 
-	// top of the event stack 
-	size_t top; 
+    // top of the event stack 
+    size_t top; 
 
-	// high water mark 
-	size_t capacity;
+    // high water mark 
+    size_t capacity;
 };
 typedef struct dirtEventBuffer dirtEventBuffer;
 
@@ -220,17 +220,17 @@ typedef struct {
     // optional callback context
     void* ctx; 
     
-	// returns the filtered entity, if it is to be filtered, otherwise NULL 
+    // returns the filtered entity, if it is to be filtered, otherwise NULL 
     void* (*filter)(scene* scn, entity* ent, void* ctx);
-	
-	// frees a filtered entity
-	void (*free)(void* ent, void* ctx);
+    
+    // frees a filtered entity
+    void (*free)(void* ent, void* ctx);
 
-	// prints an indexed entity 
+    // prints an indexed entity 
     void (*print)(scene* scn, void* ent, void* ctx);
 
     // retrieves the entity's world-space bounds,
-	// return emptyBounds on non-geometric objects
+    // return emptyBounds on non-geometric objects
     aabb (*bounds)(scene* scn, void* ent, void* ctx);
 } spatialCallbacks;
 
@@ -241,20 +241,20 @@ typedef struct {
 
 // a spatial proxy contains an entity in the spatial index map
 struct spatialProxy {
-	// id of entity
-	uint32_t id;
+    // id of entity
+    uint32_t id;
 
-	// entity the proxy maps to
-	void* entity;
+    // entity the proxy maps to
+    void* entity;
 
-	// bounds of proxy
-	aabb bounds;
+    // bounds of proxy
+    aabb bounds;
 
-	// is the proxy active?
-	int active;
+    // is the proxy active?
+    int active;
 
-	// BVH node
-	bvhNode* bvh;
+    // BVH node
+    bvhNode* bvh;
 };
 typedef struct spatialProxy spatialProxy;
 
@@ -264,14 +264,14 @@ typedef struct spatialProxy spatialProxy;
 
 // spatial map within the index
 struct spatialMap {
-	// proxies are generic entities in the map
-	spatialProxy* proxies;
+    // proxies are generic entities in the map
+    spatialProxy* proxies;
 
-	// number of proxies
-	size_t proxyCount;
-	
-	// capacity for proxies 
-	size_t proxyCapacity;
+    // number of proxies
+    size_t proxyCount;
+    
+    // capacity for proxies 
+    size_t proxyCapacity;
 };
 typedef struct spatialMap spatialMap;
 
@@ -298,14 +298,14 @@ void mapPrint(spatialMap* map, spatialCallbacks* cbacks);
 
 // a spatial index which allows spatial queries and traversal
 struct spatialIndex {
-	// spatial callbacks for index
-	spatialCallbacks* cbacks;
+    // spatial callbacks for index
+    spatialCallbacks* cbacks;
 
-	// map
-	spatialMap* map;
+    // map
+    spatialMap* map;
 
-	// BVH index 
-	spatialBvh* bvh;
+    // BVH index 
+    spatialBvh* bvh;
 };
 typedef struct spatialIndex spatialIndex;
 
@@ -331,20 +331,20 @@ void printSpatialIndex(spatialIndex* idx);
 
 // spatial iterator typedef
 struct spatialIter {
-	// spatial index 
+    // spatial index 
     spatialIndex* idx;
 
-	// cursor in results or map
+    // cursor in results or map
     size_t cursor;
 
-	// number of query results
-	size_t count;
+    // number of query results
+    size_t count;
 
-	// whether iterating all proxies in map
-	int all;
+    // whether iterating all proxies in map
+    int all;
 
-	// fixed buffer for BVH query results
-	uintptr_t results[SPATIAL_QUERY_CAPACITY];
+    // fixed buffer for BVH query results
+    uintptr_t results[SPATIAL_QUERY_CAPACITY];
 };
 typedef struct spatialIter spatialIter;
 

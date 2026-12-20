@@ -11,127 +11,127 @@
 // -- data tables 
 
 void printTable(const dataTable* table) {
-	printf("%-25s %-25s %-25s %s\n", "Address", "Path", "References", "Data");
+    printf("%-25s %-25s %-25s %s\n", "Address", "Path", "References", "Data");
 
-	// go through each table entry
-	dataRef* ref = table->root;
-	while(ref) {
-		// print entry
-		printf("%-25p %-25s %-25d ", ref->data, ref->path, ref->refCount);
+    // go through each table entry
+    dataRef* ref = table->root;
+    while(ref) {
+        // print entry
+        printf("%-25p %-25s %-25d ", ref->data, ref->path, ref->refCount);
 
-		// print the data
-		table->print(ref->data);
-		printf("\n");
+        // print the data
+        table->print(ref->data);
+        printf("\n");
 
-		ref = ref->next;
-	}
+        ref = ref->next;
+    }
 }
 
 dataRef* importData(const char* path, dataTable* table) {
-	// query table by path
-	dataRef* ref = table->root;
-	while(ref) {
-		// return if found
-		if(strcmp(ref->path, path) == 0) {
-			ref->refCount++;
-			return ref; 
-		}
+    // query table by path
+    dataRef* ref = table->root;
+    while(ref) {
+        // return if found
+        if(strcmp(ref->path, path) == 0) {
+            ref->refCount++;
+            return ref; 
+        }
 
-		ref = ref->next;
-	}
+        ref = ref->next;
+    }
 
-	// walk table to end
-	dataRef** cur = &table->root;
-	while(*cur)cur = &(*cur)->next;
-	
-	// allocate entry
-	dataRef* newRef = xmalloc(sizeof(dataRef));
+    // walk table to end
+    dataRef** cur = &table->root;
+    while(*cur)cur = &(*cur)->next;
+    
+    // allocate entry
+    dataRef* newRef = xmalloc(sizeof(dataRef));
 
-	// open file file
-	FILE* file = fopen(path, "rb");
-	if(file == NULL) {
-		logEvent(ERROR, IO, "Couldn't open data file at \"%s\"", path);
-		free(newRef);
-		return NULL;
-	}
+    // open file file
+    FILE* file = fopen(path, "rb");
+    if(file == NULL) {
+        logEvent(ERROR, IO, "Couldn't open data file at \"%s\"", path);
+        free(newRef);
+        return NULL;
+    }
 
-	// import data
-	void* data = table->import(file);
-	if(data == NULL) {
-		logEvent(ERROR, IO, "Couldn't load data from file at \"%s\"", path);
-		fclose(file);
-		free(newRef);
-		return NULL;
-	}
+    // import data
+    void* data = table->import(file);
+    if(data == NULL) {
+        logEvent(ERROR, IO, "Couldn't load data from file at \"%s\"", path);
+        fclose(file);
+        free(newRef);
+        return NULL;
+    }
 
-	// close file
-	fclose(file);
+    // close file
+    fclose(file);
 
-	// insert in table
-	newRef->next = NULL;
-	*cur = newRef;
+    // insert in table
+    newRef->next = NULL;
+    *cur = newRef;
 
-	// copy path
-	size_t len = strlen(path);
-	if(len >= DAT_PATH_SIZ) { 
-		logEvent(ERROR, IO, "Path \"%s\" too long", path);
-		free(newRef);
-		return NULL;
-	}
-	memcpy(newRef->path, path, len + 1);
-	
-	// setup reference
-	newRef->refCount = 1;
-	newRef->data = data;
+    // copy path
+    size_t len = strlen(path);
+    if(len >= DAT_PATH_SIZ) { 
+        logEvent(ERROR, IO, "Path \"%s\" too long", path);
+        free(newRef);
+        return NULL;
+    }
+    memcpy(newRef->path, path, len + 1);
+    
+    // setup reference
+    newRef->refCount = 1;
+    newRef->data = data;
 
-	// return data
-	return newRef; 
+    // return data
+    return newRef; 
 }
 
 void freeData(void* dat, dataTable* table) {
-	// only if data is not NULL
-	if(!dat) return;
+    // only if data is not NULL
+    if(!dat) return;
 
-	// locate in table
-	dataRef** cur = &table->root;
-	while(*cur) {
-		// match by data
-		if((*cur)->data == dat) {
-			(*cur)->refCount--;
+    // locate in table
+    dataRef** cur = &table->root;
+    while(*cur) {
+        // match by data
+        if((*cur)->data == dat) {
+            (*cur)->refCount--;
 
-			// free on no refs
-			if((*cur)->refCount == 0) {
-				table->free((*cur)->data);
-				dataRef* tmp = *cur;
-				(*cur) = (*cur)->next;
-				free(tmp);
-			}
+            // free on no refs
+            if((*cur)->refCount == 0) {
+                table->free((*cur)->data);
+                dataRef* tmp = *cur;
+                (*cur) = (*cur)->next;
+                free(tmp);
+            }
 
-			return;
-		}
+            return;
+        }
 
-		cur = &(*cur)->next;
-	}
+        cur = &(*cur)->next;
+    }
 }
 
 void freeTable(dataTable* table) {
-	// delete each entry
-	dataRef* cur = table->root;
-	while(cur) {
-		table->free(cur->data);
+    // delete each entry
+    dataRef* cur = table->root;
+    while(cur) {
+        table->free(cur->data);
 
-		dataRef* tmp = cur;
-		cur = cur->next;
-		free(tmp);
-	}
+        dataRef* tmp = cur;
+        cur = cur->next;
+        free(tmp);
+    }
 
-	table->root = NULL;
+    table->root = NULL;
 }
 
 void freeTables() {
-	freeTable(&textureTable);
-	freeTable(&shaderTable);
-	freeTable(&meshTable);
-	freeTable(&materialTable);
-	freeTable(&scriptTable);
+    freeTable(&textureTable);
+    freeTable(&shaderTable);
+    freeTable(&meshTable);
+    freeTable(&materialTable);
+    freeTable(&scriptTable);
 }

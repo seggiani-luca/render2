@@ -40,18 +40,26 @@ $(EX): $(SRC_OUT_C) $(LIB_OUT_C)
 	@echo "Linking objects ..."
 	@$(L) $(SRC_OUT_C) $(LIB_OUT_C) $(LFLAGS) $(OFLAGS) -o $@
 
-$(OUT)/%.o: $(SRC)/%.c $(SRC)/%.h| $(OUT)
+$(OUT)/%.o: $(SRC)/%.c | $(OUT)
 	@echo "Compiling source $< ..."
 	@mkdir -p $(dir $@)
 	@$(C) $(CFLAGS) $(CFLAGS_STRICT) $(OFLAGS) -c $< -o $@
 
-$(OUT)/%.o: $(LIB)/%.c $(LIB)/%.h | $(OUT)
+-include $(SRC_OUT_C:.o=.d)
+
+$(OUT)/%.o: $(LIB)/%.c | $(OUT)
 	@echo "Compiling lib source $< ..."
 	@mkdir -p $(dir $@)
 	@$(C) $(CFLAGS) $(OFLAGS) -c $< -o $@
 
+-include $(LIB_OUT_C:.o=.d)
+
 $(OUT):
 	@mkdir -p $(OUT)
+
+format:
+	@echo "Expanding tabs ..."
+	@find . -type f \( -name '*.c' -o -name '*.h' \) -exec sh -c 'expand -t 4 "$$1" > "$$1.tmp" && mv "$$1.tmp" "$$1"' _ {} \;
 
 clean:
 	@echo "Cleaning sources ..."

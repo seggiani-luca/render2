@@ -30,9 +30,9 @@ int mat4Gui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val);
 
 // pushes a transform edit box
 int transformGui(guiContext* ctx, 
-	guiLayerId layId,
-	guiRect rect,
-	void* val
+    guiLayerId layId,
+    guiRect rect,
+    void* val
 );
 
 // pushes a camera edit box
@@ -40,10 +40,10 @@ int cameraGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val);
 
 // pushes an atmosphere edit box
 int atmosphereGui(
-	guiContext* ctx,
-	guiLayerId layId,
-	guiRect rect,
-	void* val
+    guiContext* ctx,
+    guiLayerId layId,
+    guiRect rect,
+    void* val
 );
 
 // pushes a mesh field edit box
@@ -56,24 +56,24 @@ int meshFieldEditGui(
 
 // pushes a material block edit box
 int materialBlockGui(
-	guiContext* ctx,
-	guiLayerId id,
-	guiRect rect,
-	void* val
+    guiContext* ctx,
+    guiLayerId id,
+    guiRect rect,
+    void* val
 );
 
 // pushes a rigid body edit box
 int rigidBodyGui(guiContext* ctx, 
-	guiLayerId layId,
-	guiRect rect,
-	void* val
+    guiLayerId layId,
+    guiRect rect,
+    void* val
 );
 
 // pushes a collider edit box
 int colliderGui(guiContext* ctx, 
-	guiLayerId layId,
-	guiRect rect,
-	void* val
+    guiLayerId layId,
+    guiRect rect,
+    void* val
 );
 
 #endif

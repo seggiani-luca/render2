@@ -23,48 +23,48 @@ typedef struct guiContext guiContext;
 
 // vtable of methods for field access operations
 typedef struct {
-	// read method
-	void (*read)(const field* f, void* dst);
+    // read method
+    void (*read)(const field* f, void* dst);
 
-	// write method
-	void (*write)(field* f, const void* src);
+    // write method
+    void (*write)(field* f, const void* src);
 
-	// debug print method
-	void (*print)(const field* f);
+    // debug print method
+    void (*print)(const field* f);
 
-	// GUI rendering method (pushes quads to a GUI queue)
-	int (*gui)(const field* f, guiContext* ctx);
+    // GUI rendering method (pushes quads to a GUI queue)
+    int (*gui)(const field* f, guiContext* ctx);
 
-	// freeing method
-	void (*free)(field* f);
+    // freeing method
+    void (*free)(field* f);
 
-	// serialization method
-	jsonElement* (*serialize)(const field* f);
-	
-	// deserialization method
-	void (*deserialize)(field* f, const jsonElement* elem);
+    // serialization method
+    jsonElement* (*serialize)(const field* f);
+    
+    // deserialization method
+    void (*deserialize)(field* f, const jsonElement* elem);
 
-	// get value
-	value* (*get)(arena* a, const field* f);
+    // get value
+    value* (*get)(arena* a, const field* f);
 
-	// set value
-	void (*set)(field* f, const value* val);
+    // set value
+    void (*set)(field* f, const value* val);
 } fieldVtable;
 
 // macro for vtable declaration 
 #define VTABLE_DECL(type) \
-	extern const fieldVtable type##FieldVtable;
+    extern const fieldVtable type##FieldVtable;
 
 // basic field data
 struct field {
-	// name of field
-	char name[ENT_NAME_SIZ];
+    // name of field
+    char name[ENT_NAME_SIZ];
 
-	// vtable of methods for access operations on this field
-	const fieldVtable* vtable;
+    // vtable of methods for access operations on this field
+    const fieldVtable* vtable;
 
-	// next field in field list
-	field* next;
+    // next field in field list
+    field* next;
 };
 
 // typedef for field constructors
@@ -72,14 +72,14 @@ typedef field* (*fieldCtor)(const char* name);
 
 // field tag - vtable map element
 typedef struct  {
-	// string tag of field
-	char tag[32];
+    // string tag of field
+    char tag[32];
 
-	// field vtable
-	const fieldVtable* vtable;
+    // field vtable
+    const fieldVtable* vtable;
 
-	// field constructor
-	fieldCtor ctor;
+    // field constructor
+    fieldCtor ctor;
 } ctorTableElement;
 
 // field tag - vtable map
@@ -110,10 +110,10 @@ VTABLE_DECL(int)
 
 // integer field data
 typedef struct {
-	field base;
+    field base;
 
-	// integer data
-	int val;
+    // integer data
+    int val;
 } intField;
 
 // creates a new integer field
@@ -125,10 +125,10 @@ VTABLE_DECL(float)
 
 // float field data
 typedef struct {
-	field base;
+    field base;
 
-	// float data
-	float val;
+    // float data
+    float val;
 } floatField;
 
 // creates a new float field
@@ -140,10 +140,10 @@ VTABLE_DECL(string)
 
 // string field data
 typedef struct {
-	field base;
+    field base;
 
-	// string data
-	char str[ENT_STR_SIZ];
+    // string data
+    char str[ENT_STR_SIZ];
 } stringField;
 
 // creates a new string field
@@ -157,12 +157,12 @@ VTABLE_DECL(float4)
 
 // generic vector field data
 #define VEC_FIELD_DECL(n)                   \
-	typedef struct {                        \
-	    field base;                         \
-	    float##n val;                       \
-	} float##n##Field;                      \
-	                                        \
-	field* float##n##New(const char* name);
+    typedef struct {                        \
+        field base;                         \
+        float##n val;                       \
+    } float##n##Field;                      \
+                                            \
+    field* float##n##New(const char* name);
 
 // 2D vector field
 VEC_FIELD_DECL(2)
@@ -181,12 +181,12 @@ VTABLE_DECL(mat4)
 
 // generic matrix field data
 #define MAT_FIELD_DECL(n)                 \
-	typedef struct {                      \
-	    field base;                       \
-	    mat##n val;                       \
-	} mat##n##Field;                      \
-	                                      \
-	field* mat##n##New(const char* name);
+    typedef struct {                      \
+        field base;                       \
+        mat##n val;                       \
+    } mat##n##Field;                      \
+                                          \
+    field* mat##n##New(const char* name);
 
 // 2x2 matrix field
 MAT_FIELD_DECL(2)
@@ -202,10 +202,10 @@ MAT_FIELD_DECL(4)
 VTABLE_DECL(quat)
 
 typedef struct {
-	field base;
+    field base;
 
-	// quaternion data
-	quat val;
+    // quaternion data
+    quat val;
 } quatField;
 
 // creates a new quaternion field
@@ -217,13 +217,13 @@ VTABLE_DECL(transform)
 
 // transform field data
 typedef struct {
-	field base;
+    field base;
 
-	// transform data
-	transform val;
+    // transform data
+    transform val;
 
-	// editor state
-	float3 mat[3];
+    // editor state
+    float3 mat[3];
 } transformField;
 
 // creates a new transform field
@@ -235,9 +235,9 @@ VTABLE_DECL(camera)
 
 // camera field data
 typedef struct {
-	field base;
+    field base;
 
-	camera val;
+    camera val;
 } cameraField;
 
 // creates a new camera field 
@@ -249,9 +249,9 @@ VTABLE_DECL(atmosphere)
 
 // atmosphere field data
 typedef struct {
-	field base;
+    field base;
 
-	atmosphere val;
+    atmosphere val;
 } atmosphereField;
 
 // creates a new atmosphere field 
@@ -263,10 +263,10 @@ VTABLE_DECL(texture)
 
 // texture field data
 typedef struct {
-	field base;
+    field base;
 
-	// texture pointer
-	dataRef* ref;
+    // texture pointer
+    dataRef* ref;
 } textureField;
 
 // creates a new texture field
@@ -278,13 +278,13 @@ VTABLE_DECL(mesh)
 
 // mesh field data
 typedef struct {
-	field base;
+    field base;
 
-	// mesh pointer
-	dataRef* ref;
+    // mesh pointer
+    dataRef* ref;
 
-	// submesh index
-	int submesh;
+    // submesh index
+    int submesh;
 } meshField;
 
 // creates a new mesh field
@@ -296,11 +296,11 @@ VTABLE_DECL(material)
 
 // a material block is just an ordered list of materials
 struct materialBlock {
-	// pointer to material array 
-	dataRef** refs;
+    // pointer to material array 
+    dataRef** refs;
 
-	// number of materials
-	size_t count;
+    // number of materials
+    size_t count;
 };
 typedef struct materialBlock materialBlock;
 
@@ -318,10 +318,10 @@ void materialBlockRemove(materialBlock* block);
 
 // material field data
 typedef struct {
-	field base;
+    field base;
 
-	// material block
-	materialBlock block;
+    // material block
+    materialBlock block;
 } materialField;
 
 // creates a new material field
@@ -333,10 +333,10 @@ VTABLE_DECL(script)
 
 // script field data
  struct scriptField{
-	field base;
+    field base;
 
-	// script pointer
-	dataRef* ref;
+    // script pointer
+    dataRef* ref;
 };
 typedef struct scriptField scriptField;
 
@@ -349,10 +349,10 @@ VTABLE_DECL(shader)
 
 // shader field data
 typedef struct {
-	field base;
+    field base;
 
-	// shader pointer
-	dataRef* ref;
+    // shader pointer
+    dataRef* ref;
 } shaderField;
 
 // creates a new shader field
@@ -364,10 +364,10 @@ VTABLE_DECL(rigidBody)
 
 // rigid body field data
 typedef struct {
-	field base;
+    field base;
 
-	// rigid body data
-	rigidBody val;
+    // rigid body data
+    rigidBody val;
 } rigidBodyField;
 
 // creates a new rigid body field
@@ -379,10 +379,10 @@ VTABLE_DECL(collider)
 
 // collider field data
 typedef struct {
-	field base;
+    field base;
 
-	// collider data
-	collider val;
+    // collider data
+    collider val;
 } colliderField;
 
 // creates a new collider field
@@ -392,8 +392,8 @@ field* colliderNew(const char* name);
 
 // entity map entry
 typedef struct {
-	entity* ent;
-	uint16_t generation;
+    entity* ent;
+    uint16_t generation;
 } mapEntry;
 
 // get entity from id
@@ -401,35 +401,35 @@ entity* entityFromId(uint32_t id);
 
 // entity data
 struct entity {
-	// ID of entity
-	uint32_t id;
+    // ID of entity
+    uint32_t id;
 
-	// name of entity
-	char name[ENT_NAME_SIZ];
+    // name of entity
+    char name[ENT_NAME_SIZ];
 
-	// root of field list
-	field* root;
+    // root of field list
+    field* root;
 
-	// number of fields
-	int fieldCount;
+    // number of fields
+    int fieldCount;
 
-	// parent of this entity (NULL for root)
-	struct entity* parent;
+    // parent of this entity (NULL for root)
+    struct entity* parent;
 
-	// direct children of this entity
-	struct entity* child;
+    // direct children of this entity
+    struct entity* child;
 
-	// next peer of this entity
-	struct entity* peer;
+    // next peer of this entity
+    struct entity* peer;
 
-	// number of children
-	int childCount;
+    // number of children
+    int childCount;
 
-	// transform cache (ugly but fast)
-	struct {
-		mat4 transform;
-		int valid;
-	} cache;
+    // transform cache (ugly but fast)
+    struct {
+        mat4 transform;
+        int valid;
+    } cache;
 };
 typedef struct entity entity;
 

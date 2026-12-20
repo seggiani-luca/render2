@@ -17,47 +17,47 @@ typedef enum {
 
 // material data type
 typedef struct {
-	// material shader
-	shader* shader;
+    // material shader
+    shader* shader;
 
-	// blend mode
-	blendMode blend;
+    // blend mode
+    blendMode blend;
 
-	// opacity
-	float opacity;
+    // opacity
+    float opacity;
 
-	// albedo color
-	color albedoCol;
+    // albedo color
+    color albedoCol;
 
-	// albedo map 
-	texture* albedoMap;
-	
-	// emission 
-	float emission;
+    // albedo map 
+    texture* albedoMap;
+    
+    // emission 
+    float emission;
 
-	// emission map 
-	texture* emissionMap;
+    // emission map 
+    texture* emissionMap;
 
-	// metallic
-	color metallic;
+    // metallic
+    color metallic;
 
-	// metallic map 
-	texture* metallicMap;
+    // metallic map 
+    texture* metallicMap;
 
-	// roughness
-	color roughness;
-	
-	// roughness map 
-	texture* roughnessMap;
-		
-	// subsurface color
-	color subsurfCol;
-	
-	// normal map 
-	texture* normalMap;
-	
-	// occlusion map 
-	texture* occlusionMap;
+    // roughness
+    color roughness;
+    
+    // roughness map 
+    texture* roughnessMap;
+        
+    // subsurface color
+    color subsurfCol;
+    
+    // normal map 
+    texture* normalMap;
+    
+    // occlusion map 
+    texture* occlusionMap;
 } material;
 
 // print material info

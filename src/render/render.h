@@ -45,11 +45,11 @@
 
 // macro for OpenGL errors
 #define GL_ERR(func)                                        \
-	{                                                       \
-	    GLenum err = glGetError();                          \
-	    if(err != GL_NO_ERROR)                              \
-	        printf("OpenGL error 0x%x at %s\n", err, func); \
-	}
+    {                                                       \
+        GLenum err = glGetError();                          \
+        if(err != GL_NO_ERROR)                              \
+            printf("OpenGL error 0x%x at %s\n", err, func); \
+    }
 
 // forward declaration of scene 
 typedef struct scene scene;
@@ -67,23 +67,23 @@ winRenderCallback makeRenderCallback(scene* scn);
 
 // definition of camera 
 typedef struct {
-	// camera focal length in mm
-	float focalLength;
+    // camera focal length in mm
+    float focalLength;
 
-	// camera sensor ISO sensitivity
-	float iso;
+    // camera sensor ISO sensitivity
+    float iso;
 
-	// camera exposure time, in ms 
-	float shutterSpeed;
+    // camera exposure time, in ms 
+    float shutterSpeed;
 
-	// camera aperture f-number
-	float aperture;
+    // camera aperture f-number
+    float aperture;
 
-	// camera near clipping plane
-	float nearPlane;
+    // camera near clipping plane
+    float nearPlane;
 
-	// camera far clipping plane
-	float farPlane;
+    // camera far clipping plane
+    float farPlane;
 } camera;
 
 // gets camera field of view from parameters
@@ -94,68 +94,68 @@ float getCameraExposure(camera* cam);
 
 // definition of atmosphere 
 typedef struct {
-	// ambient color
-	color ambient;
+    // ambient color
+    color ambient;
 
-	// ambient cubemap
-	dataRef* ambientMap;
+    // ambient cubemap
+    dataRef* ambientMap;
 
-	// sun color
-	color sun;
+    // sun color
+    color sun;
 
-	// background color
-	color background;
+    // background color
+    color background;
 
-	// fog color
-	color fogColor;
+    // fog color
+    color fogColor;
 
-	// fog density
-	float fogDensity;
+    // fog density
+    float fogDensity;
 
-	// background cubemap 
-	dataRef* backgroundMap;
+    // background cubemap 
+    dataRef* backgroundMap;
 } atmosphere;
 
 // -- views 
 
 // an entity, which can be rendered to screen
 struct renderEntity {
-	// entity transformation
-	mat4 transform;
+    // entity transformation
+    mat4 transform;
 
-	// submesh to render
-	meshSubmesh* sm;
+    // submesh to render
+    meshSubmesh* sm;
 
-	// material block of submesh
-	materialBlock* block;	
+    // material block of submesh
+    materialBlock* block;   
 };
 typedef struct renderEntity renderEntity;
 
 // a rendering view of a scene
 typedef struct {
-	// scene camera
-	struct {
-		// camera field
-		camera* info;
+    // scene camera
+    struct {
+        // camera field
+        camera* info;
 
-		// camera transform
-		mat4 transform;
-	} camera;
+        // camera transform
+        mat4 transform;
+    } camera;
 
-	// scene atmosphere
-	struct {
-		// atmosphere field
-		atmosphere* info;
+    // scene atmosphere
+    struct {
+        // atmosphere field
+        atmosphere* info;
 
-		// atmosphere transform
-		mat4 transform;
-	} atmosphere;
+        // atmosphere transform
+        mat4 transform;
+    } atmosphere;
 
-	// opaque spatial index 
-	spatialIndex opaque;
-	
-	// transparent spatial index 
-	spatialIndex transparent;
+    // opaque spatial index 
+    spatialIndex opaque;
+    
+    // transparent spatial index 
+    spatialIndex transparent;
 } renderScene;
 
 // creates rendering view of a scene
