@@ -15,6 +15,9 @@ typedef struct {
 
     // mass of rigid body
     float mass;
+
+	// shape of rigid body inertia tensor
+	colliderShape shape;
 } rigidBodyKey;
 
 // definition of rigid body
@@ -34,15 +37,29 @@ struct rigidBody {
     float3 angularVelocity;         // angular velocity (rad/s)
     float3 accumulatedTorque;       // sum of torques to be applied 
 
+	// cached center offset of local bounds
+    float3 centerOffset;
+
     // key for this rigid body 
-    rigidBodyKey key;
+    rigidBodyKey key;   
 };
 typedef struct rigidBody rigidBody;
 
 // -- integration helpers
 
 // computes inertia tensor of rigid body
-mat3 computeInertiaTensor(meshSubmesh* sm, float mass);
+mat3 computeInertiaTensor(
+	meshSubmesh* sm,
+	float mass,
+	colliderShape shape,
+	float3* centerOffset
+);
+
+// transforms inertia tensor to world space
+mat3 inertiaTensorToWorld(mat3 inertiaTensor, quat orientation);
+
+// computes center of mass of rigid body
+float3 rigidBodyOrigin(rigidBody* rb);
 
 // integrates acceleration into velocity
 void accelerationIntegral(
@@ -106,6 +123,10 @@ void doResolveCollisions(collisionEventBuffer* buf);
 void doPositionIntegration(physicsEntity* ent);
 
 // precomputes integration data of a physical entity 
-void precomputeEntityIntegration(physicsEntity* pent, meshSubmesh* sm);
+void precomputeEntityIntegration(
+	physicsEntity* pent,
+	meshSubmesh* sm,
+	colliderShape shape
+);
 
 #endif

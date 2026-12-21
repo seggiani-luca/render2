@@ -11,6 +11,14 @@ typedef struct {
     // inverse masses
     float invMassA;
     float invMassB;
+
+	// inverse inertia tensors (world)
+	mat3 invInertiaA;
+	mat3 invInertiaB;
+
+	// contact radii
+	float3 radiusA;
+	float3 radiusB;
 } solverContact;
 
 #endif

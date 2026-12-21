@@ -1,10 +1,61 @@
 #include "integration.h"
 #include "../physics.h"
+#include <math.h>
 
 // -- integration helpers
 
-mat3 computeInertiaTensor(meshSubmesh* sm, float mass) {
+mat3 computeInertiaTensor(
+	meshSubmesh* sm,
+	float mass,
+	colliderShape shape,
+	float3* centerOffset
+) {
+	// get mesh bounds
+	aabb bounds = sm->bounds;
+        
+	// get center / extent representation
+	*centerOffset = aabbCenter(bounds);
+	float3 extent = aabbExtent(bounds);
 
+	mat3 res = {0};
+
+	// distinguish collider types
+	switch(shape) {
+		case COLLIDER_MESH: // approximate as box
+		case COLLIDER_BOX:
+			res.a = extent.y * extent.y + extent.z * extent.z;
+			res.e = extent.x * extent.x + extent.z * extent.z;
+			res.i = extent.x * extent.x + extent.y * extent.y;
+			res = matMulSca3(res, mass / 3.0f);
+			break;
+
+		case COLLIDER_ELLIPSOID:
+			res.a = extent.y * extent.y + extent.z * extent.z;
+			res.e = extent.x * extent.x + extent.z * extent.z;
+			res.i = extent.x * extent.x + extent.y * extent.y;
+			res = matMulSca3(res, mass / 5.0f);
+			break;
+
+		default:
+			break;
+	}
+
+	return res;
+}
+
+mat3 inertiaTensorToWorld(mat3 inertiaTensor, quat orientation) {
+	mat3 rotation = quatToMat3(orientation);
+	return matMul3(
+		matMul3(rotation, inertiaTensor),
+		matTran3(rotation)
+	);
+}
+
+float3 rigidBodyOrigin(rigidBody* rb) {
+	return vecSub3(
+		rb->position,
+		quatRotate(rb->orientation, rb->centerOffset)
+	);
 }
 
 void accelerationIntegral(
@@ -34,7 +85,10 @@ void angularAccelerationIntegral(
 	float3* angularVelocity,
 	float deltaTime
 ) {
-	// TODO
+	*angularVelocity = vecAdd3(
+		*angularVelocity,
+		vecMul3(angularAcceleration, deltaTime)
+	);
 }
 
 void angularVelocityIntegral(
@@ -42,7 +96,20 @@ void angularVelocityIntegral(
 	quat* orientation,
 	float deltaTime
 ) {
-	// TODO
+	// compute orientation derivative in quaternion space 
+	quat omega = {
+		.w = 0,
+		.x = angularVelocity.x,
+		.y = angularVelocity.y,
+		.z = angularVelocity.z
+	};
+	quat dq = quatMul(omega, *orientation);
+
+	// integrate orientation quaternion
+	*orientation = quatNormalized(quatAdd(
+		*orientation,
+		quatMulSca(dq, 0.5f * deltaTime)
+	));
 }
 
 
@@ -78,10 +145,9 @@ void doVelocityIntegration(physicsEntity* ent) {
 	);
 
 	// transform inertia tensor in world space
-	mat3 rotation = mat4ToMat3(ent->transform);
-	mat3 inverseInertiaWorld = matMul3(
-		matMul3(rotation, ent->rigidbody->inverseInertiaTensor),
-		matTran3(rotation)
+	mat3 inverseInertiaWorld = inertiaTensorToWorld(
+		ent->rigidbody->inverseInertiaTensor,
+		ent->rigidbody->orientation
 	);
 	
 	// compute angular acceleration
@@ -128,10 +194,15 @@ void doPositionIntegration(physicsEntity* ent) {
 // helper for rigid body key comparison
 static int rigidBodyKeyEqual(rigidBodyKey a, rigidBodyKey b) {
     return a.submesh == b.submesh &&
-           a.mass == b.mass;
+           a.mass == b.mass &&
+		   a.shape == b.shape;
 }
 
-void precomputeEntityIntegration(physicsEntity* pent, meshSubmesh* sm) {
+void precomputeEntityIntegration(
+	physicsEntity* pent,
+	meshSubmesh* sm,
+	colliderShape shape
+) {
     // statics have little information 
     if(!pent->rigidbody) return; 
 
@@ -139,23 +210,35 @@ void precomputeEntityIntegration(physicsEntity* pent, meshSubmesh* sm) {
     int uninitialized = pent->rigidbody->orientation.w == 0;
     if(uninitialized || vecNorm3(vecSub3(
         pent->transformField->position,
-        pent->rigidbody->position)) > PHS_DRAG_THRESHOLD
+        rigidBodyOrigin(pent->rigidbody))) > PHS_DRAG_THRESHOLD
     ) {
         // synchronize position and orientation
-        pent->rigidbody->position = pent->transformField->position;
+		pent->rigidbody->position = vecAdd3(
+			pent->transformField->position,
+			quatRotate(
+				pent->transformField->rotation,
+				pent->rigidbody->centerOffset
+			)
+		);
         pent->rigidbody->orientation = pent->transformField->rotation;
     }
 
     // consult cache, on miss recompute
     rigidBodyKey newKey = (rigidBodyKey){
         .submesh = sm,
-        .mass = pent->rigidbody->mass
+        .mass = pent->rigidbody->mass,
+		.shape = shape
     };
     if(rigidBodyKeyEqual(pent->rigidbody->key, newKey)) return;
     pent->rigidbody->key = newKey;
 
     // setup inertia tensor
-    mat3 inertiaTensor = computeInertiaTensor(sm, pent->rigidbody->mass);
+    mat3 inertiaTensor = computeInertiaTensor(
+		sm,
+		pent->rigidbody->mass,
+		shape,
+		&pent->rigidbody->centerOffset
+	);
 
     pent->rigidbody->inertiaTensor = inertiaTensor;
     pent->rigidbody->inverseInertiaTensor = matInv3(inertiaTensor);

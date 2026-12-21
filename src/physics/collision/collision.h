@@ -70,7 +70,7 @@ struct collider {
     // global computed collision bounds 
     aabb global;
     
-    // cached center offset of local bounsd
+    // cached center offset of local bounds
     float3 centerOffset;
 
     // cached local bounds of collider

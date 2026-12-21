@@ -40,7 +40,7 @@ void physics(scene* scn) {
         if(!cur->rigidbody) continue;
 
         // translate and orient
-        cur->transformField->position = cur->rigidbody->position;
+        cur->transformField->position = rigidBodyOrigin(cur->rigidbody);
         cur->transformField->rotation = cur->rigidbody->orientation;
 
         // signal movement
@@ -90,7 +90,7 @@ void* physicsFilter(
     precomputeEntityCollision(pent, sm);
 
     // create integration properties
-    precomputeEntityIntegration(pent, sm);
+    precomputeEntityIntegration(pent, sm, pent->collider->shape);
 
     return pent;
 }

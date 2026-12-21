@@ -6,26 +6,51 @@
 // -- solver helpers
 
 // gets velocity of contact point
-static float3 getContactVelocity(physicsEntity* ent, float3 point) {
+static float3 getContactVelocity(
+	physicsEntity* ent, 
+	float3 point, 
+	float3 radius
+) {
     // only for dynamics
 	if(!ent->rigidbody) return (float3){0};
 
-    rigidBody* rb = ent->rigidbody;
-    float3 radius = vecSub3(point, rb->position);
-
-	// take radius and angular velocity into account
+	// add tangential velocity 
     return vecAdd3(
-        rb->velocity,
-        vecCross3(rb->angularVelocity, radius)
+        ent->rigidbody->velocity,
+        vecCross3(ent->rigidbody->angularVelocity, radius)
     );
 }
 
 // gets relative velocity of contact points
-static float3 getRelativeContactVelocity(collisionEvent* ev) {
-    float3 velocityA = getContactVelocity(ev->a, ev->hit.point);
-    float3 velocityB = getContactVelocity(ev->b, ev->hit.point);
+static float3 getRelativeContactVelocity(
+	collisionEvent* ev,
+	solverContact* contact
+) {
+    float3 velocityA = getContactVelocity(ev->a, ev->hit.point, contact->radiusA);
+    float3 velocityB = getContactVelocity(ev->b, ev->hit.point, contact->radiusB);
 
     return vecSub3(velocityA, velocityB);
+}
+
+// computes effective linear mass for impulses
+static float computeEffectiveMass(
+    solverContact* contact,
+    float3 radiusA,
+    float3 radiusB,
+    float3 direction
+) {
+    // compute angular lever arms
+    float3 ra = vecCross3(radiusA, direction);
+    float3 rb = vecCross3(radiusB, direction);
+
+    // compute angular contributions
+    float3 angularA = matVec3(contact->invInertiaA, ra);
+    float3 angularB = matVec3(contact->invInertiaB, rb);
+
+    // compute effective inverse mass
+    return contact->invMassA + contact->invMassB
+        + vecDot3(ra, angularA)
+        + vecDot3(rb, angularB);
 }
 
 // -- normal impulse
@@ -36,13 +61,14 @@ static void applyLinearNormalImpulse(
     solverContact* contact,
     float impulse
 ) {
+	// compute impulse
     float3 j = vecMul3(ev->hit.normal, impulse);
 
+	// apply
     if(ev->a->rigidbody) ev->a->rigidbody->velocity = vecSub3(
 		ev->a->rigidbody->velocity,
 		vecMul3(j, contact->invMassA)
 	);
-
     if(ev->b->rigidbody) ev->b->rigidbody->velocity = vecAdd3(
 		ev->b->rigidbody->velocity,
 		vecMul3(j, contact->invMassB)
@@ -55,7 +81,34 @@ static void applyAngularNormalImpulse(
     solverContact* contact,
     float impulse
 ) {
-    // TODO angular impulse application
+	// compute impulse
+    float3 j = vecMul3(ev->hit.normal, impulse);
+
+	// apply
+    if(ev->a->rigidbody) {
+		// resulting angular velocity delta
+        float3 angularImpulse = matVec3(
+			contact->invInertiaA,
+			vecCross3(contact->radiusA, vecNeg3(j))
+		);
+
+		ev->a->rigidbody->angularVelocity = vecAdd3(
+			ev->a->rigidbody->angularVelocity,
+			angularImpulse
+		);
+	} 
+    if(ev->b->rigidbody) {
+		// resulting angular velocity delta
+        float3 angularImpulse = matVec3(
+			contact->invInertiaB,
+			vecCross3(contact->radiusB, j)
+		);
+
+		ev->b->rigidbody->angularVelocity = vecAdd3(
+			ev->b->rigidbody->angularVelocity,
+			angularImpulse
+		);
+	} 
 }
 
 // solves normal impulse at contact point
@@ -64,20 +117,25 @@ static void solveNormalImpulse(
     solverContact* contact
 ) {
 	// get relative velocity along normal
-    float3 relativeVelocity = getRelativeContactVelocity(ev);
+    float3 relativeVelocity = getRelativeContactVelocity(ev, contact);
     float velocityAlongNormal = vecDot3(
         relativeVelocity,
         ev->hit.normal
     );
 
 	// inverse mass sum, only if non zero
-    float inverseMassSum = contact->invMassA + contact->invMassB;
-    if(inverseMassSum <= EPSILON) return;
+	float effectiveMass = computeEffectiveMass(
+	    contact,
+		contact->radiusA,
+	    contact->radiusB,
+	    ev->hit.normal
+	);	
+	if(effectiveMass <= EPSILON) return;
 
 	// compute normal reaction with restitution
     float deltaNormalImpulse =
         (1 + PHYSICS_RESTITUTION) * velocityAlongNormal /
-		inverseMassSum;
+		effectiveMass;
 
 	// accumulate normal impulse
     float newNormalImpulse = fmaxf(
@@ -100,11 +158,11 @@ static void applyLinearTangentImpulse(
     solverContact* contact,
     float3 impulse
 ) {
+	// apply
     if(ev->a->rigidbody) ev->a->rigidbody->velocity = vecSub3(
 		ev->a->rigidbody->velocity,
 		vecMul3(impulse, contact->invMassA)
 	);
-
     if(ev->b->rigidbody) ev->b->rigidbody->velocity = vecAdd3(
 		ev->b->rigidbody->velocity,
 		vecMul3(impulse, contact->invMassB)
@@ -117,7 +175,31 @@ static void applyAngularTangentImpulse(
     solverContact* contact,
     float3 impulse
 ) {
-    // TODO angular impulse application
+	// apply
+    if(ev->a->rigidbody) {
+		// resulting angular velocity delta
+        float3 angularImpulse = matVec3(
+			contact->invInertiaA,
+			vecCross3(contact->radiusA, vecNeg3(impulse))
+		);
+
+		ev->a->rigidbody->angularVelocity = vecAdd3(
+			ev->a->rigidbody->angularVelocity,
+			angularImpulse
+		);
+	} 
+    if(ev->b->rigidbody) {
+		// resulting angular velocity delta
+        float3 angularImpulse = matVec3(
+			contact->invInertiaB,
+			vecCross3(contact->radiusB, impulse)
+		);
+
+		ev->b->rigidbody->angularVelocity = vecAdd3(
+			ev->b->rigidbody->angularVelocity,
+			angularImpulse
+		);
+	} 
 }
 
 // solves tangential impulse at contact point
@@ -126,7 +208,7 @@ static void solveTangentImpulse(
     solverContact* contact
 ) {
 	// get relative velocity
-    float3 relativeVelocity = getRelativeContactVelocity(ev);
+    float3 relativeVelocity = getRelativeContactVelocity(ev, contact);
 
     // compute tangent vector
     float3 tangent = vecSub3(
@@ -140,18 +222,23 @@ static void solveTangentImpulse(
     // tangent length, only if non zero
     float tangentLength = vecNorm3(tangent);
     if(tangentLength <= EPSILON) return;
-
-	// inverse mass sum, only if non zero
-    float inverseMassSum = contact->invMassA + contact->invMassB;
-    if(inverseMassSum <= EPSILON) return;
-
+	
 	// normalize tangent
     tangent = vecDiv3(tangent, tangentLength);
+
+	// inverse mass sum, only if non zero
+	float effectiveMass = computeEffectiveMass(
+	    contact,
+		contact->radiusA,
+	    contact->radiusB,
+		tangent 
+	);	
+	if(effectiveMass <= EPSILON) return;
 
     // compute friction
     float deltaTangentModule =
         vecDot3(relativeVelocity, tangent) /
-		inverseMassSum;
+		effectiveMass;
     float3 deltaTangentImpulse = vecMul3(
         tangent,
         deltaTangentModule
@@ -251,6 +338,29 @@ static void initializeSolverContact(
     contact->invMassB = ev->b->rigidbody
         ? 1.0f / ev->b->rigidbody->mass
         : 0.0f;
+
+	// get inverted inertia tensors in world space
+	contact->invInertiaA = ev->a->rigidbody
+		? inertiaTensorToWorld(
+			ev->a->rigidbody->inverseInertiaTensor,
+			ev->a->rigidbody->orientation
+		)
+		: (mat3){0};
+	contact->invInertiaB = ev->b->rigidbody
+		? inertiaTensorToWorld(
+			ev->b->rigidbody->inverseInertiaTensor,
+			ev->b->rigidbody->orientation
+		)
+		: (mat3){0};
+
+	// get radii
+	contact->radiusA = ev->a->rigidbody
+		? vecSub3(ev->hit.point, ev->a->rigidbody->position)
+		: (float3){0};
+
+	contact->radiusB = ev->b->rigidbody
+		? vecSub3(ev->hit.point, ev->b->rigidbody->position)
+		: (float3){0};
 }
 
 // -- solver
@@ -296,8 +406,8 @@ void doResolveCollisions(collisionEventBuffer* buf) {
         collisionEvent* ev = &buf->buf[i];
 
         if(!ev->a->rigidbody && !ev->b->rigidbody) continue;
-
-        // get contact
+        
+		// get contact
         solverContact* contact = &solverContacts[i];
 
 		// solve position correction
