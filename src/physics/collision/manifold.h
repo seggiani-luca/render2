@@ -2,6 +2,7 @@
 #define MANIFOLD_H
 
 #include "../../math/math.h"
+#include <stddef.h>
 
 // typedef for a solver contact
 typedef struct {
@@ -19,6 +20,19 @@ typedef struct {
 	// contact radii
 	float3 radiusA;
 	float3 radiusB;
-} solverContact;
+} contact;
+
+// max numbers of contacts in contact manifold
+#define MAX_CONTACT_POINTS 4
+
+// typedef for a solver contact manifold
+struct manifold {
+	// contacts
+	contact contacts[MAX_CONTACT_POINTS];
+
+	// number of contacts
+	size_t count;
+};
+typedef struct manifold manifold;
 
 #endif

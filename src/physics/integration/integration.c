@@ -1,6 +1,6 @@
 #include "integration.h"
 #include "../physics.h"
-#include <math.h>
+#include "../../exception/exception.h"
 
 // -- integration helpers
 

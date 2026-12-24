@@ -494,12 +494,12 @@ void swapDirtEvents(scene* scn) {
     if(!scn) return;
 
     // consume deletion events
-    for(size_t i = 0; i < scn->dirtWriteBuf.top; i++) {
-        dirtEvent* ev = &scn->dirtWriteBuf.buf[i];
+    for(size_t i = 0; i < scn->dirtReadBuf.top; i++) {
+        dirtEvent* ev = &scn->dirtReadBuf.buf[i];
         if(ev->type == DIRT_DELETE) {
             // free entity
             entity* ent = entityFromId(ev->id);
-            free(ent);
+			freeEntity(ent);
         }
     }
 
@@ -579,7 +579,7 @@ static void mapRehash(spatialMap* map, spatialProxy* proxy) {
     // first valid bucket
     size_t start = hashId(proxy->id, map->proxyCapacity);
 
-    // lok for free slot
+    // look for free slot
     for(size_t i = 0; i < map->proxyCapacity; i++) {
         size_t pos = (start + i) % map->proxyCapacity;
         spatialProxy* p = &map->proxies[pos];
@@ -597,7 +597,6 @@ static void mapRehash(spatialMap* map, spatialProxy* proxy) {
     }
 }
 
-// gets proxy from map
 spatialProxy* mapGet(spatialMap* map, uint32_t id) {
     if(!map) return 0;
 
@@ -621,7 +620,6 @@ spatialProxy* mapGet(spatialMap* map, uint32_t id) {
     return NULL;
 }
 
-// sets entity at certain id
 spatialProxy* mapSet(spatialMap* map, uint32_t id, void* ent, spatialCallbacks* cbacks) {
     if(!map) return 0;
     if(!ent) return 0;
@@ -728,7 +726,6 @@ spatialProxy* mapSet(spatialMap* map, uint32_t id, void* ent, spatialCallbacks* 
     } else return NULL;
 }
 
-// removes entity at certain id
 int mapRemove(spatialMap* map, uint32_t id, spatialCallbacks* cbacks) {
     if(!map) return 0;
 

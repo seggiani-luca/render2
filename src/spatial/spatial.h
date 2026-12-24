@@ -213,7 +213,7 @@ void freeDirtEvents(scene* scn);
 // -- spatial index 
 
 // proxy buffer size
-#define PROXY_SIZE_STEP 2 
+#define PROXY_SIZE_STEP 512 
 
 // spatial filtering callbacks to run on entities
 typedef struct {

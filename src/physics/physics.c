@@ -1,5 +1,6 @@
 #include "physics.h"
 #include "../scene/scene.h"
+#include "collision/collision.h"
 #include "integration/integration.h"
 #include <strings.h>
 
@@ -21,20 +22,26 @@ void physics(scene* scn) {
     }
 
     // step 2: get all collisions   
-    resetCollisionEvents(&phs->collisions);
+    resetCollisionEvents(&phs->collisionEvents);
     while(spatialNext(&iter, (void**)&cur)) {
-        doEntityCollision(&phs->index, &phs->collisions, cur);
+        doEntityCollision(&phs->index, &phs->collisionEvents, cur);
     }
 
-    // step 3: resolve collisions
-    doResolveCollisions(&phs->collisions);
+	// step 3: resolve collision events into manifolds
+	collisionEvent* ev;
+	while((ev = pollCollisionEvent(&phs->collisionEvents))) {
+		updateCollisionManifolds(ev, phs->collisionMap);
+	}
 
-    // step 4: integrate velocities in positions
+    // step 4: resolve collision manifolds
+    doResolveCollisions(phs->collisionMap);
+
+    // step 5: integrate velocities in positions
     while(spatialNext(&iter, (void**)&cur)) {
         doPositionIntegration(cur);
     }
 
-    // transfer events scene state
+    // step 6: transfer physics state in scene
     while(spatialNext(&iter, (void**)&cur)) {
         // only for dynamics
         if(!cur->rigidbody) continue;
@@ -138,9 +145,12 @@ void newPhysicsScene(scene* scn) {
     phs->index = newSpatialIndex(&physicsSpatialCbacks);
 
     // reset collision buffer
-    phs->collisions.buf = NULL;
-    phs->collisions.top = 0;    
-    phs->collisions.capacity = 0;   
+    phs->collisionEvents.buf = NULL;
+    phs->collisionEvents.top = 0;    
+    phs->collisionEvents.capacity = 0;
+
+	// create collision map
+	phs->collisionMap = collisionMapNew();
 }
 
 void updatePhysicsScene(scene* scn) {
@@ -161,7 +171,10 @@ void resetPhysicsScene(scene* scn) {
     resetSpatialIndex(&phs->index);
 
     // reset collision buffer
-    resetCollisionEvents(&phs->collisions);
+    resetCollisionEvents(&phs->collisionEvents);
+
+	// reset collision map
+	collisionMapReset(phs->collisionMap);
 }
 
 void freePhysicsScene(scene* scn) {
@@ -173,7 +186,10 @@ void freePhysicsScene(scene* scn) {
     freeSpatialIndex(&phs->index);
 
     // free collision buffer
-    freeCollisionEvents(&phs->collisions);
+    freeCollisionEvents(&phs->collisionEvents);
+
+	// free collision map
+	collisionMapFree(phs->collisionMap);	
 }
 
 void printPhysicsScene(scene* scn) {

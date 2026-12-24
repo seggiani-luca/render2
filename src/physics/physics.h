@@ -54,8 +54,11 @@ typedef struct {
     // physics spatial index
     spatialIndex index;
 
-    // collision buffer
-    collisionEventBuffer collisions;
+    // collision event buffer (contains new hit events)
+    collisionEventBuffer collisionEvents;
+
+	// collision map (contains old collisions)
+	collisionMap* collisionMap;
 } physicsScene;
 
 // creates physics view of a scene

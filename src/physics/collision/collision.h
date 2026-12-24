@@ -1,6 +1,7 @@
 #ifndef PHYSICS_COLLISION_H
 #define PHYSICS_COLLISION_H
 
+#include "manifold.h"
 #include "../../spatial/spatial.h"
 #include "../../data/mesh/mesh.h"
 #include "../../math/math.h"
@@ -30,7 +31,7 @@ typedef struct {
     mat4 transform;
 } meshCollider;
 
-// -- objects
+// -- collider 
 
 // types of colliders
 typedef enum {
@@ -144,6 +145,78 @@ void resetCollisionEvents(collisionEventBuffer* buf);
 
 // free collision event buffer 
 void freeCollisionEvents(collisionEventBuffer* buf);
+
+// -- map
+
+// collision buffer size
+#define COLLISION_SIZE_STEP 512 
+
+// load factor numerator and denominator for collision map
+#define COL_LOAD_FACTOR_NUM   3
+#define COL_LOAD_FACTOR_DENOM 4
+
+// forward declaration of collision manifold
+typedef struct manifold manifold;
+
+// collision states in map
+#define COLLISION_EMPTY     0
+#define COLLISION_ACTIVE    1
+#define COLLISION_DELETED   2
+
+// collision
+typedef struct {
+	// objects involved in collision
+	physicsEntity* a;
+	physicsEntity* b;
+
+	// collision manifold
+	manifold manifold;
+    
+	// is the collision active?
+    int active;
+
+	// was the collision last seen?
+	int seen;
+} collision;
+
+// collision map
+typedef struct {
+	// manifold representing collision 
+	collision* collisions;
+
+	// number of collisons
+	size_t collisionCount;
+	
+	// capacity for collisons 
+	size_t collisionCapacity;		
+} collisionMap;
+
+// creates a new collision map
+collisionMap* collisionMapNew();
+
+// resets an existing collision map
+void collisionMapReset(collisionMap* map);
+
+// frees a collision map
+void collisionMapFree(collisionMap* map);
+
+// gets manifold from collision map
+collision* collisionMapGet(collisionMap* map, uint32_t idA, uint32_t idB);
+
+// sets manifold in collision map
+collision* collisionMapSet(
+	collisionMap* map,
+	physicsEntity* a, physicsEntity* b,
+	manifold mfold
+);
+
+// removes manifold at certain id from collision map
+int collisionMapRemove(collisionMap* map, uint32_t idA, uint32_t idB);
+
+// -- manifold
+
+// updates manifolds in collision map with new events
+void updateCollisionManifolds(collisionEvent* ev, collisionMap* map);
 
 // -- collision helpers
 

@@ -6,7 +6,7 @@
 // forward declaration for physics events
 typedef struct physicsEntity physicsEntity;
 
-// -- objects
+// -- rigid body 
 
 // key for rigid body, associates a rigid body to an entity 
 typedef struct {
@@ -116,8 +116,8 @@ void doVelocityIntegration(physicsEntity* ent);
 // max collision solver iterations
 #define SOLVER_MAX_ITERS 4
 
-// resolves collisions on bodies
-void doResolveCollisions(collisionEventBuffer* buf);
+// resolves collisions on bodies from map
+void doResolveCollisions(collisionMap* map);
 
 // integrates velocities into positions 
 void doPositionIntegration(physicsEntity* ent);

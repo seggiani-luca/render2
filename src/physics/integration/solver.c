@@ -365,8 +365,8 @@ static void initializeSolverContact(
 
 // -- solver
 
-void doResolveCollisions(collisionEventBuffer* buf) {
-    if(!buf || buf->top == 0) return;
+void doResolveCollisions(collisionMap* map) {
+    if(!map) return;
 
     // initialize accumulated impulses
     solverContact solverContacts[buf->top];

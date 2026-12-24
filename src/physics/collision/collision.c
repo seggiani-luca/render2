@@ -3,6 +3,7 @@
 #include "polytope.h"
 #include "../../exception/exception.h"
 #include <math.h>
+#include <string.h>
 
 // -- buffer
 
@@ -54,6 +55,233 @@ void resetCollisionEvents(collisionEventBuffer* buf) {
 
 void freeCollisionEvents(collisionEventBuffer* buf) {
     free(buf->buf);
+}
+
+// -- map 
+
+collisionMap* collisionMapNew() {
+    collisionMap* map = xmalloc(sizeof(collisionMap));
+    map->collisions = xcalloc(COLLISION_SIZE_STEP, sizeof(collision));
+    map->collisionCount = 0;
+    map->collisionCapacity = COLLISION_SIZE_STEP;
+
+    return map;
+}
+
+void collisionMapReset(collisionMap* map) {
+    if(!map) return;
+
+    map->collisionCount = 0;
+    memset(map->collisions, 0, map->collisionCapacity * sizeof(collision));
+}
+
+void collisionMapFree(collisionMap* map) {
+    if(!map) return;
+
+    collisionMapReset(map);
+    free(map->collisions);
+    free(map);
+}
+
+// quick hash for collision manifolds 
+static size_t hashId(uint32_t idA, uint32_t idB, size_t capacity) {
+	// combine
+	uint64_t id = ((uint64_t)idA << 32) | (uint64_t)idB;
+
+    id ^= id >> 30;
+    id *= UINT64_C(0xbf58476d1ce4e5b9);
+    id ^= id >> 27;
+    id *= UINT64_C(0x94d049bb133111eb);
+    id ^= id >> 31;
+
+    return id % capacity;
+}
+
+// helper for map reashing 
+static void collisionMapRehash(collisionMap* map, collision* coll) {
+    // first valid bucket
+    size_t start = hashId(coll->a->id, coll->b->id, map->collisionCapacity);
+
+    // look for free slot
+    for(size_t i = 0; i < map->collisionCapacity; i++) {
+        size_t pos = (start + i) % map->collisionCapacity;
+        collision* c = &map->collisions[pos];
+
+        // only if free
+        if(c->active != COLLISION_ACTIVE) {
+            // create collision
+            *c = *coll; 
+
+            // update count
+            map->collisionCount++;
+            
+            return;
+        }
+    }
+}
+
+collision* collisionMapGet(collisionMap* map, uint32_t idA, uint32_t idB) {
+    if(!map) return 0;
+
+    // first valid bucket 
+    size_t start = hashId(idA, idB, map->collisionCapacity);
+
+    // look for free slot
+    for(size_t i = 0; i < map->collisionCapacity; i++) {
+        size_t pos = (start + i) % map->collisionCapacity;
+        collision* coll = &map->collisions[pos];
+
+        // replace if already exists
+        if(coll->active == COLLISION_ACTIVE &&
+		   coll->a->id == idA && coll->b->id == idB) {
+            // found it
+            return coll;
+        }
+
+    }
+
+    // not found
+    return NULL;
+}
+
+collision* collisionMapSet(
+	collisionMap* map,
+	physicsEntity* a, physicsEntity* b,
+	manifold mfold
+) {
+    if(!map) return 0;
+
+    // first valid bucket 
+    size_t start = hashId(a->id, b->id, map->collisionCapacity);
+
+    // first deleted bucket
+    size_t deleted = SIZE_MAX;
+
+    // was a new entry added?
+    int grow = 0;
+
+    // look for free slot
+    for(size_t i = 0; i < map->collisionCapacity; i++) {
+        size_t pos = (start + i) % map->collisionCapacity;
+        collision* coll = &map->collisions[pos];
+
+        // replace if already exists
+        if(coll->active == COLLISION_ACTIVE &&
+		   coll->a->id == a->id && coll->b->id == b->id) {
+            // copy over
+			coll->manifold = mfold;
+
+            return coll;
+        }
+
+        // if deleted, mark it 
+        if(coll->active == COLLISION_DELETED && deleted == SIZE_MAX) {
+            deleted = pos;
+        }
+
+        // go all the way to the first empty slot 
+        if(coll->active == COLLISION_EMPTY) {
+            // did we have a deleted slot?
+            if(deleted != SIZE_MAX) {
+                coll = &map->collisions[deleted];
+            }
+
+            // create proxy
+            *coll = (collision) {
+				.a = a, .b = b,
+				.manifold = mfold,
+                .active = COLLISION_ACTIVE
+            };
+
+            // update count
+            map->collisionCount++;
+            
+            grow = 1;
+            break;
+        }
+    }
+
+    // no free ones, try the deleted slot
+    if(!grow && deleted != SIZE_MAX) {
+        collision* coll = &map->collisions[deleted];
+
+        *coll = (collision) {
+			.a = a, .b = b,
+			.manifold = mfold,
+			.active = COLLISION_ACTIVE
+        };
+
+        // update count
+        map->collisionCount++;
+        
+        grow = 1;
+    }
+
+    // check if the map should grow
+    if(grow) {
+        // calculate load factor
+        int overload = (map->collisionCount    * COL_LOAD_FACTOR_DENOM)
+                     > (map->collisionCapacity * COL_LOAD_FACTOR_NUM);
+
+        if(overload) {
+            // grow map
+            size_t oldCap = map->collisionCapacity;
+            size_t newCap = oldCap * 2;
+
+            collision* oldMap = map->collisions;
+            collision* newMap = xcalloc(newCap, sizeof(collision));
+            
+            // set new map
+            map->collisions = newMap;
+            map->collisionCount = 0;
+            map->collisionCapacity = newCap;
+
+            // rehash 
+            for(size_t i = 0; i < oldCap; i++) {
+                collision* c = &oldMap[i];
+
+                if(c->active == COLLISION_ACTIVE) collisionMapRehash(map, c);
+            }
+
+            free(oldMap);
+        }
+
+        return collisionMapGet(map, a->id, b->id);
+    } else return NULL;
+}
+
+int collisionMapRemove(collisionMap* map, uint32_t idA, uint32_t idB) {
+    if(!map) return 0;
+
+    // first valid bucket 
+    size_t start = hashId(idA, idB, map->collisionCapacity);
+
+    // look for free slot
+    for(size_t i = 0; i < map->collisionCapacity; i++) {
+        size_t pos = (start + i) % map->collisionCapacity;
+        collision* coll = &map->collisions[pos];
+
+        // empty means done
+        if(coll->active == COLLISION_EMPTY)
+            return 0;
+
+        // found it
+        if(coll->active == COLLISION_ACTIVE &&
+		   coll->a->id == idA && coll->b->id == idB) {
+            coll->active = COLLISION_DELETED;
+            map->collisionCount--;
+            
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+// -- manifolds
+
+void updateCollisionManifolds(collisionEvent* ev, collisionMap* map) {
+	// TODO me
 }
 
 // -- primitives
@@ -178,7 +406,7 @@ int collideEllipsoidEllipsoid(void* av, void* bv, collisionHit* result) {
 
     return collideSupport(
         ellipsoidSupport, ellipsoidSupport,
-        a         , b,
+        a               , b,
         result
     );
 
