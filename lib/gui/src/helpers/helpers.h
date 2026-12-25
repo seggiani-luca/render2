@@ -1,7 +1,7 @@
 #ifndef GUI_HELPERS_H
 #define GUI_HELPERS_H
 
-#include "../../../glad/glad.h"
+#include "glad/glad.h" // OpenGL loader & GL types
 
 /**
  * Compiles shader for the GUI.

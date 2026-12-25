@@ -23,8 +23,8 @@
 #define WINDOW_H
 
 #define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
-#include <stdint.h>
+#include <GLFW/glfw3.h> // GLFW window, input & timer API
+#include <stdint.h>     // uint32_t, uintptr_t
 
 // -- initialization
 

@@ -1,12 +1,13 @@
-#include "data.h"
-#include "material/material.h"
-#include "mesh/mesh.h"
-#include "shader/shader.h"
-#include "texture/texture.h"
-#include "script/script.h"
-#include "../exception/exception.h"
-#include <stdlib.h>
-#include <string.h>
+#include "data/data.h"              // dataRef, dataTable, dataImport
+#include "data/material/material.h" // material, blendMode, materialTable
+#include "data/mesh/mesh.h"         // mesh, meshSubmesh, meshSurface
+#include "data/shader/shader.h"     // shader, uniformSend, shaderTable
+#include "data/texture/texture.h"   // texture, textureTable, textureFilter
+#include "exception/exception.h"    // eventLog, throw, xmalloc
+#include "script/script.h"          // scriptScene, scriptEntity, scripts
+#include <stdio.h>                  // FILE, printf, fprintf, fopen
+#include <stdlib.h>                 // malloc, calloc, realloc, free, exit
+#include <string.h>                 // memcpy, memset, strcmp, strncpy
 
 // -- data tables 
 

@@ -1,8 +1,10 @@
-#include "editor.h"
-#include "../../lib/window/window.h"
-#include "hierarchy/hierarchy.h"
-#include "inspector/inspector.h"
-#include "../exception/exception.h"
+#include "editor/editor.h"              // editor window management
+#include "editor/hierarchy/hierarchy.h" // hierarchy editor panel
+#include "editor/inspector/inspector.h" // inspector editor panel & field GUIs
+#include "exception/exception.h"        // eventLog, throw, xmalloc
+#include "scene/scene.h"                // scene, sceneIter, sceneBirth
+#include "window/window.h"              // window, winRenderCallback, winUpdate
+#include <stddef.h>                     // size_t, NULL, offsetof
 
 // -- windows
 

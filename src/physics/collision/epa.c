@@ -1,7 +1,8 @@
-#include "collision.h"
-#include "polytope.h"
-#include <math.h>
-#include <string.h>
+#include "math/math.h"                   // float3, mat4, quat, transform
+#include "physics/collision/collision.h" // collider, GJK/EPA, collision events
+#include "physics/geometry/polytope.h"   // simplexPoint, polytopeNormal
+#include <math.h>                        // fabsf, sqrtf, sinf, cosf, tanf
+#include <string.h>                      // memcpy, memset, strcmp, strncpy
 
 // EPA helper to get face normals and return closest face
 static void getFaceNormals(

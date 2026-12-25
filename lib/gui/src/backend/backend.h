@@ -1,9 +1,10 @@
 #ifndef GUI_BACKEND_H
 #define GUI_BACKEND_H
 
-#include "../../../../lib/glad/glad.h"
-#include "../../../window/window.h"
-#include <limits.h>
+#include "glad/glad.h"     // OpenGL loader & GL types
+#include "window/window.h" // window, winRenderCallback, winUpdate
+#include <limits.h>        // PATH_MAX
+#include <stdint.h>        // uint32_t, uintptr_t
 
 // -- atlas
 

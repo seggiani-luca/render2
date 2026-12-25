@@ -1,7 +1,10 @@
 #ifndef GUI_WIDGET_H
 #define GUI_WIDGET_H
 
-#include "../backend/backend.h"
+#include "gui/src/backend/backend.h" // guiContext, guiLayerId, guiRect
+#include "window/window.h"           // window, winRenderCallback, winUpdate
+#include <stddef.h>                  // size_t, NULL, offsetof
+#include <stdint.h>                  // uint32_t, uintptr_t
 
 // -- local constants: change these to change GUI behavoir 
 

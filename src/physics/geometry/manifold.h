@@ -1,8 +1,8 @@
 #ifndef MANIFOLD_H
 #define MANIFOLD_H
 
-#include "../../math/math.h"
-#include <stddef.h>
+#include "math/math.h" // float3, mat4, quat, transform
+#include <stddef.h>    // size_t, NULL, offsetof
 
 // typedef for a solver contact
 typedef struct {
@@ -15,13 +15,13 @@ typedef struct {
     // penetration amount of contact
     float penetration;
 
-	// impulse modules
+    // impulse modules
     float normalImpulse;   // normal impulse module
     float3 tangentImpulse; // tangent impulse vector
 
-	// contact radii
-	float3 radiusA;
-	float3 radiusB;
+    // contact radii
+    float3 radiusA;
+    float3 radiusB;
 } contact;
 
 // max numbers of contacts in contact manifold
@@ -29,11 +29,11 @@ typedef struct {
 
 // typedef for a solver contact manifold
 struct manifold {
-	// contacts
-	contact contacts[MAX_CONTACT_POINTS];
+    // contacts
+    contact contacts[MAX_CONTACT_POINTS];
     
-	// number of contacts
-	size_t count;
+    // number of contacts
+    size_t count;
 };
 typedef struct manifold manifold;
 

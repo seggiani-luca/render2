@@ -1,7 +1,8 @@
-#include "helpers.h"
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include "glad/glad.h"               // OpenGL loader & GL types
+#include "gui/src/helpers/helpers.h" // GUI shader & atlas helpers
+#include <stdint.h>                  // uint32_t, uintptr_t
+#include <stdio.h>                   // FILE, printf, fprintf, fopen
+#include <stdlib.h>                  // malloc, calloc, realloc, free, exit
 
 // -- utils
 

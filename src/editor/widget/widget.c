@@ -1,10 +1,16 @@
-#include "widget.h"
-
-#include "../editor.h"
-#include "../selector/selector.h"
-#include "../../math/math.h"
-#include "../../render/render.h"
-#include "../../scene/entity/entity.h"
+#include "editor/editor.h"                   // editor window management
+#include "editor/selector/selector.h"        // data, shader & path selector GUIs
+#include "editor/widget/widget.h"            // editor widget GUIs
+#include "math/math.h"                       // float3, mat4, quat, transform
+#include "physics/collision/collision.h"     // collider, GJK/EPA, collision events
+#include "physics/integration/integration.h" // rigidBody & integration steps
+#include "render/render.h"                   // renderScene, camera, atmosphere
+#include "scene/entity/entity.h"             // entity, field, fieldVtable, hierarchy
+#include "gui/src/backend/backend.h"         // guiContext, guiLayerId, guiRect
+#include "gui/src/widget/widget.h"           // GUI widget primitives
+#include <stdint.h>                          // uint32_t, uintptr_t
+#include <stdio.h>                           // FILE, printf, fprintf, fopen
+#include <stdlib.h>                          // malloc, calloc, realloc, free, exit
 
 // float GUI with untits
 int floatUnitGui(

@@ -1,13 +1,13 @@
 #ifndef RENDER_H
 #define RENDER_H
 
-#include "../math/math.h"
-#include "../spatial/spatial.h"
-#include "../data/texture/texture.h"
-#include "../data/mesh/mesh.h"
-#include "../data/material/material.h"
-#include "../../lib/window/window.h"
-#include <stdio.h>
+#include "data/data.h"       // dataRef, dataTable, dataImport
+#include "data/mesh/mesh.h"  // mesh, meshSubmesh, meshSurface
+#include "math/math.h"       // float3, mat4, quat, transform
+#include "spatial/spatial.h" // aabb, spatialBvh, spatialIndex, dirt
+#include "glad/glad.h"       // OpenGL loader & GL types
+#include "window/window.h"   // window, winRenderCallback, winUpdate
+#include <stdio.h>           // FILE, printf, fprintf, fopen
 
 // -- constants
 

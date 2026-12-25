@@ -1,10 +1,19 @@
-#include "serial.h"
-#include "../scene/scene.h"
-#include "../parse/parse.h"
-#include "../exception/exception.h"
-#include "../../lib/json/json.h"
-#include <stdlib.h>
-#include <string.h>
+#include "arena/arena.h"            // arenaFree, arena, arenaNew, ...
+#include "data/data.h"              // dataRef, DAT_PATH_SIZ
+#include "data/material/material.h" // materialImport
+#include "data/mesh/mesh.h"         // mesh, meshImport, meshSubmesh
+#include "data/script/script.h"     // scriptImport
+#include "data/shader/shader.h"     // shaderImport, shaderPathSplit
+#include "data/texture/texture.h"   // textureImport
+#include "exception/exception.h"    // xmalloc, eventLog, WARN, ...
+#include "parse/parse.h"            // bufferSlurp
+#include "scene/entity/entity.h"    // field, atmosphereField, cameraField
+#include "scene/scene.h"            // scene, sceneReset
+#include "serial/serial.h"          // JSON scene & entity serialization
+#include "json/json.h"              // jsonElement, addJsonAtKey, getJs...
+#include <stdio.h>                  // NULL, size_t, FILE, ...
+#include <stdlib.h>                 // free
+#include <string.h>                 // strcat, strncpy, strcmp
 
 // -- allocation
 

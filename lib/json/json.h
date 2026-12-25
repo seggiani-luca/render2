@@ -33,7 +33,7 @@
 #ifndef JSON_H
 #define JSON_H
 
-#include <stdio.h>
+#include <stdio.h> // FILE, printf, fprintf, fopen
 
 // -- setup
 

@@ -1,8 +1,13 @@
-#include "spatial.h"
-#include "../scene/scene.h"
-#include "../exception/exception.h"
-#include <string.h>
-#include <math.h>
+#include "exception/exception.h" // xmalloc, xcalloc, xrealloc
+#include "math/math.h"           // float3, vecSub3, vecAdd3, ...
+#include "scene/entity/entity.h" // entityFromId, entityFree
+#include "scene/scene.h"         // scene
+#include "spatial/spatial.h"     // aabb, spatialBvh, spatialIndex, dirt
+#include <math.h>                // fmaxf, fminf
+#include <stdint.h>              // uint32_t, SIZE_MAX, uintptr_t
+#include <stdio.h>               // printf
+#include <stdlib.h>              // free
+#include <string.h>              // memset
 
 // -- primitives
 
@@ -499,7 +504,7 @@ void dirtEventsSwap(scene* scn) {
         if(ev->type == DIRT_DELETE) {
             // free entity
             entity* ent = entityFromId(ev->id);
-			entityFree(ent);
+            entityFree(ent);
         }
     }
 

@@ -1,8 +1,9 @@
 #ifndef EXCEPTION_H
 #define EXCEPTION_H
 
-#include <stdlib.h>
-#include <setjmp.h>
+#include <setjmp.h> // jmp_buf, setjmp
+#include <stddef.h> // size_t
+#include <stdlib.h> // malloc, calloc, realloc, free, exit
 
 // -- logging
 

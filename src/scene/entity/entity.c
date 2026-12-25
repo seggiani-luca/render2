@@ -1,12 +1,25 @@
-#include "entity.h"
-#include "../scene.h"
-#include "../../script/field/field.h"
-#include "../../editor/inspector/inspector.h"
-#include "../../exception/exception.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
+#include "arena/arena.h"                     // arena
+#include "data/data.h"                       // dataRef, DAT_PATH_SIZ
+#include "data/material/material.h"          // material, materialFree
+#include "data/mesh/mesh.h"                  // mesh, meshImport, meshFree
+#include "data/script/script.h"              // scriptFree
+#include "data/shader/shader.h"              // shaderFree
+#include "data/texture/texture.h"            // textureFree
+#include "editor/inspector/inspector.h"      // atmosphereFieldGui, cam...
+#include "exception/exception.h"             // eventLog, SCENE, xmalloc
+#include "math/math.h"                       // mat4, float3, float2
+#include "physics/collision/collision.h"     // collider, COLLIDER_BOX
+#include "physics/integration/integration.h" // rigidBody
+#include "physics/physics.h"                 // PHS_COLLIDER_NAME, PHS_...
+#include "render/render.h"                   // REN_TRANSFORM_NAME, atm...
+#include "scene/entity/entity.h"             // entity, field, fieldVtable, hierarchy
+#include "scene/scene.h"                     // scene, ROOT_NAME, DEF_M...
+#include "script/field/field.h"              // field, atmosphereFieldGet
+#include "script/lisp/lisp.h"                // value
+#include <stdint.h>                          // uint16_t, uint32_t
+#include <stdio.h>                           // printf, snprintf
+#include <stdlib.h>                          // free
+#include <string.h>                          // strcmp, strncpy, strrchr
 
 // -- fields
 

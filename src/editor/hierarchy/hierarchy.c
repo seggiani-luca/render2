@@ -1,10 +1,17 @@
-#include "hierarchy.h"
-#include "../editor.h"
-#include "../selector/selector.h"
-#include "../inspector/inspector.h"
-#include "../../exception/exception.h"
-#include <stdlib.h>
-#include <string.h>
+#include "editor/editor.h"              // ICO_ENTITY, ICO_LOAD, ICO_MESH
+#include "editor/hierarchy/hierarchy.h" // hierarchy editor panel
+#include "editor/inspector/inspector.h" // entityCallbackChange
+#include "editor/selector/selector.h"   // PATHSEL_HEIGHT, PATHSEL_WIDTH
+#include "exception/exception.h"        // eventLog, GUI, WARN, ...
+#include "scene/entity/entity.h"        // cameraEntityNew, entityNew
+#include "scene/scene.h"                // scene, sceneDirt, ROOT_NAME
+#include "serial/serial.h"              // ENTITY_DIR, SCENE_DIR, entit...
+#include "spatial/spatial.h"            // DIRT_MOVE, DIRT_CREATE, DIRT...
+#include "gui/gui.h"                    // guiError
+#include "gui/src/backend/backend.h"    // SCROLL, guiRect, FIXED, ...
+#include "gui/src/widget/widget.h"      // GUI_PAD, GUI_TXT_HEIGHT, GUI...
+#include "window/window.h"              // window, WIN_DEPTH_OFF, winNew
+#include <string.h>                     // NULL, strcmp
 
 // -- contexts
 

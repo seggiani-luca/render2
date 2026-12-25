@@ -53,8 +53,8 @@
 #ifndef LISP_H
 #define LISP_H
 
-#include "../../arena/arena.h"
-#include <stdint.h>
+#include "arena/arena.h" // arena allocator
+#include <stdint.h>      // uint32_t, uintptr_t
 
 // -- values
 

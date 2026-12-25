@@ -1,10 +1,11 @@
 #ifndef DATA_SCRIPT_H
 #define DATA_SCRIPT_H
 
-#include "../data.h"
-#include "../../script/script.h"
+#include "data/data.h" // dataRef, dataTable, dataImport
 
 // -- script 
+
+typedef struct scriptContext scriptContext;
 
 // material data type
 struct script {

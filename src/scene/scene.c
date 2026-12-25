@@ -1,10 +1,16 @@
-#include "scene.h"
-#include "entity/entity.h"
-#include "../render/render.h"
-#include "../exception/exception.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "data/data.h"              // dataRef, dataTable, dataImport
+#include "data/material/material.h" // material, blendMode, materialTable
+#include "data/mesh/mesh.h"         // mesh, meshSubmesh, meshSurface
+#include "exception/exception.h"    // eventLog, throw, xmalloc
+#include "physics/physics.h"        // physicsEntity, physicsScene, physics
+#include "render/render.h"          // renderScene, camera, atmosphere
+#include "scene/entity/entity.h"    // entity, field, fieldVtable, hierarchy
+#include "scene/scene.h"            // scene, sceneIter, sceneBirth
+#include "script/script.h"          // scriptScene, scriptEntity, scripts
+#include "spatial/spatial.h"        // aabb, spatialBvh, spatialIndex, dirt
+#include <stdint.h>                 // uint32_t, uintptr_t
+#include <stdlib.h>                 // malloc, calloc, realloc, free, exit
+#include <string.h>                 // memcpy, memset, strcmp, strncpy
 
 // -- scenes
 

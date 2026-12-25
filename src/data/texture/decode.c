@@ -1,11 +1,12 @@
-#include "texture.h"
-#include "../../exception/exception.h"
-#include "../../parse/parse.h"
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
-#include <math.h>
-#include <limits.h>
+#include "data/texture/texture.h" // texture, textureTable, textureFilter
+#include "exception/exception.h"  // eventLog, throw, xmalloc
+#include "parse/parse.h"          // bufferSlurp, whitespaceEat, stringRead
+#include <limits.h>               // PATH_MAX
+#include <math.h>                 // fabsf, sqrtf, sinf, cosf, tanf
+#include <stdint.h>               // uint32_t, uintptr_t
+#include <stdio.h>                // FILE, printf, fprintf, fopen
+#include <stdlib.h>               // malloc, calloc, realloc, free, exit
+#include <string.h>               // memcpy, memset, strcmp, strncpy
 
 // size of texture file line
 #define TEX_LINE_SIZ 4096

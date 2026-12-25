@@ -1,9 +1,10 @@
-#include "window.h"
-#include "../../lib/glad/glad.h"
-#include <GLFW/glfw3.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "glad/glad.h"     // OpenGL loader & GL types
+#include "window/window.h" // window, winRenderCallback, winUpdate
+#include <GLFW/glfw3.h>    // GLFW window, input & timer API
+#include <stdint.h>        // uint32_t, uintptr_t
+#include <stdio.h>         // FILE, printf, fprintf, fopen
+#include <stdlib.h>        // malloc, calloc, realloc, free, exit
+#include <string.h>        // memcpy, memset, strcmp, strncpy
 
 // -- utils
 

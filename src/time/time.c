@@ -1,5 +1,5 @@
-#include "time.h"
-#include <GLFW/glfw3.h>
+#include "time/time.h"  // absTime, deltaTime
+#include <GLFW/glfw3.h> // GLFW window, input & timer API
 
 float absTime() {
     return glfwGetTime();

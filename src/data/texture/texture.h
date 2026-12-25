@@ -1,9 +1,9 @@
 #ifndef DATA_TEXTURE_H
 #define DATA_TEXTURE_H
 
-#include "../../../lib/glad/glad.h"
-#include "../data.h"
-#include <stdint.h>
+#include "data/data.h" // dataRef, dataTable, dataImport
+#include "glad/glad.h" // OpenGL loader & GL types
+#include <stdint.h>    // uint32_t, uintptr_t
 
 // -- textures
 

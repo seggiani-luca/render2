@@ -1,10 +1,15 @@
-#include "mesh.h"
-#include "../../render/render.h"
-#include "../../exception/exception.h"
-#include <stdlib.h>
-#include <math.h>
-#include <string.h>
-#include <stddef.h>
+#include "data/data.h"           // dataRef, dataTable, dataImport
+#include "data/mesh/mesh.h"      // mesh, meshSubmesh, meshSurface
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "math/math.h"           // float3, mat4, quat, transform
+#include "render/render.h"       // renderScene, camera, atmosphere
+#include "glad/glad.h"           // OpenGL loader & GL types
+#include "window/window.h"       // window, winRenderCallback, winUpdate
+#include <math.h>                // fabsf, sqrtf, sinf, cosf, tanf
+#include <stddef.h>              // size_t, NULL, offsetof
+#include <stdio.h>               // FILE, printf, fprintf, fopen
+#include <stdlib.h>              // malloc, calloc, realloc, free, exit
+#include <string.h>              // memcpy, memset, strcmp, strncpy
 
 // hook into main window
 extern window* mainWin;

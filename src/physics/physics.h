@@ -1,9 +1,11 @@
 #ifndef PHYSICS_H
 #define PHYSICS_H
 
-#include "collision/collision.h"
-#include "solver/solver.h"
-#include "integration/integration.h"
+#include "math/math.h"                       // float3, mat4, quat, transform
+#include "physics/collision/collision.h"     // collider, GJK/EPA, collision events
+#include "physics/integration/integration.h" // rigidBody & integration steps
+#include "spatial/spatial.h"                 // aabb, spatialBvh, spatialIndex, dirt
+#include <stdint.h>                          // uint32_t, uintptr_t
 
 // forward declaration of scene 
 typedef struct scene scene;
@@ -58,8 +60,8 @@ typedef struct {
     // collision event buffer (contains new hit events)
     collisionEventBuffer collisionEvents;
 
-	// collision map (contains old collisions)
-	collisionMap* collisionMap;
+    // collision map (contains old collisions)
+    collisionMap* collisionMap;
 } physicsScene;
 
 // creates physics view of a scene

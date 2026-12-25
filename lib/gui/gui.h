@@ -11,7 +11,7 @@
 #ifndef LIB_GUI_H
 #define LIB_GUI_H
 
-#include "src/gui.h"
+#include "gui/src/gui.h" // GUI backend & widgets
 
 // -- errors
 

@@ -1,11 +1,19 @@
-#include "render.h"
-#include "../scene/scene.h"
-#include "../gizmo/gizmo.h"
-#include "../time/time.h"
-#include "../exception/exception.h"
-#include <math.h>
-#include <stdlib.h>
-#include <string.h>
+#include "data/data.h"              // dataRef
+#include "data/material/material.h" // BLEND_OPAQUE, material, BLEND_TR...
+#include "data/mesh/mesh.h"         // meshSurface, mesh, meshSubmesh
+#include "data/shader/shader.h"     // uniformSend, shader, ALBEDO_MAP
+#include "exception/exception.h"    // FATAL, IO, eventLog, ...
+#include "gizmo/gizmo.h"            // gizmoFree, gizmosDraw
+#include "math/math.h"              // float3, vecAdd3, vecMul3, ...
+#include "render/render.h"          // renderScene, camera, atmosphere
+#include "scene/entity/entity.h"    // fieldGet, materialBlockGet, atmo...
+#include "scene/scene.h"            // scene
+#include "spatial/spatial.h"        // plane, frustum, aabb, ...
+#include "time/time.h"              // absTime
+#include "window/window.h"          // window, winRenderCallback
+#include <math.h>                   // tanf, atan2f
+#include <stdio.h>                  // NULL, size_t, printf
+#include <stdlib.h>                 // exit, free
 
 // -- rendering
 

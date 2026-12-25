@@ -1,13 +1,14 @@
-#include "exception/exception.h"
-#include "data/data.h"
-#include "input/input.h"
-#include "physics/physics.h"
-#include "render/render.h"
-#include "script/script.h"
-#include "scene/scene.h"
-#include "editor/editor.h"
-#include "../lib/window/window.h"
-#include "time/time.h"
+#include "data/data.h"           // dataRef, dataTable, dataImport
+#include "editor/editor.h"       // editor window management
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "input/input.h"         // inputAttach, inputGet, inputReset
+#include "physics/physics.h"     // physicsEntity, physicsScene, physics
+#include "render/render.h"       // renderScene, camera, atmosphere
+#include "scene/scene.h"         // scene, sceneIter, sceneBirth
+#include "script/script.h"       // scriptScene, scriptEntity, scripts
+#include "time/time.h"           // absTime, deltaTime
+#include "window/window.h"       // window, winRenderCallback, winUpdate
+#include <stddef.h>              // size_t, NULL, offsetof
 
 // -- windows
 

@@ -1,10 +1,13 @@
 #ifndef PHYSICS_COLLISION_H
 #define PHYSICS_COLLISION_H
 
-#include "../geometry/manifold.h"
-#include "../../spatial/spatial.h"
-#include "../../data/mesh/mesh.h"
-#include "../../math/math.h"
+#include "data/mesh/mesh.h"            // mesh, meshSubmesh, meshSurface
+#include "math/math.h"                 // float3, mat4, quat, transform
+#include "physics/geometry/manifold.h" // contact, manifold
+#include "physics/geometry/polytope.h" // simplexPoint, polytopeNormal
+#include "spatial/spatial.h"           // aabb, spatialBvh, spatialIndex, dirt
+#include <stddef.h>                    // size_t, NULL, offsetof
+#include <stdint.h>                    // uint32_t, uintptr_t
 
 // forward declaration for physics events
 typedef struct physicsEntity physicsEntity;
@@ -165,38 +168,38 @@ typedef struct manifold manifold;
 
 // collision
 typedef struct {
-	// objects involved in collision
-	physicsEntity* a;
-	physicsEntity* b;
-	
-	// inverse masses
+    // objects involved in collision
+    physicsEntity* a;
+    physicsEntity* b;
+    
+    // inverse masses
     float invMassA;
     float invMassB;
-	
-	// inverse inertia tensors (world)
-	mat3 invInertiaA;
-	mat3 invInertiaB;
-
-	// collision manifold
-	manifold manifold;
     
-	// is the collision active?
+    // inverse inertia tensors (world)
+    mat3 invInertiaA;
+    mat3 invInertiaB;
+
+    // collision manifold
+    manifold manifold;
+    
+    // is the collision active?
     int active;
 
-	// was the collision last seen?
-	int seen;
+    // was the collision last seen?
+    int seen;
 } collision;
 
 // collision map
 typedef struct {
-	// manifold representing collision 
-	collision* collisions;
+    // manifold representing collision 
+    collision* collisions;
 
-	// number of collisons
-	size_t collisionCount;
-	
-	// capacity for collisons 
-	size_t collisionCapacity;		
+    // number of collisons
+    size_t collisionCount;
+    
+    // capacity for collisons 
+    size_t collisionCapacity;       
 } collisionMap;
 
 // creates a new collision map
@@ -213,9 +216,9 @@ collision* collisionMapGet(collisionMap* map, uint32_t idA, uint32_t idB);
 
 // sets manifold in collision map
 collision* collisionMapSet(
-	collisionMap* map,
-	physicsEntity* a, physicsEntity* b,
-	manifold mfold
+    collisionMap* map,
+    physicsEntity* a, physicsEntity* b,
+    manifold mfold
 );
 
 // removes manifold at certain id from collision map

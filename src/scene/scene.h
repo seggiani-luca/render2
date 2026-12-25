@@ -1,8 +1,13 @@
 #ifndef SCENE_H
 #define SCENE_H
 
-#include "entity/entity.h"
-#include "../spatial/spatial.h"
+#include "physics/physics.h"     // physicsEntity, physicsScene, physics
+#include "render/render.h"       // renderScene, camera, atmosphere
+#include "scene/entity/entity.h" // entity, field, fieldVtable, hierarchy
+#include "script/script.h"       // scriptScene, scriptEntity, scripts
+#include "spatial/spatial.h"     // aabb, spatialBvh, spatialIndex, dirt
+#include <stddef.h>              // size_t, NULL, offsetof
+#include <stdint.h>              // uint32_t, uintptr_t
 
 // macro for getting owner by member
 #define container_of(ptr, type, member) \

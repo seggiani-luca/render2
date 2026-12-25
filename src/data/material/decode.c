@@ -1,5 +1,11 @@
-#include "material.h"
-#include "../decode.h"
+#include "data/data.h"              // dataRef, dataTable, dataImport
+#include "data/decode.h"            // key-value line parsing helpers
+#include "data/material/material.h" // material, blendMode, materialTable
+#include "data/shader/shader.h"     // shader, uniformSend, shaderTable
+#include "data/texture/texture.h"   // texture, textureTable, textureFilter
+#include "exception/exception.h"    // eventLog, throw, xmalloc
+#include <stdio.h>                  // FILE, printf, fprintf, fopen
+#include <string.h>                 // memcpy, memset, strcmp, strncpy
 
 // size of file line
 #define MATERIAL_LINE_SIZ 256

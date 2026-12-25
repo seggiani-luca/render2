@@ -1,8 +1,8 @@
-#include "json.h"
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include <setjmp.h>
+#include "json/json.h" // jsonElement, JSON parser & writer
+#include <setjmp.h>    // jmp_buf, setjmp, longjmp
+#include <stdio.h>     // FILE, printf, fprintf, fopen
+#include <stdlib.h>    // malloc, calloc, realloc, free, exit
+#include <string.h>    // memcpy, memset, strcmp, strncpy
 
 // -- utils
 

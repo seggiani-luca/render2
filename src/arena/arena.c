@@ -1,7 +1,8 @@
-#include "arena.h"
-#include "../exception/exception.h"
-#include <stddef.h>
-#include <stdalign.h>
+#include "arena/arena.h"         // arena allocator
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include <stdalign.h>            // alignof, max_align_t
+#include <stddef.h>              // size_t, NULL, offsetof
+#include <stdlib.h>              // malloc, calloc, realloc, free, exit
 
 // steps for arena buffer increase
 #define ARENA_SIZE_STEP 1024

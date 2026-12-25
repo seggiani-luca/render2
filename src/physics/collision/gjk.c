@@ -1,5 +1,7 @@
-#include "collision.h"
-#include "polytope.h"
+#include "math/math.h"                   // float3, mat4, quat, transform
+#include "physics/collision/collision.h" // collider, GJK/EPA, collision events
+#include "physics/geometry/polytope.h"   // simplexPoint, polytopeNormal
+#include <stddef.h>                      // size_t, NULL, offsetof
 
 // line case of simplex update
 static int updateSimplexLine(polytope* s, float3* axis) {

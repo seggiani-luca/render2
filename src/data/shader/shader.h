@@ -6,9 +6,10 @@
 #pragma clang diagnostic ignored "-Wc99-designator"
 #endif
 
-#include "../../../lib/glad/glad.h"
-#include "../data.h"
-#include "../../exception/exception.h"
+#include "data/data.h"           // dataRef, dataTable, dataImport
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "glad/glad.h"           // OpenGL loader & GL types
+#include <string.h>              // memcpy, memset, strcmp, strncpy
 
 // -- logging
 

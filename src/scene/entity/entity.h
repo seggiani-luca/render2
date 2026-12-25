@@ -1,13 +1,18 @@
 #ifndef SCENE_ENTITY_H
 #define SCENE_ENTITY_H
 
-#include "../../math/math.h"
-#include "../../render/render.h"
-#include "../../physics/physics.h"
-#include "../../serial/serial.h"
-#include "../../data/includes.h"
-#include "../../script/script.h"
-#include <stdint.h>
+#include "arena/arena.h"                     // arena
+#include "data/data.h"                       // dataRef
+#include "data/material/material.h"          // material
+#include "math/math.h"                       // mat4, float3, float2
+#include "physics/collision/collision.h"     // collider
+#include "physics/integration/integration.h" // rigidBody
+#include "render/render.h"                   // atmosphere, camera
+#include "script/lisp/lisp.h"                // value
+#include "serial/serial.h"                   // entity, jsonElement, scene
+#include <limits.h>                          // PATH_MAX
+#include <stddef.h>                          // size_t
+#include <stdint.h>                          // uint32_t, uint16_t
 
 // -- fields
 

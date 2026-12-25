@@ -1,8 +1,8 @@
 #ifndef DATA_H
 #define DATA_H
 
-#include <linux/limits.h>
-#include <stdio.h>
+#include <limits.h> // PATH_MAX
+#include <stdio.h>  // FILE, printf, fprintf, fopen
 
 // -- data references
 

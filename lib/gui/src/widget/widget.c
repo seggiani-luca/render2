@@ -1,9 +1,10 @@
-#include "widget.h"
-#include <GLFW/glfw3.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "gui/src/backend/backend.h" // guiContext, guiLayerId, guiRect
+#include "gui/src/widget/widget.h"   // GUI widget primitives
+#include "window/window.h"           // window, winRenderCallback, winUpdate
+#include <stdint.h>                  // uint32_t, uintptr_t
+#include <stdio.h>                   // FILE, printf, fprintf, fopen
+#include <stdlib.h>                  // malloc, calloc, realloc, free, exit
+#include <string.h>                  // memcpy, memset, strcmp, strncpy
 
 // -- input primitives
 

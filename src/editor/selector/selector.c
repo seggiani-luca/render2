@@ -1,7 +1,15 @@
-#include "selector.h"
-#include "../editor.h"
-#include <dirent.h>
-#include <string.h>
+#include "data/data.h"                // dataRef, dataTable, dataImport
+#include "data/shader/shader.h"       // shader, uniformSend, shaderTable
+#include "editor/editor.h"            // editor window management
+#include "editor/selector/selector.h" // data, shader & path selector GUIs
+#include "exception/exception.h"      // eventLog, throw, xmalloc
+#include "gui/gui.h"                  // GUI umbrella header
+#include "gui/src/backend/backend.h"  // guiContext, guiLayerId, guiRect
+#include "gui/src/widget/widget.h"    // GUI widget primitives
+#include "window/window.h"            // window, winRenderCallback, winUpdate
+#include <dirent.h>                   // DIR, opendir, readdir, closedir
+#include <stdio.h>                    // FILE, printf, fprintf, fopen
+#include <string.h>                   // memcpy, memset, strcmp, strncpy
 
 // -- contexts
 

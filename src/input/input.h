@@ -2,7 +2,7 @@
 #define INPUT_H
 
 #define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
+#include <GLFW/glfw3.h> // GLFW window, input & timer API
 
 // GLFW key codes, redefined because I'm a socialist
 #define KEY_SPACE         32

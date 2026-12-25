@@ -1,12 +1,13 @@
-#include "lisp.h"
-#include "execute.h"
-#include "../../parse/parse.h"
-#include "../../exception/exception.h"
-#include "../script.h"
-#include <stdint.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
+#include "arena/arena.h"         // arena allocator
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "parse/parse.h"         // bufferSlurp, whitespaceEat, stringRead
+#include "script/lisp/execute.h" // Lisp AST constructors & evaluators
+#include "script/lisp/lisp.h"    // value, environment, scriptContext
+#include "script/script.h"       // scriptScene, scriptEntity, scripts
+#include <stdint.h>              // uint32_t, uintptr_t
+#include <stdio.h>               // FILE, printf, fprintf, fopen
+#include <stdlib.h>              // malloc, calloc, realloc, free, exit
+#include <string.h>              // memcpy, memset, strcmp, strncpy
 
 // helper for heap / arena allocation
 void* frAllocate(arena* a, size_t siz) {

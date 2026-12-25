@@ -1,8 +1,11 @@
-#include "script.h"
-#include "../../parse/parse.h"
-#include "../../exception/exception.h"
-#include <stdlib.h>
-#include <string.h>
+#include "data/data.h"           // dataRef, dataTable, dataImport
+#include "data/script/script.h"  // script asset & scriptTable
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "parse/parse.h"         // bufferSlurp, whitespaceEat, stringRead
+#include "script/lisp/lisp.h"    // value, environment, scriptContext
+#include <stdio.h>               // FILE, printf, fprintf, fopen
+#include <stdlib.h>              // malloc, calloc, realloc, free, exit
+#include <string.h>              // memcpy, memset, strcmp, strncpy
 
 void scriptPrint(void* dat) {
     script* scr = (script*)dat;

@@ -1,11 +1,12 @@
-#include "mesh.h"
-#include "../decode.h"
-#include "../../exception/exception.h"
-
-#include <math.h>
-#include <stdlib.h>
-#include <string.h>
-#include <ctype.h>
+#include "data/decode.h"         // key-value line parsing helpers
+#include "data/mesh/mesh.h"      // mesh, meshSubmesh, meshSurface
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "math/math.h"           // float3, mat4, quat, transform
+#include <ctype.h>               // ctype.h
+#include <math.h>                // fabsf, sqrtf, sinf, cosf, tanf
+#include <stdio.h>               // FILE, printf, fprintf, fopen
+#include <stdlib.h>              // malloc, calloc, realloc, free, exit
+#include <string.h>              // memcpy, memset, strcmp, strncpy
 
 // size of OBJ file line
 #define MESH_LINE_SIZ 4096

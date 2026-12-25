@@ -1,6 +1,8 @@
 #ifndef MATH_H
 #define MATH_H
 
+#include <math.h> // fabsf, sqrtf, sinf, cosf, tanf
+
 #define EPSILON 0.001f
 
 // -- utils

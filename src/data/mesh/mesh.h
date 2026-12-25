@@ -1,9 +1,10 @@
 #ifndef DATA_MESH_H
 #define DATA_MESH_H
 
-#include "../data.h"
-#include "../../spatial/spatial.h"
-#include "../../../lib/glad/glad.h"
+#include "data/data.h"       // dataRef, dataTable, dataImport
+#include "spatial/spatial.h" // aabb, spatialBvh, spatialIndex, dirt
+#include "glad/glad.h"       // OpenGL loader & GL types
+#include <stddef.h>          // size_t, NULL, offsetof
 
 // -- meshes 
 

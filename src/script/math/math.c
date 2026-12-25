@@ -1,7 +1,9 @@
-#include "math.h"
-#include "../../math/math.h"
-#include "../lisp/execute.h"
-#include "../../exception/exception.h"
+#include "arena/arena.h"         // arena allocator
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "math/math.h"           // float3, mat4, quat, transform
+#include "script/lisp/execute.h" // Lisp AST constructors & evaluators
+#include "script/lisp/lisp.h"    // value, environment, scriptContext
+#include "script/math/math.h"    // Lisp native math bindings
 
 // matrix / vector getters / setters
 extern value* vectorGet(arena* a, void* vec, int n);

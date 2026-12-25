@@ -1,7 +1,7 @@
 #ifndef EDITOR_WIDGET_H
 #define EDITOR_WIDGET_H
 
-#include "../../../lib/gui/gui.h"
+#include "gui/src/backend/backend.h" // guiContext, guiLayerId, guiRect
 
 // -- constants
 

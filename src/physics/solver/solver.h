@@ -1,7 +1,7 @@
-#ifndef PHYSICS_INTEGRATION_H
-#define PHYSICS_INTEGRATION_H
+#ifndef PHYSICS_SOLVER_H
+#define PHYSICS_SOLVER_H
 
-#include "../collision/collision.h"
+#include "physics/collision/collision.h" // collisionMap
 
 // forward declaration for physics events
 typedef struct physicsEntity physicsEntity;

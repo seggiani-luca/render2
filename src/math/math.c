@@ -1,6 +1,6 @@
-#include "math.h"
-#include <math.h>
-#include <stdio.h>
+#include "math/math.h" // float3, mat4, quat, transform
+#include <math.h>      // fabsf, sqrtf, sinf, cosf, tanf
+#include <stdio.h>     // FILE, printf, fprintf, fopen
 
 // -- vectors
 

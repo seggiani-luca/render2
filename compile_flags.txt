@@ -1,0 +1,5 @@
+-Ilib
+-Isrc
+-Wall
+-Wextra
+-Wno-missing-braces

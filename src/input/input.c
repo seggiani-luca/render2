@@ -1,5 +1,5 @@
-#include "input.h"
-#include <GLFW/glfw3.h>
+#include "input/input.h" // inputAttach, inputGet, inputReset
+#include <GLFW/glfw3.h>  // GLFW window, input & timer API
 
 // input key name table
 const inputKeyName keyNames[] = {

@@ -1,9 +1,12 @@
 #ifndef SCRIPT_H
 #define SCRIPT_H
 
-#include "../spatial/spatial.h"
-#include "../physics/physics.h"
-#include "../data/mesh/mesh.h"
+#include "data/mesh/mesh.h"              // meshSubmesh
+#include "math/math.h"                   // mat4
+#include "physics/collision/collision.h" // collider
+#include "spatial/spatial.h"             // spatialIndex
+#include <stddef.h>                      // size_t
+#include <stdint.h>                      // uint32_t
 
 // setup for the Scheme execution engine
 #define USE_CUSTOM_NATIVE_ENTRIES
@@ -16,8 +19,6 @@
 typedef enum {
     VAL_ENTITY
 } customValueType;
-
-#include "lisp/lisp.h"
 
 // forward declaration of scene and entity 
 typedef struct scene scene;

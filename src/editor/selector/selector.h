@@ -1,8 +1,13 @@
 #ifndef EDITOR_SELECTOR_H
 #define EDITOR_SELECTOR_H
 
-#include "../../../lib/gui/gui.h"
-#include "../../data/includes.h"
+#include "data/data.h"               // dataRef, dataTable, dataImport
+#include "data/material/material.h"  // material, blendMode, materialTable
+#include "data/mesh/mesh.h"          // mesh, meshSubmesh, meshSurface
+#include "data/script/script.h"      // script asset & scriptTable
+#include "data/texture/texture.h"    // texture, textureTable, textureFilter
+#include "gui/src/backend/backend.h" // guiContext, guiLayerId, guiRect
+#include "window/window.h"           // window, winRenderCallback, winUpdate
 
 // -- constants
 

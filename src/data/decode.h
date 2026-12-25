@@ -1,8 +1,8 @@
 #ifndef DATA_DECODE_H
 #define DATA_DECODE_H
 
-#include <stdio.h>
-#include <string.h>
+#include <stdio.h>  // FILE, printf, fprintf, fopen
+#include <string.h> // memcpy, memset, strcmp, strncpy
 
 // checks an .obj/.mtl line for a given key. eats the key
 static inline char* checkKey(char* line, const char* key) {

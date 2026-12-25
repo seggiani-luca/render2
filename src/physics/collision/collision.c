@@ -1,9 +1,15 @@
-#include "collision.h"
-#include "../physics.h"
-#include "../geometry/polytope.h"
-#include "../../exception/exception.h"
-#include <math.h>
-#include <string.h>
+#include "data/mesh/mesh.h"                  // mesh, meshSubmesh, meshSurface
+#include "exception/exception.h"             // eventLog, throw, xmalloc
+#include "math/math.h"                       // float3, mat4, quat, transform
+#include "physics/collision/collision.h"     // collider, GJK/EPA, collision events
+#include "physics/geometry/manifold.h"       // contact, manifold
+#include "physics/integration/integration.h" // rigidBody & integration steps
+#include "physics/physics.h"                 // physicsEntity, physicsScene, physics
+#include "spatial/spatial.h"                 // aabb, spatialBvh, spatialIndex, dirt
+#include <math.h>                            // fabsf, sqrtf, sinf, cosf, tanf
+#include <stdint.h>                          // uint32_t, uintptr_t
+#include <stdlib.h>                          // malloc, calloc, realloc, free, exit
+#include <string.h>                          // memcpy, memset, strcmp, strncpy
 
 // -- buffer
 
@@ -85,8 +91,8 @@ void collisionMapFree(collisionMap* map) {
 
 // quick hash for collision manifolds 
 static size_t hashId(uint32_t idA, uint32_t idB, size_t capacity) {
-	// combine
-	uint64_t id = ((uint64_t)idA << 32) | (uint64_t)idB;
+    // combine
+    uint64_t id = ((uint64_t)idA << 32) | (uint64_t)idB;
 
     id ^= id >> 30;
     id *= UINT64_C(0xbf58476d1ce4e5b9);
@@ -133,7 +139,7 @@ collision* collisionMapGet(collisionMap* map, uint32_t idA, uint32_t idB) {
 
         // replace if already exists
         if(coll->active == COLLISION_ACTIVE &&
-		   coll->a->id == idA && coll->b->id == idB) {
+           coll->a->id == idA && coll->b->id == idB) {
             // found it
             return coll;
         }
@@ -145,9 +151,9 @@ collision* collisionMapGet(collisionMap* map, uint32_t idA, uint32_t idB) {
 }
 
 collision* collisionMapSet(
-	collisionMap* map,
-	physicsEntity* a, physicsEntity* b,
-	manifold mfold
+    collisionMap* map,
+    physicsEntity* a, physicsEntity* b,
+    manifold mfold
 ) {
     if(!map) return 0;
 
@@ -167,9 +173,9 @@ collision* collisionMapSet(
 
         // replace if already exists
         if(coll->active == COLLISION_ACTIVE &&
-		   coll->a->id == a->id && coll->b->id == b->id) {
+           coll->a->id == a->id && coll->b->id == b->id) {
             // copy over
-			coll->manifold = mfold;
+            coll->manifold = mfold;
 
             return coll;
         }
@@ -188,8 +194,8 @@ collision* collisionMapSet(
 
             // create proxy
             *coll = (collision) {
-				.a = a, .b = b,
-				.manifold = mfold,
+                .a = a, .b = b,
+                .manifold = mfold,
                 .active = COLLISION_ACTIVE
             };
 
@@ -206,9 +212,9 @@ collision* collisionMapSet(
         collision* coll = &map->collisions[deleted];
 
         *coll = (collision) {
-			.a = a, .b = b,
-			.manifold = mfold,
-			.active = COLLISION_ACTIVE
+            .a = a, .b = b,
+            .manifold = mfold,
+            .active = COLLISION_ACTIVE
         };
 
         // update count
@@ -267,7 +273,7 @@ int collisionMapRemove(collisionMap* map, uint32_t idA, uint32_t idB) {
 
         // found it
         if(coll->active == COLLISION_ACTIVE &&
-		   coll->a->id == idA && coll->b->id == idB) {
+           coll->a->id == idA && coll->b->id == idB) {
             coll->active = COLLISION_DELETED;
             map->collisionCount--;
             
@@ -279,40 +285,40 @@ int collisionMapRemove(collisionMap* map, uint32_t idA, uint32_t idB) {
 }
 
 collision* collisionMapPoll(collisionMap* map, size_t* idx) {
-	while(*idx < map->collisionCapacity) {
-		(*idx)++;
-		if(map->collisions[*idx].active != COLLISION_ACTIVE) continue;
+    while(*idx < map->collisionCapacity) {
+        (*idx)++;
+        if(map->collisions[*idx].active != COLLISION_ACTIVE) continue;
 
-		return &map->collisions[*idx];
-	}
+        return &map->collisions[*idx];
+    }
 
-	return NULL;
+    return NULL;
 }
 
 // -- manifolds
 
 // initializes new contact from collision event 
 static void initializeContact(contact* cont, collisionEvent* ev) {
-	*cont = (contact){0};
+    *cont = (contact){0};
 
-	// the easy part
-	cont->point = ev->hit.point;
-	cont->normal = ev->hit.normal;
-	cont->penetration = ev->hit.penetration;
+    // the easy part
+    cont->point = ev->hit.point;
+    cont->normal = ev->hit.normal;
+    cont->penetration = ev->hit.penetration;
 
-	// get radii
-	cont->radiusA = ev->a->rigidbody
-		? vecSub3(ev->hit.point, ev->a->rigidbody->position)
-		: (float3){0};
+    // get radii
+    cont->radiusA = ev->a->rigidbody
+        ? vecSub3(ev->hit.point, ev->a->rigidbody->position)
+        : (float3){0};
 
-	cont->radiusB = ev->b->rigidbody
-		? vecSub3(ev->hit.point, ev->b->rigidbody->position)
-		: (float3){0};
+    cont->radiusB = ev->b->rigidbody
+        ? vecSub3(ev->hit.point, ev->b->rigidbody->position)
+        : (float3){0};
 }
 
 // initializes new collision from collision event 
 static void initializCollision(collision* coll, collisionEvent* ev) {
-	*coll = (collision){0};
+    *coll = (collision){0};
 
     // get inverted masses
     coll->invMassA = ev->a->rigidbody
@@ -322,34 +328,34 @@ static void initializCollision(collision* coll, collisionEvent* ev) {
         ? 1.0f / ev->b->rigidbody->mass
         : 0.0f;
 
-	// get inverted inertia tensors in world space
-	coll->invInertiaA = ev->a->rigidbody
-		? inertiaTensorToWorld(
-			ev->a->rigidbody->inverseInertiaTensor,
-			ev->a->rigidbody->orientation
-		)
-		: (mat3){0};
-	coll->invInertiaB = ev->b->rigidbody
-		? inertiaTensorToWorld(
-			ev->b->rigidbody->inverseInertiaTensor,
-			ev->b->rigidbody->orientation
-		)
-		: (mat3){0};
+    // get inverted inertia tensors in world space
+    coll->invInertiaA = ev->a->rigidbody
+        ? inertiaTensorToWorld(
+            ev->a->rigidbody->inverseInertiaTensor,
+            ev->a->rigidbody->orientation
+        )
+        : (mat3){0};
+    coll->invInertiaB = ev->b->rigidbody
+        ? inertiaTensorToWorld(
+            ev->b->rigidbody->inverseInertiaTensor,
+            ev->b->rigidbody->orientation
+        )
+        : (mat3){0};
 }
 
 void updateCollisionManifold(collisionEvent* ev, collisionMap* map) {
-	// get contact from collision event
-	contact cont;
-	initializeContact(&cont, ev);
+    // get contact from collision event
+    contact cont;
+    initializeContact(&cont, ev);
 
-	// find targeted collision, if one exists
-	collision* prev = collisionMapGet(map, ev->a->id, ev->b->id);
+    // find targeted collision, if one exists
+    collision* prev = collisionMapGet(map, ev->a->id, ev->b->id);
 
-	if(prev) {
-		// collision already existed, handle it
-	} else {
-		// collision didn't already exist
-	}
+    if(prev) {
+        // collision already existed, handle it
+    } else {
+        // collision didn't already exist
+    }
 }
 
 // -- primitives

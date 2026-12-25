@@ -1,12 +1,19 @@
-#include "inspector.h"
-#include "../editor.h"
-#include "../selector/selector.h"
-#include "../widget/widget.h"
-#include "../../scene/scene.h"
-#include "../../exception/exception.h"
-#include "../../script/script.h"
-#include <stdlib.h>
-#include <string.h>
+#include "editor/editor.h"              // editor window management
+#include "editor/inspector/inspector.h" // inspector editor panel & field GUIs
+#include "editor/selector/selector.h"   // data, shader & path selector GUIs
+#include "editor/widget/widget.h"       // editor widget GUIs
+#include "exception/exception.h"        // eventLog, throw, xmalloc
+#include "math/math.h"                  // float3, mat4, quat, transform
+#include "scene/entity/entity.h"        // entity, field, fieldVtable, hierarchy
+#include "scene/scene.h"                // scene, sceneIter, sceneBirth
+#include "script/script.h"              // scriptScene, scriptEntity, scripts
+#include "serial/serial.h"              // JSON scene & entity serialization
+#include "spatial/spatial.h"            // aabb, spatialBvh, spatialIndex, dirt
+#include "gui/gui.h"                    // GUI umbrella header
+#include "gui/src/backend/backend.h"    // guiContext, guiLayerId, guiRect
+#include "gui/src/widget/widget.h"      // GUI widget primitives
+#include "window/window.h"              // window, winRenderCallback, winUpdate
+#include <stddef.h>                     // size_t, NULL, offsetof
 
 // -- contexts
 

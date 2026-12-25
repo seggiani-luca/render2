@@ -1,10 +1,13 @@
-#include "shader.h"
-#include "../../render/render.h"
-#include "../../parse/parse.h"
-#include "../../exception/exception.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "data/data.h"            // dataRef, dataTable, dataImport
+#include "data/shader/shader.h"   // shader, uniformSend, shaderTable
+#include "data/texture/texture.h" // texture, textureTable, textureFilter
+#include "exception/exception.h"  // eventLog, throw, xmalloc
+#include "parse/parse.h"          // bufferSlurp, whitespaceEat, stringRead
+#include "render/render.h"        // renderScene, camera, atmosphere
+#include "glad/glad.h"            // OpenGL loader & GL types
+#include <stdio.h>                // FILE, printf, fprintf, fopen
+#include <stdlib.h>               // malloc, calloc, realloc, free, exit
+#include <string.h>               // memcpy, memset, strcmp, strncpy
 
 // reads a shader file
 char* readShader(const char* path) {

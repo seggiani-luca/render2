@@ -1,11 +1,21 @@
-#include "script.h"
-#include "math/math.h"
-#include "lisp/execute.h"
-#include "../input/input.h"
-#include "../scene/scene.h"
-#include "../exception/exception.h"
-#include <stdio.h>
-#include <string.h>
+#include "arena/arena.h"         // arena
+#include "data/mesh/mesh.h"      // mesh, meshSubmesh, meshSubmeshGet
+#include "data/script/script.h"  // script asset & scriptTable
+#include "exception/exception.h" // EXEC, eventLog, ERROR, ...
+#include "input/input.h"         // KEY_DOWN_ALIAS, KEY_PRESS_ALIAS
+#include "math/math.h"           // nativeEulerToQuat, nativeMatDet
+#include "physics/physics.h"     // PHS_COLLIDER_NAME, PHS_TRANSFORM_NAME
+#include "render/render.h"       // REN_MESH_NAME
+#include "scene/entity/entity.h" // entityFromId, fieldGet, field, ...
+#include "scene/scene.h"         // scene, SELF_NAME, scIterGet, ...
+#include "script/lisp/execute.h" // nilMake, ARG_NEXT, ARG_END, ...
+#include "script/lisp/lisp.h"    // value, environment, VAL_STRING, ...
+#include "script/script.h"       // scriptScene, scriptEntity, scripts
+#include "spatial/spatial.h"     // aabb, DIRT_MODIFY, aabbToWorld, ...
+#include <stdint.h>              // uint32_t
+#include <stdio.h>               // printf
+#include <stdlib.h>              // free
+#include <string.h>              // strcmp
 
 // -- natives
 

@@ -1,7 +1,8 @@
-#include "exception.h"
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include <setjmp.h>              // jmp_buf, setjmp, longjmp
+#include <stdarg.h>              // va_list, va_start, va_end
+#include <stdio.h>               // FILE, printf, fprintf, fopen
+#include <stdlib.h>              // malloc, calloc, realloc, free, exit
 
 #define ANSI_RESET    "\033[0m"
 #define ANSI_YELLOW   "\033[33m"

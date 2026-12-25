@@ -1,7 +1,9 @@
 #ifndef PHYSICS_INTEGRATION_H
 #define PHYSICS_INTEGRATION_H
 
-#include "../collision/collision.h"
+#include "data/mesh/mesh.h"              // mesh, meshSubmesh, meshSurface
+#include "math/math.h"                   // float3, mat4, quat, transform
+#include "physics/collision/collision.h" // collider, GJK/EPA, collision events
 
 // forward declaration for physics events
 typedef struct physicsEntity physicsEntity;
@@ -16,8 +18,8 @@ typedef struct {
     // mass of rigid body
     float mass;
 
-	// shape of rigid body inertia tensor
-	colliderShape shape;
+    // shape of rigid body inertia tensor
+    colliderShape shape;
 } rigidBodyKey;
 
 // definition of rigid body
@@ -37,7 +39,7 @@ struct rigidBody {
     float3 angularVelocity;         // angular velocity (rad/s)
     float3 accumulatedTorque;       // sum of torques to be applied 
 
-	// cached center offset of local bounds
+    // cached center offset of local bounds
     float3 centerOffset;
 
     // key for this rigid body 
@@ -49,10 +51,10 @@ typedef struct rigidBody rigidBody;
 
 // computes inertia tensor of rigid body
 mat3 inertiaTensorCompute(
-	meshSubmesh* sm,
-	float mass,
-	colliderShape shape,
-	float3* centerOffset
+    meshSubmesh* sm,
+    float mass,
+    colliderShape shape,
+    float3* centerOffset
 );
 
 // transforms inertia tensor to world space
@@ -63,30 +65,30 @@ float3 rigidBodyOrigin(rigidBody* rb);
 
 // integrates acceleration into velocity
 void accelerationIntegral(
-	float3 acceleration,
-	float3* velocity,
-	float deltaTime
+    float3 acceleration,
+    float3* velocity,
+    float deltaTime
 );
 
 // integrates velocity into position 
 void velocityIntegral(
-	float3 velocity,
-	float3* position,
-	float deltaTime
+    float3 velocity,
+    float3* position,
+    float deltaTime
 );
 
 // integrates angular acceleration into angular velocity
 void angularAccelerationIntegral(
-	float3 angularAcceleration,
-	float3* angularVelocity,
-	float deltaTime
+    float3 angularAcceleration,
+    float3* angularVelocity,
+    float deltaTime
 );
 
 // integrates angular velocity into orientation
 void angularVelocityIntegral(
-	float3 angularVelocity,
-	quat* orientation,
-	float deltaTime
+    float3 angularVelocity,
+    quat* orientation,
+    float deltaTime
 );
 
 // -- scene
@@ -108,9 +110,9 @@ void positionIntegrationDo(physicsEntity* ent);
 
 // precomputes integration data of a physical entity 
 void entityIntegrationPrecompute(
-	physicsEntity* pent,
-	meshSubmesh* sm,
-	colliderShape shape
+    physicsEntity* pent,
+    meshSubmesh* sm,
+    colliderShape shape
 );
 
 #endif

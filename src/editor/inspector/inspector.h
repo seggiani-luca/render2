@@ -1,8 +1,8 @@
 #ifndef EDITOR_INSPECTOR_H
 #define EDITOR_INSPECTOR_H
 
-#include "../../scene/entity/entity.h"
-#include "../../../lib/window/window.h"
+#include "scene/entity/entity.h" // entity, field, fieldVtable, hierarchy
+#include "window/window.h"       // window, winRenderCallback, winUpdate
 
 // -- constants 
 

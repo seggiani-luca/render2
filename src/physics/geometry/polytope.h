@@ -1,8 +1,8 @@
 #ifndef POLYTOPE_H
 #define POLYTOPE_H
 
-#include "../../math/math.h"
-#include <stddef.h>
+#include "math/math.h" // float3, mat4, quat, transform
+#include <stddef.h>    // size_t, NULL, offsetof
 
 // max vertices of polytope 
 #define POLY_MAX_VERTICES 128

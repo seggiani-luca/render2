@@ -38,7 +38,7 @@
 #ifndef SCRIPT_EXECUTE_H
 #define SCRIPT_EXECUTE_H
 
-#include "lisp.h"
+#include "script/lisp/lisp.h" // value, environment, scriptContext
 
 // -- custom special forms
 

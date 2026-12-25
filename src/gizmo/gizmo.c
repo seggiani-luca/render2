@@ -1,5 +1,13 @@
-#include "gizmo.h"
-#include "../scene/scene.h"
+#include "data/data.h"           // dataRef, dataTable, dataImport
+#include "data/shader/shader.h"  // shader, uniformSend, shaderTable
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "gizmo/gizmo.h"         // gizmosDraw, gizmoFree
+#include "math/math.h"           // float3, mat4, quat, transform
+#include "render/render.h"       // renderScene, camera, atmosphere
+#include "scene/scene.h"         // scene, sceneIter, sceneBirth
+#include "spatial/spatial.h"     // aabb, spatialBvh, spatialIndex, dirt
+#include "glad/glad.h"           // OpenGL loader & GL types
+#include <stdlib.h>              // malloc, calloc, realloc, free, exit
 
 // context for gizmo rendering 
 typedef struct {
@@ -173,24 +181,24 @@ void gizmosDraw(mat4 view, mat4 proj) {
     // create OpenGL objects if needed
     if(!gizmoCtx.gl.shader) gizmoNew();
 
-	(void)view;
-	(void)proj;
+    (void)view;
+    (void)proj;
 
-	// draw debug gizmos
+    // draw debug gizmos
 #ifdef DEBUG_GIZMO_PHYSICS_BVH
     gizmoBVH(view, proj, mainScene->physics.index.bvh->root,
-		COLOR_ORANGE, COLOR_LIME);
+        COLOR_ORANGE, COLOR_LIME);
 #endif
 #ifdef DEBUG_GIZMO_RENDER_OPAQUE_BVH
     gizmoBVH(view, proj, mainScene->render.opaque.bvh->root,
-		COLOR_TEAL, COLOR_RED);
+        COLOR_TEAL, COLOR_RED);
 #endif
 #ifdef DEBUG_GIZMO_RENDER_TRANSPARENT_BVH
     gizmoBVH(view, proj, mainScene->render.transparent.bvh->root,
-		COLOR_TEAL, COLOR_RED);
+        COLOR_TEAL, COLOR_RED);
 #endif
 #ifdef DEBUG_GIZMO_SCRIPTS_BVH
     gizmoBVH(view, proj, mainScene->script.index.bvh->root,
-		COLOR_BROWN, COLOR_PINK);
+        COLOR_BROWN, COLOR_PINK);
 #endif
 }

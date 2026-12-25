@@ -1,7 +1,7 @@
 #ifndef PARSE_H
 #define PARSE_H
 
-#include <stdio.h>
+#include <stdio.h> // FILE, printf, fprintf, fopen
 
 // -- utils
 

@@ -1,8 +1,8 @@
 #ifndef EDITOR_HIERARCHY_H
 #define EDITOR_HIERARCHY_H
 
-#include "../../scene/scene.h"
-#include "../../../lib/window/window.h"
+#include "scene/scene.h"   // scene, sceneIter, sceneBirth
+#include "window/window.h" // window, winRenderCallback, winUpdate
 
 // -- constants 
 

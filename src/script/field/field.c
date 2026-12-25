@@ -1,7 +1,10 @@
-#include "field.h"
-#include "../lisp/execute.h"
-#include "../../scene/scene.h"
-#include <string.h>
+#include "arena/arena.h"         // arena allocator
+#include "exception/exception.h" // eventLog, throw, xmalloc
+#include "scene/entity/entity.h" // entity, field, fieldVtable, hierarchy
+#include "script/field/field.h"  // Lisp field getters & setters
+#include "script/lisp/execute.h" // Lisp AST constructors & evaluators
+#include "script/lisp/lisp.h"    // value, environment, scriptContext
+#include <string.h>              // memcpy, memset, strcmp, strncpy
 
 // macro for numeric field get / set
 #define NUM_FIELD_IMPL(type, errName)                               \

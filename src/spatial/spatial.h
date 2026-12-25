@@ -1,9 +1,9 @@
 #ifndef SPATIAL_H
 #define SPATIAL_H
 
-#include "../math/math.h"
-#include <stddef.h>
-#include <stdint.h>
+#include "math/math.h" // float3, mat4, quat, transform
+#include <stddef.h>    // size_t, NULL, offsetof
+#include <stdint.h>    // uint32_t, uintptr_t
 
 // forward declaration of scene 
 typedef struct scene scene;

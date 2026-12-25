@@ -14,11 +14,11 @@
 /**
  * Basic GUI rendering, state and input handling.
  */
-#include "backend/backend.h"
+#include "gui/src/backend/backend.h"
 
 /**
  * GUI drawing primitives, basic widgets and complex widget examples.
  */
-#include "widget/widget.h"
+#include "gui/src/widget/widget.h"
 
 #endif

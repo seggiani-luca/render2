@@ -1,9 +1,9 @@
-#include "backend.h"
-#include "../gui.h"
-#include "../helpers/helpers.h"
-#include <GLFW/glfw3.h>
-#include <stdlib.h>
-#include <stdio.h>
+#include "glad/glad.h"               // OpenGL loader & GL types
+#include "gui/src/backend/backend.h" // guiContext, guiLayerId, guiRect
+#include "gui/src/gui.h"             // GUI backend & widgets
+#include "gui/src/helpers/helpers.h" // GUI shader & atlas helpers
+#include "window/window.h"           // window, winRenderCallback, winUpdate
+#include <stdlib.h>                  // malloc, calloc, realloc, free, exit
 
 // select shader paths
 #define GUI_VERT_PATH "lib/gui/dat/shader/gui_vert.glsl"

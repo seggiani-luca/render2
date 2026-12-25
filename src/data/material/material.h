@@ -1,11 +1,10 @@
 #ifndef DATA_MATERIAL_H
 #define DATA_MATERIAL_H
 
-#include "../data.h"
-#include "../shader/shader.h"
-#include "../texture/texture.h"
-#include "../../math/math.h"
-#include "../../../lib/glad/glad.h"
+#include "data/data.h"            // dataRef, dataTable, dataImport
+#include "data/shader/shader.h"   // shader, uniformSend, shaderTable
+#include "data/texture/texture.h" // texture, textureTable, textureFilter
+#include "math/math.h"            // float3, mat4, quat, transform
 
 // -- material 
 
