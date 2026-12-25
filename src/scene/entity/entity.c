@@ -47,12 +47,12 @@ field newField(const char* name, const fieldVtable* vtable) {
     return f;
 }
 
-void readField(const field* f, void* dst) { f->vtable->read(f, dst); }
-void writeField(field* f, const void* src) { f->vtable->write(f, src); }
-void printField(const field* f) { f->vtable->print(f); }
-int guiField(const field* f, guiContext* ctx) { return f->vtable->gui(f, ctx);}
-value* getFieldValue(arena* a, const field* f) { return f->vtable->get(a, f); }
-void setFieldValue(field* f, const value* val) { f->vtable->set(f, val); }
+void fieldRead(const field* f, void* dst) { f->vtable->read(f, dst); }
+void fieldWrite(field* f, const void* src) { f->vtable->write(f, src); }
+void fieldPrint(const field* f) { f->vtable->print(f); }
+int fieldGui(const field* f, guiContext* ctx) { return f->vtable->gui(f, ctx);}
+value* fieldValueGet(arena* a, const field* f) { return f->vtable->get(a, f); }
+void fieldValueSet(field* f, const value* val) { f->vtable->set(f, val); }
 
 // macro for vtable definition 
 #define VTABLE(type)                               \
@@ -85,7 +85,7 @@ void setFieldValue(field* f, const value* val) { f->vtable->set(f, val); }
 // macro for field allocation
 #define ALLOC_FIELD(type)                                             \
     if(*name == '\0') {                                               \
-        logEvent(ERROR, SCENE, "Can't create field with empty name"); \
+        eventLog(ERROR, SCENE, "Can't create field with empty name"); \
         return NULL;                                                  \
     }                                                                 \
     type##Field* f = xmalloc(sizeof(type##Field));                    \
@@ -666,12 +666,12 @@ entity* entityFromId(uint32_t id) {
     return entry.ent;
 }
 
-void printEntity(const entity* e) {
+void entityPrint(const entity* e) {
     printf("%s (Entity):\n", e->name);
     field* cur = e->root;
     while(cur) {
         printf("\t");
-        printField(cur);
+        fieldPrint(cur);
         printf("\n");
 
         cur = cur->next;
@@ -680,9 +680,9 @@ void printEntity(const entity* e) {
 
 // -- lifetime
 
-entity* newEntity(const char* name) {
+entity* entityNew(const char* name) {
     if(*name == '\0') {
-        logEvent(WARN, SCENE, "Can't create entity with no name");
+        eventLog(WARN, SCENE, "Can't create entity with no name");
         return NULL;
     }
 
@@ -718,74 +718,74 @@ entity* newEntity(const char* name) {
     return e;
 }
 
-entity* newGeneralEntity(const char* name) {
-    entity* e = newEntity(name);
+entity* generalEntityNew(const char* name) {
+    entity* e = entityNew(name);
     if(!e) return NULL;
 
     // default fields
-    appendField(e, transformNew(REN_TRANSFORM_NAME));
-    appendField(e, meshNew(REN_MESH_NAME));
-    appendField(e, materialNew(REN_MATERIAL_NAME));
-    appendField(e, rigidBodyNew(PHS_RIGID_BODY_NAME));
-    appendField(e, colliderNew(PHS_COLLIDER_NAME));
+    fieldAppend(e, transformNew(REN_TRANSFORM_NAME));
+    fieldAppend(e, meshNew(REN_MESH_NAME));
+    fieldAppend(e, materialNew(REN_MATERIAL_NAME));
+    fieldAppend(e, rigidBodyNew(PHS_RIGID_BODY_NAME));
+    fieldAppend(e, colliderNew(PHS_COLLIDER_NAME));
 
     return e;
 }
 
-entity* newRenderableEntity(const char* name) {
-    entity* e = newEntity(name);
+entity* renderableEntityNew(const char* name) {
+    entity* e = entityNew(name);
     if(!e) return NULL;
 
     // default fields
-    appendField(e, transformNew(REN_TRANSFORM_NAME));
-    appendField(e, meshNew(REN_MESH_NAME));
-    appendField(e, materialNew(REN_MATERIAL_NAME));
+    fieldAppend(e, transformNew(REN_TRANSFORM_NAME));
+    fieldAppend(e, meshNew(REN_MESH_NAME));
+    fieldAppend(e, materialNew(REN_MATERIAL_NAME));
 
     return e;
 }
 
-entity* newPhysicalEntity(const char* name) {
-    entity* e = newEntity(name);
+entity* physicalEntityNew(const char* name) {
+    entity* e = entityNew(name);
     if(!e) return NULL;
 
     // default fields
-    appendField(e, transformNew(REN_TRANSFORM_NAME));
-    appendField(e, rigidBodyNew(PHS_RIGID_BODY_NAME));
-    appendField(e, colliderNew(PHS_COLLIDER_NAME));
+    fieldAppend(e, transformNew(REN_TRANSFORM_NAME));
+    fieldAppend(e, rigidBodyNew(PHS_RIGID_BODY_NAME));
+    fieldAppend(e, colliderNew(PHS_COLLIDER_NAME));
 
     return e;
 }
 
-entity* newSunEntity(const char* name) {
-    entity* e = newEntity(name);
+entity* sunEntityNew(const char* name) {
+    entity* e = entityNew(name);
     if(!e) return NULL;
 
     // default transform 
     transformField* trans = (transformField*)transformNew(REN_TRANSFORM_NAME);
     trans->val.rotation = eulerToQuat((float3){-65.0f, 50.0f, 0.0f});
-    appendField(e, trans);
+    fieldAppend(e, trans);
 
     // default atmosphere 
     atmosphereField* atmos = (atmosphereField*)atmosphereNew(REN_ATMOSPHERE_NAME);
     atmos->val.sun = (color){2.0f, 2.0f, 2.0f};
     atmos->val.ambient = (color){0.1f, 0.2f, 0.3f};
     atmos->val.background = (color){0.3f, 0.7f, 0.9f};
-    appendField(e, atmos);
+    fieldAppend(e, atmos);
 
     return e;
 }
 
-entity* newCameraEntity(const char* name) {
-    entity* e = newEntity(name);
+entity* cameraEntityNew(const char* name) {
+    entity* e = entityNew(name);
     if(!e) return NULL;
 
     // default transform 
     transformField* trans = (transformField*)transformNew(REN_TRANSFORM_NAME);
     trans->val.position = (float3){0.0f, 0.0f, 2.0f};
-    appendField(e, trans);
+    fieldAppend(e, trans);
 
     // default camera
-    appendField(e, cameraNew(REN_CAMERA_NAME));
+    fieldAppend(e, cameraNew(REN_CAMERA_NAME));
 
     return e;
 }
@@ -815,7 +815,7 @@ int materialPath(
     return written >= 0 && (size_t)written < dstSize;
 }
 
-entity* importObjEntity(const char* path) {
+entity* objEntityImport(const char* path) {
     // import mesh
     dataRef* meshRef = meshImport(path);
     if(!meshRef) return NULL;
@@ -836,7 +836,7 @@ entity* importObjEntity(const char* path) {
     if(ext) *ext = '\0';
 
     // create parent
-    entity* parent = newEntity(parentName);
+    entity* parent = entityNew(parentName);
     if(!parent) return NULL;
 
     // create an entity for every submesh
@@ -844,21 +844,21 @@ entity* importObjEntity(const char* path) {
         meshSubmesh* sm = &msh->submeshes[i];
 
         // create child
-        entity* child = newRenderableEntity(
+        entity* child = renderableEntityNew(
             *sm->name ? sm->name : "Submesh"
         );
         if(!child) {
-            freeEntity(parent);
+            entityFree(parent);
             return NULL;
         }
 
         // assign mesh
-        meshField* mf = (meshField*)getField(child, REN_MESH_NAME);
+        meshField* mf = (meshField*)fieldGet(child, REN_MESH_NAME);
         mf->ref = meshImport(path);
         mf->submesh = (int)i;
 
         // get material field 
-        materialField* mat = (materialField*)getField(
+        materialField* mat = (materialField*)fieldGet(
             child, REN_MATERIAL_NAME
         );
 
@@ -873,7 +873,7 @@ entity* importObjEntity(const char* path) {
                 path,
                 srf->name
             );
-            if(conv) logEvent(INFO, IO,
+            if(conv) eventLog(INFO, IO,
                 "Trying to load material at %s", material_path); 
 
             // try to lookup material
@@ -881,8 +881,8 @@ entity* importObjEntity(const char* path) {
             if(conv) ref = materialImport(material_path);
             if(!ref) ref = materialImport(DEF_MATERIAL);
             if(!ref) {
-                freeEntity(child);
-                freeEntity(parent);
+                entityFree(child);
+                entityFree(parent);
                 return NULL;
             }
 
@@ -890,20 +890,20 @@ entity* importObjEntity(const char* path) {
         }
 
         // append child
-        appendChild(parent, child);
+        childAppend(parent, child);
     }
 
     return parent;
 }
 
-void freeEntityChildren(entity* e) {
+void entityChildrenFree(entity* e) {
     // get child
     entity* child = e->child;
 
     // go through children, clearing
     while(child) {
         entity* next = child->peer;
-        freeEntity(child);
+        entityFree(child);
         child = next;
     }
 
@@ -911,7 +911,7 @@ void freeEntityChildren(entity* e) {
     e->child = 0;
 }
 
-void freeEntity(entity* e) {
+void entityFree(entity* e) {
     if(!e) return;
 
     // free ID
@@ -919,7 +919,7 @@ void freeEntity(entity* e) {
     entityMap[index].ent = NULL;
 
     // free children
-    freeEntityChildren(e);
+    entityChildrenFree(e);
 
     // go through all fields, freeing
     field* cur = e->root;
@@ -937,12 +937,12 @@ void freeEntity(entity* e) {
 
 // -- fields
 
-void appendField(entity* e, void* f) {
+void fieldAppend(entity* e, void* f) {
     if(!f) return;
 
     // free yourself if not valid
-    if(getField(e, ((field*)f)->name)) {
-        logEvent(WARN, SCENE, "Field with same name already exists");
+    if(fieldGet(e, ((field*)f)->name)) {
+        eventLog(WARN, SCENE, "Field with same name already exists");
         free(f);
         return;
     }
@@ -957,7 +957,7 @@ void appendField(entity* e, void* f) {
     e->fieldCount++;
 }
 
-void removeField(entity* e, const char* name) {
+void fieldRemove(entity* e, const char* name) {
     // go through all fields
     field** cur = &e->root;
     while(*cur) {
@@ -978,7 +978,7 @@ void removeField(entity* e, const char* name) {
     }
 }
 
-field* getField(const entity* e, const char* name) {
+field* fieldGet(const entity* e, const char* name) {
     // go through all fields
     field* cur = e->root;
     while(cur) {
@@ -1002,7 +1002,7 @@ void updateChildCount(entity* e, int delta) {
 }
 
 // appends a child to an entity
-void appendChild(entity* e, entity* child) {
+void childAppend(entity* e, entity* child) {
     if(!child) return;
 
     child->parent = e;
@@ -1027,7 +1027,7 @@ void appendChild(entity* e, entity* child) {
 }
 
 // removes a child from an entity
-void removeChild(entity* e, entity* child) {
+void childRemove(entity* e, entity* child) {
     if(!child) return;
 
     // simple on first child
@@ -1048,7 +1048,7 @@ void removeChild(entity* e, entity* child) {
 
     // remove only if found
     if(!temp || temp->peer != child) {
-        logEvent(WARN, SCENE, "Can't remove child \"%s\" from entity \"%s\"",
+        eventLog(WARN, SCENE, "Can't remove child \"%s\" from entity \"%s\"",
             child->name,
             e->name
         );
@@ -1075,20 +1075,20 @@ int isDescendant(entity* e, entity* parent) {
     return 0;
 }
 
-void moveChild(entity* e, entity* child) {
+void childMove(entity* e, entity* child) {
     if(e == child) return;
 
     // don't make cycles 
     if(isDescendant(e, child)) {
-        logEvent(WARN, SCENE, "Moving child \"%s\" to entity \"%s\" would result in cycle",
+        eventLog(WARN, SCENE, "Moving child \"%s\" to entity \"%s\" would result in cycle",
             child->name,
             e->name
         );
         return;
     } 
 
-    removeChild(child->parent, child);
-    appendChild(e, child);
+    childRemove(child->parent, child);
+    childAppend(e, child);
 }
 
 scene* ownerScene(entity* e) {
@@ -1110,7 +1110,7 @@ mat4 worldPosition(entity* ent, int force) {
     if(!ent) return matEye4();
     
     // get transform
-    field* transformF = getField(ent, REN_TRANSFORM_NAME);
+    field* transformF = fieldGet(ent, REN_TRANSFORM_NAME);
     if(!transformF) return matEye4();
     transform transform = ((transformField*)transformF)->val;
 

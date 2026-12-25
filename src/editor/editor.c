@@ -12,26 +12,26 @@ extern window* hierarchyWin;
 // hook into entity inspector
 extern window* inspectorWin;
 
-void createEditorWindows(scene* scn) {
+void editorWindowsCreate(scene* scn) {
     // create hierarchy
     hierarchyWin = winNew(
         HIERARCHY_WIDTH,
         HIERARCHY_HEIGHT,
         "Hierarchy",
-        makeSceneCallback(scn),
+        sceneCallbackMake(scn),
         NULL,
         WIN_DEPTH_OFF
     );
-    if(!hierarchyWin) logEvent(ERROR, GUI, "Couldn't create hierarchy window");
+    if(!hierarchyWin) eventLog(ERROR, GUI, "Couldn't create hierarchy window");
 
     // create inspector
     inspectorWin = winNew(
         INSPECTOR_WIDTH,
         INSPECTOR_HEIGHT,
         "Inspector",
-        makeEntityCallback(NULL),
+        entityCallbackMake(NULL),
         NULL,
         WIN_DEPTH_OFF
     );
-    if(!inspectorWin) logEvent(ERROR, GUI, "Couldn't create inspector window");
+    if(!inspectorWin) eventLog(ERROR, GUI, "Couldn't create inspector window");
 }

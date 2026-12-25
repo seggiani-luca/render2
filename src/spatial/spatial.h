@@ -20,10 +20,10 @@ typedef struct {
 } aabb;
 
 // default empty bound definition
-extern aabb emptyBounds;
+extern aabb boundsEmpty;
 
 // checks if bounds are empty
-int areEmptyBounds(aabb box);
+int boundsAreEmpty(aabb box);
 
 // true if b is entirely contained in a
 int aabbContains(aabb a, aabb b);
@@ -196,19 +196,19 @@ struct dirtEventBuffer {
 typedef struct dirtEventBuffer dirtEventBuffer;
 
 // add dirt event to buffer
-int addDirtEvent(scene* scn, uint32_t id, dirtEventType type);
+int dirtEventAdd(scene* scn, uint32_t id, dirtEventType type);
 
 // poll dirt event from buffer
-dirtEvent* pollDirtEvent(scene* scn);
+dirtEvent* dirtEventPoll(scene* scn);
 
 // swap dirt event read/write buffers (clearing old read buffer)
-void swapDirtEvents(scene* scn);
+void dirtEventsSwap(scene* scn);
 
 // reset dirt event buffer 
-void resetDirtEvents(scene* scn);
+void dirtEventsReset(scene* scn);
 
 // free dirt event buffer 
-void freeDirtEvents(scene* scn);
+void dirtEventsFree(scene* scn);
 
 // -- spatial index 
 
@@ -310,19 +310,19 @@ struct spatialIndex {
 typedef struct spatialIndex spatialIndex;
 
 // creates spatial index from a scene
-spatialIndex newSpatialIndex(spatialCallbacks* cbacks);
+spatialIndex spatialIndexNew(spatialCallbacks* cbacks);
 
 // updates spatial index from a scene
-void updateSpatialIndex(scene* scn, spatialIndex* idx);
+void spatialIndexUpdate(scene* scn, spatialIndex* idx);
 
 // resets spatial index from a scene
-void resetSpatialIndex(spatialIndex* idx);
+void spatialIndexReset(spatialIndex* idx);
 
 // frees spatial index from a scene
-void freeSpatialIndex(spatialIndex* idx);
+void spatialIndexFree(spatialIndex* idx);
 
 // prints spatial index from a scene
-void printSpatialIndex(spatialIndex* idx);
+void spatialIndexPrint(spatialIndex* idx);
 
 // -- queries
 

@@ -15,15 +15,15 @@ entity* curEnt = NULL;
 // checks that a value is an entity
 #define ARG_CHECK_ENTITY(val, err)                                    \
     if((val)->type != VAL_OTHER || (val)->other.type != VAL_ENTITY) { \
-        logEvent(ERROR, EXEC, "%s", (err));                           \
+        eventLog(ERROR, EXEC, "%s", (err));                           \
         throw;                                                        \
     }
 
 value* nativeLog(arena* a, environment* env, value* args) {
     // go through arguments
     while(args->type != VAL_NIL) {
-        value* val = evaluateValue(a, env, args->cons.car);
-        printValue(val);
+        value* val = valueEvaluate(a, env, args->cons.car);
+        valuePrint(val);
         
         // advance
         args = args->cons.cdr;
@@ -31,7 +31,7 @@ value* nativeLog(arena* a, environment* env, value* args) {
     }
     printf("\n");
     
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeWarn(arena* a, environment* env, value* args) {
@@ -40,9 +40,9 @@ value* nativeWarn(arena* a, environment* env, value* args) {
     ARG_END("Warn takes exactly one argument");
 
     // warn
-    logEvent(WARN, EXEC, "%s", val->string);
+    eventLog(WARN, EXEC, "%s", val->string);
 
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeError(arena* a, environment* env, value* args) {
@@ -51,10 +51,10 @@ value* nativeError(arena* a, environment* env, value* args) {
     ARG_END("Error takes exactly one argument");
 
     // error
-    logEvent(ERROR, EXEC, "%s", val->string);
+    eventLog(ERROR, EXEC, "%s", val->string);
     throw;
 
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeGetKey(arena* a, environment* env, value* args) {
@@ -69,8 +69,8 @@ value* nativeGetKey(arena* a, environment* env, value* args) {
     if(strcmp(neededState->string, KEY_PRESS_ALIAS) != 0
     && strcmp(neededState->string, KEY_RELES_ALIAS) != 0
     && strcmp(neededState->string, KEY_DOWN_ALIAS)  != 0) {
-        logEvent(WARN, EXEC, "Unknown state in get-key");
-        return makeBool(a, 0);
+        eventLog(WARN, EXEC, "Unknown state in get-key");
+        return boolMake(a, 0);
     }
 
     // get input
@@ -91,18 +91,18 @@ value* nativeGetKey(arena* a, environment* env, value* args) {
                 local->keys[name.code];
 
             if(strcmp(neededState->string, KEY_PRESS_ALIAS) == 0) 
-                return makeBool(a, keyState.press);
+                return boolMake(a, keyState.press);
             if(strcmp(neededState->string, KEY_RELES_ALIAS) == 0)
-                return makeBool(a, keyState.reles);
+                return boolMake(a, keyState.reles);
             if(strcmp(neededState->string, KEY_DOWN_ALIAS) == 0)
-                return makeBool(a, keyState.down);
+                return boolMake(a, keyState.down);
 
             break;
         }
     }
 
-    logEvent(WARN, EXEC, "Unknown key in get-key");
-    return makeBool(a, 0);
+    eventLog(WARN, EXEC, "Unknown key in get-key");
+    return boolMake(a, 0);
 }
 
 value* nativeGetAxis(arena* a, environment* env, value* args) {
@@ -115,14 +115,14 @@ value* nativeGetAxis(arena* a, environment* env, value* args) {
 
     // query axis
     if(strcmp(neededAxis->string, MOUSE_X_ALIAS) == 0)
-        return makeNumber(a, local->mouse.x);
+        return numberMake(a, local->mouse.x);
     if(strcmp(neededAxis->string, MOUSE_Y_ALIAS) == 0)
-        return makeNumber(a, local->mouse.y);
+        return numberMake(a, local->mouse.y);
     if(strcmp(neededAxis->string, MOUSE_SCROLL_ALIAS) == 0)
-        return makeNumber(a, local->mouse.scroll);
+        return numberMake(a, local->mouse.scroll);
 
-    logEvent(WARN, EXEC, "Unknown axis in get-axis");
-    return makeNil();
+    eventLog(WARN, EXEC, "Unknown axis in get-axis");
+    return nilMake();
 }
 
 // converts entity ID to float
@@ -142,20 +142,20 @@ value* nativeFindEntity(arena* a, environment* env, value* args) {
 
     // find entity
     if(strcmp(name->string, SELF_NAME) == 0) {
-        return makeCustom(a, VAL_ENTITY, entToFloat(curEnt->id));
+        return customMake(a, VAL_ENTITY, entToFloat(curEnt->id));
     }
     
     // owner scene
     scene* scn = ownerScene(curEnt);
 
     // go through all entities
-    sceneIter iter = getScIter(scn);
+    sceneIter iter = scIterGet(scn);
     do {
         if(strcmp(iter.cur->name, name->string) == 0)
-        return makeCustom(a, VAL_ENTITY, entToFloat(iter.cur->id));
+        return customMake(a, VAL_ENTITY, entToFloat(iter.cur->id));
     } while(scIterNext(&iter));
 
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeGetEntityName(arena* a, environment* env, value* args) {
@@ -166,10 +166,10 @@ value* nativeGetEntityName(arena* a, environment* env, value* args) {
     // get entity
     entity* ent = entityFromId(floatToEnt(id->other.value));
     if(ent) {
-        return makeString(a, ent->name);
+        return stringMake(a, ent->name);
     }
 
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeGetEntityChild(arena* a, environment* env, value* args) {
@@ -183,17 +183,17 @@ value* nativeGetEntityChild(arena* a, environment* env, value* args) {
 
     // get entity
     entity* ent = entityFromId(floatToEnt(id->other.value));
-    if(!ent) return makeNil();
+    if(!ent) return nilMake();
 
     entity* child = ent->child;
     while(child) {
         if(strcmp(child->name, name->string) == 0)
-            return makeCustom(a, VAL_ENTITY, entToFloat(child->id));
+            return customMake(a, VAL_ENTITY, entToFloat(child->id));
 
         child = child->peer;
     }
 
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeGetEntityChildren(arena* a, environment* env, value* args) {
@@ -203,13 +203,13 @@ value* nativeGetEntityChildren(arena* a, environment* env, value* args) {
 
     // get entity
     entity* ent = entityFromId(floatToEnt(id->other.value));
-    if(!ent) return makeNil();
+    if(!ent) return nilMake();
 
     // build children list
-    value* list = makeNil();
+    value* list = nilMake();
     entity* child = ent->child;
     while(child) {
-        list = makeCons(a, makeCustom(a, VAL_ENTITY, entToFloat(child->id)), list);
+        list = consMake(a, customMake(a, VAL_ENTITY, entToFloat(child->id)), list);
         child = child->peer;
     }
 
@@ -224,10 +224,10 @@ value* nativeGetEntityParent(arena* a, environment* env, value* args) {
     // get entity
     entity* ent = entityFromId(floatToEnt(id->other.value));
     if(ent && ent->parent) {
-        return makeCustom(a, VAL_ENTITY, entToFloat(ent->parent->id));
+        return customMake(a, VAL_ENTITY, entToFloat(ent->parent->id));
     }
 
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeGetField(arena* a, environment* env, value* args) {
@@ -236,13 +236,13 @@ value* nativeGetField(arena* a, environment* env, value* args) {
     ARG_END("Get-field takes exactly one argument");
 
     // get current entity
-    if(!curEnt) return makeNil();
+    if(!curEnt) return nilMake();
 
     // get field
-    field* fld = getField(curEnt, name->string);
-    if(!fld) return makeNil();
+    field* fld = fieldGet(curEnt, name->string);
+    if(!fld) return nilMake();
 
-    return getFieldValue(a, fld);
+    return fieldValueGet(a, fld);
 }
 
 value* nativeSetField(arena* a, environment* env, value* args) {
@@ -253,18 +253,18 @@ value* nativeSetField(arena* a, environment* env, value* args) {
     ARG_END("Set-field takes exactly two arguments");
 
     // get current entity
-    if(!curEnt) return makeNil();
+    if(!curEnt) return nilMake();
 
     // get field
-    field* fld = getField(curEnt, name->string);
-    if(!fld) return makeNil();
+    field* fld = fieldGet(curEnt, name->string);
+    if(!fld) return nilMake();
 
-    setFieldValue(fld, val);
+    fieldValueSet(fld, val);
 
     // flag dirty
-    dirtScene(curEnt->id, DIRT_MODIFY);
+    sceneDirt(curEnt->id, DIRT_MODIFY);
 
-    return makeNil();
+    return nilMake();
 }
 
 value* nativeRequireField(arena* a, environment* env, value* args) {
@@ -283,14 +283,14 @@ value* nativeRequireField(arena* a, environment* env, value* args) {
         if(strcmp(cur->tag, typ->string) == 0) ctor = cur->ctor;
     }
     if(!ctor) {
-        logEvent(WARN, EXEC, "Required field type unknown");
-        return makeNil();
+        eventLog(WARN, EXEC, "Required field type unknown");
+        return nilMake();
     } 
 
     // create field 
-    appendField(curEnt, ctor(name->string));
+    fieldAppend(curEnt, ctor(name->string));
 
-    return makeNil();
+    return nilMake();
 }
 
 // custom native environment entries helper
@@ -355,11 +355,11 @@ nativeEnvEntry customNativeEntriesHelper[NUM_CUSTOM_NATIVE_ENTRIES] = {
 
 // populate script environment
 void populateEnvironment(float deltaTime, script* scr) {
-    value* deltaTimeVal = makeNumber(&scr->ctx->execArena, deltaTime);
-    addToFrame(scr->ctx->env->scriptFrame, DELTA_TIME_KEY, deltaTimeVal);
+    value* deltaTimeVal = numberMake(&scr->ctx->execArena, deltaTime);
+    frameAdd(scr->ctx->env->scriptFrame, DELTA_TIME_KEY, deltaTimeVal);
 
-    value* selfEntity = makeNumber(&scr->ctx->execArena, entToFloat(curEnt->id));
-    addToFrame(scr->ctx->env->scriptFrame, SELF_NAME, selfEntity);
+    value* selfEntity = numberMake(&scr->ctx->execArena, entToFloat(curEnt->id));
+    frameAdd(scr->ctx->env->scriptFrame, SELF_NAME, selfEntity);
 }
 
 void scripts(scene* scn, const char* hook, float deltaTime) {
@@ -381,12 +381,12 @@ void scripts(scene* scn, const char* hook, float deltaTime) {
             INIT_JUMPS;
 
             // prepare script for execution
-            rewindScript(scr->ctx);
+            scriptRewind(scr->ctx);
             populateEnvironment(deltaTime, scr);
 
             // execute requested hook
-            if(!evaluateFuncFromScript(scr->ctx, hook))
-                logEvent(ERROR, EXEC,
+            if(!scriptEvaluateFunc(scr->ctx, hook))
+                eventLog(ERROR, EXEC,
                     "Couldn't execute hook \"%s\" on entity \"%s\"",
                     hook, curEnt->name);
         }
@@ -405,12 +405,12 @@ void scriptForceStart(entity* ent, scriptField* field) {
     INIT_JUMPS;
 
     // prepare script for execution
-    rewindScript(scr->ctx);
+    scriptRewind(scr->ctx);
     populateEnvironment(0.0f, scr); // null delta
 
     // execute requested hook
-    if(!evaluateFuncFromScript(scr->ctx, START_HOOK))
-        logEvent(ERROR, EXEC,
+    if(!scriptEvaluateFunc(scr->ctx, START_HOOK))
+        eventLog(ERROR, EXEC,
             "Couldn't bootstrap start on entity \"%s\"",
             curEnt->name);
 
@@ -450,20 +450,20 @@ void* scriptFilter(
     void* ctx __attribute__((unused))
 ) {
     // get transform
-    field* transformF = getField(ent, PHS_TRANSFORM_NAME);
+    field* transformF = fieldGet(ent, PHS_TRANSFORM_NAME);
 
     // get world position, default if no transform
     mat4 transform = transformF ? worldPosition(ent, 1) : matEye4();
 
     // get collider and mesh
-    colliderField* colF = (colliderField*)getField(ent, PHS_COLLIDER_NAME);
-    meshField* meshF = (meshField*)getField(ent, REN_MESH_NAME);
+    colliderField* colF = (colliderField*)fieldGet(ent, PHS_COLLIDER_NAME);
+    meshField* meshF = (meshField*)fieldGet(ent, REN_MESH_NAME);
 
     // check mesh
     mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
     
     // get submesh
-    meshSubmesh* sm = msh ? getMeshSubmesh(msh, meshF->submesh) : NULL;
+    meshSubmesh* sm = msh ? meshSubmeshGet(msh, meshF->submesh) : NULL;
 
     // note that collider, mesh and transform are allowed to be NULL
 
@@ -533,7 +533,7 @@ aabb scriptBounds(
     scriptEntity* sent = ent;
 
     // only if collider and submesh are defined
-    if(!sent->col || !sent->sm) return emptyBounds;
+    if(!sent->col || !sent->sm) return boundsEmpty;
 
     // get mesh bounds
     aabb meshBounds = sent->sm->bounds;
@@ -562,48 +562,48 @@ spatialCallbacks scriptSpatialCbacks = {
     .ctx = NULL
 };
 
-void newScriptScene(scene* scn) {
+void scriptSceneNew(scene* scn) {
     // work on script scene
     if(!scn) return;
     scriptScene* scr = &scn->script;
     
     // create spatial indices
-    scr->index = newSpatialIndex(&scriptSpatialCbacks);
+    scr->index = spatialIndexNew(&scriptSpatialCbacks);
 }
 
-void updateScriptScene(scene* scn) {
+void scriptSceneUpdate(scene* scn) {
     // work on script scene
     if(!scn) return;
     scriptScene* scr = &scn->script;
     
     // update spatial indices
-    updateSpatialIndex(scn, &scr->index);
+    spatialIndexUpdate(scn, &scr->index);
 }
 
-void resetScriptScene(scene* scn) {
+void scriptSceneReset(scene* scn) {
     // work on script scene
     if(!scn) return;
     scriptScene* scr = &scn->script;
     
     // reset spatial indices
-    resetSpatialIndex(&scr->index);
+    spatialIndexReset(&scr->index);
 }
 
-void freeScriptScene(scene* scn) {
+void scriptSceneFree(scene* scn) {
     // work on script scene
     if(!scn) return;
     scriptScene* scr = &scn->script;
 
     // free spatial indices
-    freeSpatialIndex(&scr->index);
+    spatialIndexFree(&scr->index);
 }
 
-void printScriptScene(scene* scn) {
+void scriptScenePrint(scene* scn) {
     // work on script scene
     if(!scn) return;
     scriptScene* scr = &scn->script;
 
     // print spatial indices
-    printSpatialIndex(&scr->index);
+    spatialIndexPrint(&scr->index);
 }
 

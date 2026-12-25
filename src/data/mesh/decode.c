@@ -238,7 +238,7 @@ int meshDecode(mesh* msh, FILE* file) {
         char groupName[MESH_NAME_SIZ];
         if(parseStringKey(line, "g", MESH_NAME_SIZ, groupName)) {           
             if(!currentSubmesh) {
-                logEvent(ERROR, IO, "OBJ group declared before object");
+                eventLog(ERROR, IO, "OBJ group declared before object");
                 goto fail;
             }
             
@@ -254,7 +254,7 @@ int meshDecode(mesh* msh, FILE* file) {
 
         // faces need groups
         if(!currentSurface) {
-            logEvent(ERROR, IO, "OBJ face without active group");
+            eventLog(ERROR, IO, "OBJ face without active group");
             goto fail;
         }
 
@@ -304,7 +304,7 @@ int meshDecode(mesh* msh, FILE* file) {
 
                 // validate position
                 if(vi < 0 || vi * 3 + 2 >= nVert) {
-                    logEvent(ERROR, IO, "Invalid OBJ vertex index");
+                    eventLog(ERROR, IO, "Invalid OBJ vertex index");
                     goto fail;
                 }
 
@@ -324,7 +324,7 @@ int meshDecode(mesh* msh, FILE* file) {
                 // UV
                 if(t_idx[idx]) {
                     if(ti < 0 || ti * 2 + 1 >= nUv) {
-                        logEvent(ERROR, IO, "Invalid OBJ UV index");
+                        eventLog(ERROR, IO, "Invalid OBJ UV index");
                         goto fail;
                     }
 
@@ -335,7 +335,7 @@ int meshDecode(mesh* msh, FILE* file) {
                 // normal
                 if(n_idx[idx]) {
                     if(ni < 0 || ni * 3 + 2 >= nNorm) {
-                        logEvent(ERROR, IO, "Invalid OBJ normal index");
+                        eventLog(ERROR, IO, "Invalid OBJ normal index");
                         goto fail;
                     }
 

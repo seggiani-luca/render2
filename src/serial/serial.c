@@ -46,8 +46,8 @@ void stringFieldDeserialize(field* f, const jsonElement* elem) {
     // get original string
     const char* src = getJsonString(elem);
     if(!src) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Couldn't deserialize string field, defaulting to \"nil\"");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Couldn't deserialize string field, defaulting to \"nil\"");
         src = "nil";
     }
 
@@ -315,11 +315,11 @@ void atmosphereFieldDeserialize(field* f, const jsonElement* elem) {
     // cubemap 
     const char* cubemapPath = getJsonString(getJsonAtKey(elem, "cubemap"));
     if(!cubemapPath) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Couldn't get cubemap path");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Couldn't get cubemap path");
     } else {
         af->val.ambientMap = textureImport(cubemapPath);
-        if(!af->val.ambientMap) logEvent(WARN, IO, "Couldn't load cubemap");
+        if(!af->val.ambientMap) eventLog(WARN, IO, "Couldn't load cubemap");
     }
 
     // more properties
@@ -340,11 +340,11 @@ void atmosphereFieldDeserialize(field* f, const jsonElement* elem) {
     // skybox
     const char* skyboxPath = getJsonString(getJsonAtKey(elem, "skybox"));
     if(!skyboxPath) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Couldn't get skybox path");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Couldn't get skybox path");
     } else {
         af->val.backgroundMap = textureImport(skyboxPath);
-        if(!af->val.backgroundMap) logEvent(WARN, IO, "Couldn't load skybox");
+        if(!af->val.backgroundMap) eventLog(WARN, IO, "Couldn't load skybox");
     }
 }
 
@@ -363,11 +363,11 @@ void textureFieldDeserialize(field* f, const jsonElement* elem) {
     // import data
     const char* path = getJsonString(elem);
     if(!path) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Couldn't get texture path");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Couldn't get texture path");
     } else {
         tf->ref = textureImport(path);
-        if(!tf->ref) logEvent(WARN, IO, "Couldn't load texture");
+        if(!tf->ref) eventLog(WARN, IO, "Couldn't load texture");
     }
 }
 
@@ -389,7 +389,7 @@ jsonElement* meshFieldSerialize(const field* f) {
     mesh* msh = ((mesh*)mf->ref->data);
     if(!msh) return NULL;
 
-    meshSubmesh* smsh = getMeshSubmesh(msh, mf->submesh);
+    meshSubmesh* smsh = meshSubmeshGet(msh, mf->submesh);
     if(!smsh) return NULL;
 
     jsonElement* mats = newJsonArray(xmalloc);
@@ -410,11 +410,11 @@ void meshFieldDeserialize(field* f, const jsonElement* elem) {
     jsonElement* pathElem = getJsonAtKey(elem, "mesh");
     const char* path = getJsonString(pathElem);
     if(!path) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Couldn't get mesh path");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Couldn't get mesh path");
     } else {
         mf->ref = meshImport(path);
-        if(!mf->ref) logEvent(WARN, IO, "Couldn't load mesh");
+        if(!mf->ref) eventLog(WARN, IO, "Couldn't load mesh");
     }
 
     mf->submesh = getJsonNumber(
@@ -454,7 +454,7 @@ void materialFieldDeserialize(field* f, const  jsonElement* elem) {
         const char* path = getJsonString(curRef);
         dataRef* ref = materialImport(path);
         if(!ref) {
-            logEvent(WARN, IO, "Couldn't load material at index %lu", count);
+            eventLog(WARN, IO, "Couldn't load material at index %lu", count);
         } else {
             materialBlockSet(block, count, ref);
         }
@@ -479,11 +479,11 @@ void scriptFieldDeserialize(field* f, const  jsonElement* elem) {
     // import data 
     const char* path = getJsonString(elem);
     if(!path) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Couldn't get script path");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Couldn't get script path");
     } else {
         sf->ref = scriptImport(path);
-        if(!sf->ref) logEvent(WARN, IO, "Couldn't load script");
+        if(!sf->ref) eventLog(WARN, IO, "Couldn't load script");
     }
 }
 
@@ -502,8 +502,8 @@ void shaderFieldDeserialize(field* f, const  jsonElement* elem) {
     // get path
     const char* jsonPath = getJsonString(elem);
     if(!jsonPath) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Couldn't get shader path");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Couldn't get shader path");
 
         return;
     }
@@ -516,11 +516,11 @@ void shaderFieldDeserialize(field* f, const  jsonElement* elem) {
     // split path
     char* vert;
     char* frag;
-    splitShaderPath(path, &vert, &frag);
+    shaderPathSplit(path, &vert, &frag);
 
     // import shader 
     sf->ref = shaderImport(vert, frag);
-    if(!sf->ref) logEvent(WARN, IO, "Couldn't load shader");
+    if(!sf->ref) eventLog(WARN, IO, "Couldn't load shader");
 }
 
 jsonElement* rigidBodyFieldSerialize(const field* f) {
@@ -623,8 +623,8 @@ field* deserializeField(jsonElement* elem) {
     // get type
     const char* type = getJsonString(getJsonAtKey(elem, "type"));
     if(!type) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(ERROR, SERIAL, "Unknown field type");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(ERROR, SERIAL, "Unknown field type");
         return NULL;
     }
 
@@ -632,22 +632,22 @@ field* deserializeField(jsonElement* elem) {
     fieldCtor ctor = NULL;
     getFieldVtable(type, &ctor);
     if(!ctor) {
-        logEvent(ERROR, SERIAL, "Unknown field type \"%s\"", type);
+        eventLog(ERROR, SERIAL, "Unknown field type \"%s\"", type);
         return NULL;
     }
 
     // parse field object
     const char* name = getJsonString(getJsonAtKey(elem, "name"));
     if(!name) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(ERROR, SERIAL, "Unknown field name");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(ERROR, SERIAL, "Unknown field name");
         return NULL;
     }
     
     // construct field
     field* fld = ctor(name);
     if(!fld) {
-        logEvent(ERROR, SERIAL, "Couldn't construct field \"%s\"", name);
+        eventLog(ERROR, SERIAL, "Couldn't construct field \"%s\"", name);
         return NULL;
     }
 
@@ -701,17 +701,17 @@ entity* deserializeEntity(jsonElement* elem) {
     // parse entity object
     const char* name = getJsonString(getJsonAtKey(elem, "name"));
     if(!name) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(WARN, SERIAL, "Unknown entity name, defaulting to \"Entity\"");
+        eventLog(WARN, JSON, jsonError());
+        eventLog(WARN, SERIAL, "Unknown entity name, defaulting to \"Entity\"");
         name = "Entity";
     }
-    entity* ent = newEntity(name);
+    entity* ent = entityNew(name);
 
     // call deserializeField for each field
     jsonElement* curField = getJsonHead(getJsonAtKey(elem, "fields"));
     while(curField) {
         field* fld = deserializeField(curField);
-        if(fld) appendField(ent, fld);
+        if(fld) fieldAppend(ent, fld);
 
         curField = getJsonNext(curField);
     }
@@ -720,7 +720,7 @@ entity* deserializeEntity(jsonElement* elem) {
     jsonElement* curChild = getJsonHead(getJsonAtKey(elem, "children"));
     while(curChild) {
         entity* child = deserializeEntity(curChild);
-        if(child) appendChild(ent, child);
+        if(child) childAppend(ent, child);
 
         curChild = getJsonNext(curChild);
     }
@@ -729,14 +729,14 @@ entity* deserializeEntity(jsonElement* elem) {
     return ent;
 }
 
-void serializeEntityFile(const entity* ent, const char* path) { 
+void entityFileSerialize(const entity* ent, const char* path) { 
     // serialize entity to JSON
     jsonElement* obj = serializeEntity(ent);
 
     // open file
     FILE* file = fopen(path, "wb");
     if(!file) {
-        logEvent(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
+        eventLog(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
         freeJsonObject(free, obj);
         return;
     }
@@ -749,22 +749,22 @@ void serializeEntityFile(const entity* ent, const char* path) {
     freeJsonObject(free, obj);
 }
 
-entity* deserializeEntityFile(const char* path) {
+entity* entityFileDeserialize(const char* path) {
     INIT_JUMPS;
 
     // open file
     FILE *f = fopen(path, "rb");
     if(!f) {
-        logEvent(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
+        eventLog(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
         return NULL;
     }
     
     // get file buffer
-    char* buf = slurpBuffer(f);
+    char* buf = bufferSlurp(f);
     fclose(f);
     
     // initialize arena
-    arena a = newArena();
+    arena a = arenaNew();
     deserialArena = &a;
 
     // parse JSON from file
@@ -777,9 +777,9 @@ entity* deserializeEntityFile(const char* path) {
     deserialArena = NULL;
     
     if(!obj) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(ERROR, JSON, "Couldn't parse JSON for entity at \"%s\"", path);
-        freeArena(&a);
+        eventLog(WARN, JSON, jsonError());
+        eventLog(ERROR, JSON, "Couldn't parse JSON for entity at \"%s\"", path);
+        arenaFree(&a);
         free(buf);
 
         return NULL;
@@ -789,7 +789,7 @@ entity* deserializeEntityFile(const char* path) {
     entity* ent = deserializeEntity(obj);
 
     // cleanup
-    freeArena(&a);
+    arenaFree(&a);
     free(buf);
 
     return ent;
@@ -821,15 +821,15 @@ jsonElement* serializeScene(const scene* scn) {
 // deserializes a scene from a JSON element 
 void deserializeScene(scene* scn, const jsonElement* elem) {
     // rewind render scene and set as dirty
-    resetScene(scn);
+    sceneReset(scn);
         
     // free scene children
-    freeEntityChildren(&scn->root);
+    entityChildrenFree(&scn->root);
 
     // parse scene object
     const char* name = getJsonString(getJsonAtKey(elem, "name"));
     if(!name) {
-        logEvent(WARN, SERIAL, "Unknown scene name, defaulting to \"Scene\"");
+        eventLog(WARN, SERIAL, "Unknown scene name, defaulting to \"Scene\"");
         name = "Scene";
     }
 
@@ -840,20 +840,20 @@ void deserializeScene(scene* scn, const jsonElement* elem) {
     // rebuild root
     jsonElement* cur = getJsonHead(getJsonAtKey(elem, "root"));
     while(cur) {
-        appendChild(&scn->root, deserializeEntity(cur));
+        childAppend(&scn->root, deserializeEntity(cur));
 
         cur = getJsonNext(cur);
     }
 }
 
-void serializeSceneFile(const scene* scn, const char* path) {
+void sceneFileSerialize(const scene* scn, const char* path) {
     // serialize scene to JSON
     jsonElement* obj = serializeScene(scn);
 
     // open file
     FILE* file = fopen(path, "wb");
     if(!file) {
-        logEvent(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
+        eventLog(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
         freeJsonObject(free, obj);
         return;
     }
@@ -866,22 +866,22 @@ void serializeSceneFile(const scene* scn, const char* path) {
     freeJsonObject(free, obj);
 }
 
-void deserializeSceneFile(scene* scn, const char* path) {
+void sceneFileDeserialize(scene* scn, const char* path) {
     INIT_JUMPS;
 
     // open file
     FILE *f = fopen(path, "rb");
     if(!f) {
-        logEvent(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
+        eventLog(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
         return;
     } 
     
     // get file buffer
-    char* buf = slurpBuffer(f);
+    char* buf = bufferSlurp(f);
     fclose(f);
 
     // initialize arena
-    arena a = newArena();
+    arena a = arenaNew();
     deserialArena = &a;
 
     // parse JSON from file
@@ -894,9 +894,9 @@ void deserializeSceneFile(scene* scn, const char* path) {
     deserialArena = NULL;
     
     if(!obj) {
-        logEvent(WARN, JSON, jsonError());
-        logEvent(ERROR, JSON, "Couldn't parse JSON for scene at \"%s\"", path);
-        freeArena(&a);
+        eventLog(WARN, JSON, jsonError());
+        eventLog(ERROR, JSON, "Couldn't parse JSON for scene at \"%s\"", path);
+        arenaFree(&a);
         free(buf);
 
         return;
@@ -908,12 +908,12 @@ void deserializeSceneFile(scene* scn, const char* path) {
     deserializeScene(scn, obj);
 
     // cleanup
-    freeArena(&a);
+    arenaFree(&a);
     free(buf);
 
 }
 
-const char* getEntityPath(const char* name) {
+const char* entityPathGet(const char* name) {
     // static path string
     static char path[DAT_PATH_SIZ];
     path[0] = '\0';
@@ -932,7 +932,7 @@ const char* getEntityPath(const char* name) {
     return path;
 }
 
-const char* getScenePath(const char* name) {
+const char* scenePathGet(const char* name) {
     // static path string
     static char path[DAT_PATH_SIZ];
     path[0] = '\0';

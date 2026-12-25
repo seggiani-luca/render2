@@ -143,7 +143,7 @@ const inputKeyName mouseButtonNames[] = {
 // local input state
 inputState localState = {0};
 
-void attachInput(GLFWwindow* gl) {
+void inputAttach(GLFWwindow* gl) {
     glfwSetKeyCallback(gl, inputKeyCallback);
     glfwSetScrollCallback(gl, inputScrollCallback);
     glfwSetCursorPosCallback(gl, inputMouseCallback);

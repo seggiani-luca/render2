@@ -120,7 +120,7 @@ void* texture_import(FILE* file) {
     // load texture
     int hdr = 0;
     if(!textureDecode(new_texture, file, &hdr)) {
-        logEvent(ERROR, IO, "Couldn't parse texture");
+        eventLog(ERROR, IO, "Couldn't parse texture");
         free(new_texture);
         return NULL;
     }

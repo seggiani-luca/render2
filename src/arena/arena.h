@@ -17,15 +17,15 @@ typedef struct {
 } arena;
 
 // allocates a new arena 
-arena newArena();
+arena arenaNew();
 
 // allocates from the arena 
 void* arenaAlloc(arena* a, size_t size);
 
 // resets an arena
-void resetArena(arena* a);
+void arenaReset(arena* a);
 
 // frees an arena
-void freeArena(arena* a);
+void arenaFree(arena* a);
 
 #endif

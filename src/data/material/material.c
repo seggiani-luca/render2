@@ -16,7 +16,7 @@ void* material_import(FILE* file) {
     memset(new_material, 0, sizeof(material));
 
     if(!materialDecode(new_material, file)) {
-        logEvent(ERROR, IO, "Couldn't parse material");
+        eventLog(ERROR, IO, "Couldn't parse material");
         free(new_material);
         return NULL;
     }

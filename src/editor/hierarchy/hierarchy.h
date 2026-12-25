@@ -23,6 +23,6 @@
 // -- scenes
 
 // gets a callback object for a scene hierarchy
-winRenderCallback makeSceneCallback(scene* scn);
+winRenderCallback sceneCallbackMake(scene* scn);
 
 #endif

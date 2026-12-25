@@ -79,7 +79,7 @@ typedef float (*arithmFunc)(float a, float b);
 // pops the next element from a CONS list into a new variable
 #define CONS_NEXT(list, dst, err)           \
     if((list)->type != VAL_CONS) {          \
-        logEvent(ERROR, EXEC, "%s", (err)); \
+        eventLog(ERROR, EXEC, "%s", (err)); \
         throw;                              \
     }                                       \
     value* dst = (list)->cons.car;          \
@@ -88,14 +88,14 @@ typedef float (*arithmFunc)(float a, float b);
 // asserts the end of a CONS list
 #define CONS_END(list, err)                 \
     if((list)->type != VAL_NIL) {           \
-        logEvent(ERROR, EXEC, "%s", (err)); \
+        eventLog(ERROR, EXEC, "%s", (err)); \
         throw;                              \
     }
 
 // appends a value to a CONS list using a tail pointer
 #define CONS_APPEND(arenaPtr, tail, val)                   \
     {                                                      \
-        value* _node = makeCons((arenaPtr), (val), makeNil()); \
+        value* _node = consMake((arenaPtr), (val), nilMake()); \
         *(tail) = _node;                                   \
         (tail) = &_node->cons.cdr;                         \
     }
@@ -103,10 +103,10 @@ typedef float (*arithmFunc)(float a, float b);
 // pops and evaluates the next argument from args
 #define ARG_NEXT(dst, err)                                \
     if(args->type != VAL_CONS) {                          \
-        logEvent(ERROR, EXEC, "%s", (err));               \
+        eventLog(ERROR, EXEC, "%s", (err));               \
         throw;                                            \
     }                                                     \
-    value* dst = evaluateValue(a, env, args->cons.car);   \
+    value* dst = valueEvaluate(a, env, args->cons.car);   \
     args = args->cons.cdr
 
 // pops the next unevaluated argument from args
@@ -118,7 +118,7 @@ typedef float (*arithmFunc)(float a, float b);
 // asserts a value has the expected type
 #define ARG_CHECK(val, expected, err)       \
     if((val)->type != (expected)) {         \
-        logEvent(ERROR, EXEC, "%s", (err)); \
+        eventLog(ERROR, EXEC, "%s", (err)); \
         throw;                              \
     }
 
@@ -131,7 +131,7 @@ typedef float (*arithmFunc)(float a, float b);
  * @param sym null-terminated symbol name
  * @return    newly allocated symbol value
  */
-value* makeSymbol(arena* a, const char* sym);
+value* symbolMake(arena* a, const char* sym);
 
 /**
  * Allocates and initializes a symbol value from a string of known length.
@@ -141,7 +141,7 @@ value* makeSymbol(arena* a, const char* sym);
  * @param len length of the symbol name
  * @return    newly allocated symbol value
  */
-value* makeSymbolN(arena* a, const char* sym, size_t len);
+value* symbolMakeN(arena* a, const char* sym, size_t len);
 
 /**
  * Allocates and initializes a numeric value.
@@ -150,7 +150,7 @@ value* makeSymbolN(arena* a, const char* sym, size_t len);
  * @param val floating-point value to store
  * @return    newly allocated number value
  */
-value* makeNumber(arena* a, float val);
+value* numberMake(arena* a, float val);
 
 /**
  * Allocates and initializes a boolean value.
@@ -159,7 +159,7 @@ value* makeNumber(arena* a, float val);
  * @param val integer representation of the boolean value
  * @return    newly allocated boolean value
  */
-value* makeBool(arena* a, int val);
+value* boolMake(arena* a, int val);
 
 /**
  * Allocates and initializes a string value.
@@ -168,7 +168,7 @@ value* makeBool(arena* a, int val);
  * @param str null-terminated string to store
  * @return    newly allocated string value
  */
-value* makeString(arena* a, const char* str);
+value* stringMake(arena* a, const char* str);
 
 /**
  * Allocates and initializes a CONS pair.
@@ -178,7 +178,7 @@ value* makeString(arena* a, const char* str);
  * @param cdr  continuation of the pair
  * @return     newly allocated CONS value
  */
-value* makeCons(arena* a, value* car, value* cdr);
+value* consMake(arena* a, value* car, value* cdr);
 
 /**
  * Allocates and initializes a user-defined function value.
@@ -187,7 +187,7 @@ value* makeCons(arena* a, value* car, value* cdr);
  * @param func function descriptor to store
  * @return     newly allocated function value
  */
-value* makeFunction(arena* a, function* func);
+value* functionMake(arena* a, function* func);
 
 /**
  * Allocates and initializes a native function value.
@@ -196,7 +196,7 @@ value* makeFunction(arena* a, function* func);
  * @param fn native function to store
  * @return   newly allocated native function value
  */
-value* makeNative(arena* a, nativeFn fn);
+value* nativeMake(arena* a, nativeFn fn);
 
 /**
  * Creates a nil value. This doesn't require an allocation. There is only one
@@ -205,7 +205,7 @@ value* makeNative(arena* a, nativeFn fn);
  *
  * @return nil value
  */
-value* makeNil();
+value* nilMake();
 
 /**
  * Creates a custom, engine-specific value.
@@ -215,7 +215,7 @@ value* makeNil();
  * @param val  value of custom value, should fit in an uintptr_t 
  * @return newly allocated custom value
  */
-value* makeCustom(arena* a, int type, uintptr_t val);
+value* customMake(arena* a, int type, uintptr_t val);
 
 // -- sugar
 
@@ -226,7 +226,7 @@ value* makeCustom(arena* a, int type, uintptr_t val);
  * @param list list of statements to evaluate sequentially
  * @return     newly allocated begin expression
  */
-value* makeBegin(arena* a, value* list);
+value* beginMake(arena* a, value* list);
 
 // -- evaluating
 
@@ -247,7 +247,7 @@ int isTrue(value* val);
  * @param args list of arguments passed to the function
  * @return     result of the function application
  */
-value* applyFunction(arena* a, environment* env, function func, value* args);
+value* functionApply(arena* a, environment* env, function func, value* args);
 
 /**
  * Evaluates a symbol by looking it up in the current environment.
@@ -257,7 +257,7 @@ value* applyFunction(arena* a, environment* env, function func, value* args);
  * @param val symbol value to evaluate
  * @return    resolved value
  */
-value* evaluateSymbol(
+value* symbolEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env,
     value* val
@@ -271,7 +271,7 @@ value* evaluateSymbol(
  * @param val number value to evaluate
  * @return    evaluated value
  */
-value* evaluateNumber(
+value* numberEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -285,7 +285,7 @@ value* evaluateNumber(
  * @param val boolean value to evaluate
  * @return    evaluated value
  */
-value* evaluateBool(
+value* boolEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -299,7 +299,7 @@ value* evaluateBool(
  * @param val string value to evaluate
  * @return    evaluated value
  */
-value* evaluateString(
+value* stringEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -313,7 +313,7 @@ value* evaluateString(
  * @param val list value to evaluate
  * @return    result of the evaluation
  */
-value* evaluateList(arena* a, environment* env, value* val);
+value* listEvaluate(arena* a, environment* env, value* val);
 
 /**
  * Evaluates a user-defined function value.
@@ -323,7 +323,7 @@ value* evaluateList(arena* a, environment* env, value* val);
  * @param val function value to evaluate
  * @return    evaluated value
  */
-value* evaluateFunction(
+value* functionEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -337,7 +337,7 @@ value* evaluateFunction(
  * @param val native function value to evaluate
  * @return    evaluated value
  */
-value* evaluateNative(
+value* nativeEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -351,7 +351,7 @@ value* evaluateNative(
  * @param val nil value to evaluate
  * @return    evaluated value
  */
-value* evaluateNil(
+value* nilEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -365,6 +365,6 @@ value* evaluateNil(
  * @param val value to evaluate
  * @return    result of the evaluation
  */
-value* evaluateValue(arena* a, environment* env, value* val);
+value* valueEvaluate(arena* a, environment* env, value* val);
 
 #endif

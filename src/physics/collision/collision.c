@@ -1,13 +1,13 @@
 #include "collision.h"
 #include "../physics.h"
-#include "polytope.h"
+#include "../geometry/polytope.h"
 #include "../../exception/exception.h"
 #include <math.h>
 #include <string.h>
 
 // -- buffer
 
-int addCollisionEvent(
+int collisionEventAdd(
     collisionEventBuffer* buf,
     physicsEntity* a,
     physicsEntity* b,
@@ -32,7 +32,7 @@ int addCollisionEvent(
     return 1;    
 }
 
-collisionEvent* pollCollisionEvent(collisionEventBuffer* buf) {
+collisionEvent* collisionEventPoll(collisionEventBuffer* buf) {
     if(!buf) return NULL;
 
     static size_t idx = 0;
@@ -46,14 +46,14 @@ collisionEvent* pollCollisionEvent(collisionEventBuffer* buf) {
     return &buf->buf[idx++];
 }
 
-void resetCollisionEvents(collisionEventBuffer* buf) {
+void collisionEventsReset(collisionEventBuffer* buf) {
     if(!buf) return;    
 
     // reset it
     buf->top = 0;
 }
 
-void freeCollisionEvents(collisionEventBuffer* buf) {
+void collisionEventsFree(collisionEventBuffer* buf) {
     free(buf->buf);
 }
 
@@ -278,10 +278,78 @@ int collisionMapRemove(collisionMap* map, uint32_t idA, uint32_t idB) {
     return 0;
 }
 
+collision* collisionMapPoll(collisionMap* map, size_t* idx) {
+	while(*idx < map->collisionCapacity) {
+		(*idx)++;
+		if(map->collisions[*idx].active != COLLISION_ACTIVE) continue;
+
+		return &map->collisions[*idx];
+	}
+
+	return NULL;
+}
+
 // -- manifolds
 
-void updateCollisionManifolds(collisionEvent* ev, collisionMap* map) {
-	// TODO me
+// initializes new contact from collision event 
+static void initializeContact(contact* cont, collisionEvent* ev) {
+	*cont = (contact){0};
+
+	// the easy part
+	cont->point = ev->hit.point;
+	cont->normal = ev->hit.normal;
+	cont->penetration = ev->hit.penetration;
+
+	// get radii
+	cont->radiusA = ev->a->rigidbody
+		? vecSub3(ev->hit.point, ev->a->rigidbody->position)
+		: (float3){0};
+
+	cont->radiusB = ev->b->rigidbody
+		? vecSub3(ev->hit.point, ev->b->rigidbody->position)
+		: (float3){0};
+}
+
+// initializes new collision from collision event 
+static void initializCollision(collision* coll, collisionEvent* ev) {
+	*coll = (collision){0};
+
+    // get inverted masses
+    coll->invMassA = ev->a->rigidbody
+        ? 1.0f / ev->a->rigidbody->mass
+        : 0.0f;
+    coll->invMassB = ev->b->rigidbody
+        ? 1.0f / ev->b->rigidbody->mass
+        : 0.0f;
+
+	// get inverted inertia tensors in world space
+	coll->invInertiaA = ev->a->rigidbody
+		? inertiaTensorToWorld(
+			ev->a->rigidbody->inverseInertiaTensor,
+			ev->a->rigidbody->orientation
+		)
+		: (mat3){0};
+	coll->invInertiaB = ev->b->rigidbody
+		? inertiaTensorToWorld(
+			ev->b->rigidbody->inverseInertiaTensor,
+			ev->b->rigidbody->orientation
+		)
+		: (mat3){0};
+}
+
+void updateCollisionManifold(collisionEvent* ev, collisionMap* map) {
+	// get contact from collision event
+	contact cont;
+	initializeContact(&cont, ev);
+
+	// find targeted collision, if one exists
+	collision* prev = collisionMapGet(map, ev->a->id, ev->b->id);
+
+	if(prev) {
+		// collision already existed, handle it
+	} else {
+		// collision didn't already exist
+	}
 }
 
 // -- primitives
@@ -395,7 +463,7 @@ int collideBoxMesh(void* av, void* bv, collisionHit* result) {
     obb* a = av;
     meshCollider* b = bv;
 
-    // TODO mesh bvh
+    // TODO (medium priority) mesh bvh
 
     return 1;
 }
@@ -417,7 +485,7 @@ int collideEllipsoidMesh(void* av, void* bv, collisionHit* result) {
     ellipsoid* a = av;
     meshCollider* b = bv;
     
-    // TODO mesh bvh
+    // TODO (medium priority) mesh bvh
 
     return 1;
 }
@@ -426,7 +494,7 @@ int collideMeshMesh(void* av, void* bv, collisionHit* result) {
     meshCollider* a = av;
     meshCollider* b = bv;
 
-    // TODO mesh bvh
+    // TODO (medium priority) mesh bvh
     
     return 1;
 }
@@ -434,20 +502,20 @@ int collideMeshMesh(void* av, void* bv, collisionHit* result) {
 // -- raycast
 
 int raycastBox(ray* r, obb* box, rayHit* hit) {
-    // TODO all of me
+    // TODO (medium priority) all of me
 }
 
 int raycastEllipsoid(ray* r, ellipsoid* ellipsoid, rayHit* hit) {
-    // TODO all of me
+    // TODO (medium priority) all of me
 }
 
 int raycastMesh(ray* r, meshCollider* mesh, rayHit* hit) {
-    // TODO all of me
+    // TODO (medium priority) all of me
 }
 
 // -- scene
 
-void doEntityCollision(
+void entityCollisionDo(
     spatialIndex* index,
     collisionEventBuffer* buf,
     physicsEntity* ent
@@ -480,7 +548,7 @@ void doEntityCollision(
 
         // append collision event
         if(neg) hit.normal = vecNeg3(hit.normal);
-        addCollisionEvent(buf, ent, cur, hit);
+        collisionEventAdd(buf, ent, cur, hit);
     }
 }
 
@@ -524,7 +592,7 @@ void updateEntityCollisionTransform(physicsEntity* pent) {
     col->global = aabbToWorld(col->localBounds, transform);
 }
 
-void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm) {
+void entityCollisionPrecompute(physicsEntity* pent, meshSubmesh* sm) {
     // consult cache, on miss recompute
     colliderKey newKey = (colliderKey){
         .submesh = sm,

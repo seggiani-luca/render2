@@ -7,7 +7,7 @@
 void scriptPrint(void* dat) {
     script* scr = (script*)dat;
     printf("Script:");
-    printValue(scr->ctx->root);
+    valuePrint(scr->ctx->root);
 }
 
 void* script_import(FILE* file) {
@@ -16,18 +16,18 @@ void* script_import(FILE* file) {
     memset(new_script, 0, sizeof(script));
     
     // load buffer      
-    new_script->buf = slurpBufferPreprocess(file);
+    new_script->buf = bufferSlurpPreprocess(file);
     if(!new_script->buf) {
-        logEvent(ERROR, IO, "Couldn't load script");
+        eventLog(ERROR, IO, "Couldn't load script");
         free(new_script->buf);
         return NULL;
     }
 
     // parse script from buffer 
     char* ptr = new_script->buf;
-    new_script->ctx = getScriptContext(&ptr);
+    new_script->ctx = scriptContextGet(&ptr);
     if(!new_script->ctx) {
-        logEvent(ERROR, LISP, "Couldn't load script");
+        eventLog(ERROR, LISP, "Couldn't load script");
         free(new_script->buf);
         free(new_script);
         return NULL;
@@ -40,7 +40,7 @@ void script_free(void* dat) {
     if(!dat) return;
 
     script* scr = (script*)dat;
-    freeScriptContext(scr->ctx);
+    scriptContextFree(scr->ctx);
     free(scr->buf);
 
     free(dat);

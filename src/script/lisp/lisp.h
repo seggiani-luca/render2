@@ -215,14 +215,14 @@ typedef struct envFrame envFrame;
  * @param a arena to use for allocations, or NULL to use the heap
  * @return  pointer to the new environment frame
  */
-envFrame* newFrame(arena* a);
+envFrame* frameNew(arena* a);
 
 /**
  * Frees an environment frame and its associated resources.
  *
  * @param frame frame to free
  */
-void freeFrame(envFrame* frame);
+void frameFree(envFrame* frame);
 
 /**
  * Searches an environment frame for an entry.
@@ -231,7 +231,7 @@ void freeFrame(envFrame* frame);
  * @param key   symbol associated with the requested entry
  * @return      matching entry, or NULL if not found
  */
-envEntry* queryFrame(envFrame* frame, const char* key);
+envEntry* frameQuery(envFrame* frame, const char* key);
 
 /**
  * Adds a key-value pair to an environment frame.
@@ -240,7 +240,7 @@ envEntry* queryFrame(envFrame* frame, const char* key);
  * @param key   symbol to associate with the value
  * @param val   value to store
  */
-void addToFrame(envFrame* frame, const char* key, value* val);
+void frameAdd(envFrame* frame, const char* key, value* val);
 
 // -- environments
 
@@ -281,7 +281,7 @@ struct environment {
  * @param env   environment to modify
  * @param frame frame to push
  */
-void pushFrame(environment* env, envFrame* frame);
+void framePush(environment* env, envFrame* frame);
 
 /**
  * Removes the top frame from an environment.
@@ -289,7 +289,7 @@ void pushFrame(environment* env, envFrame* frame);
  * @param env environment to modify
  * @return    removed frame, or NULL if the environment is empty
  */
-envFrame* popFrame(environment* env);
+envFrame* framePop(environment* env);
 
 /**
  * Searches an environment for an entry, starting from the top frame.
@@ -298,7 +298,7 @@ envFrame* popFrame(environment* env);
  * @param key symbol associated with the requested entry
  * @return    matching entry, or NULL if not found
  */
-envEntry* queryEnvironment(environment* env, const char* key);
+envEntry* environmentQuery(environment* env, const char* key);
 
 // forward declaration for initEnvironment
 typedef struct scriptContext scriptContext;
@@ -308,14 +308,14 @@ typedef struct scriptContext scriptContext;
  *
  * @param scr script context whose environment to initialize
  */
-void initEnvironment(scriptContext* scr);
+void environmentInit(scriptContext* scr);
 
 /**
  * Frees an environment and its associated resources.
  *
  * @param env environment to free
  */
-void freeEnvironment(environment* env);
+void environmentFree(environment* env);
 
 // -- scripts
 
@@ -351,14 +351,14 @@ struct scriptContext {
  * @param buf pointer to the script buffer
  * @return    allocated script context, or NULL on failure
  */
-scriptContext* getScriptContext(char** buf);
+scriptContext* scriptContextGet(char** buf);
 
 /**
  * Frees a script context and its associated resources.
  *
  * @param scr script context to free
  */
-void freeScriptContext(scriptContext* scr);
+void scriptContextFree(scriptContext* scr);
 
 // -- debug printing
 
@@ -372,21 +372,21 @@ void freeScriptContext(scriptContext* scr);
  *
  * @param val value to print
  */
-void printValue(value* val);
+void valuePrint(value* val);
 
 /**
  * Pretty-prints a value using the configured CONS list limit.
  *
  * @param val value to print
  */
-void prettyPrintValue(value* val);
+void valuePrettyPrint(value* val);
 
 /**
  * Prints all entries in an environment.
  *
  * @param env environment to print
  */
-void printEnvironment(environment* env);
+void environmentPrint(environment* env);
 
 // -- evaluating
 
@@ -396,7 +396,7 @@ void printEnvironment(environment* env);
  *
  * @param scr script context to rewind
  */
-void rewindScript(scriptContext* scr);
+void scriptRewind(scriptContext* scr);
 
 /**
  * Evaluates the complete script.
@@ -404,7 +404,7 @@ void rewindScript(scriptContext* scr);
  * @param scr script context to evaluate
  * @return    result of the evaluation
  */
-value* evaluateScript(scriptContext* scr);
+value* scriptEvaluate(scriptContext* scr);
 
 /**
  * Looks up and evaluates a function in a script's environment.
@@ -413,6 +413,6 @@ value* evaluateScript(scriptContext* scr);
  * @param key symbol identifying the function to evaluate
  * @return    result of the function evaluation
  */
-value* evaluateFuncFromScript(scriptContext* scr, const char* key);
+value* scriptEvaluateFunc(scriptContext* scr, const char* key);
 
 #endif

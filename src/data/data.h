@@ -58,26 +58,26 @@ typedef struct {
     };                                         \
                                                \
     dataRef* type##Import(const char* path) {  \
-        return importData(path, &type##Table); \
+        return dataImport(path, &type##Table); \
     }                                          \
                                                \
     void type##Free(type* dat) {               \
-        freeData(dat, &type##Table);           \
+        dataFree(dat, &type##Table);           \
     }
 
 // debug prints a data table
-void printTable(const dataTable* table);
+void dataTablePrint(const dataTable* table);
 
 // queries data table (importing on table miss) and returns value
-dataRef* importData(const char* path, dataTable* table);
+dataRef* dataImport(const char* path, dataTable* table);
 
 // frees an entry of a data table
-void freeData(void* dat, dataTable* table);
+void dataFree(void* dat, dataTable* table);
 
 // frees a data table
-void freeTable(dataTable* table);
+void dataTableFree(dataTable* table);
 
 // frees all data tables
-void freeTables();
+void dataTablesFree();
 
 #endif

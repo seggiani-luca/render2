@@ -31,7 +31,7 @@
                 infoLog                                                           \
             );                                                                    \
             infoLog[strlen(infoLog) - 1] = '\0';                                  \
-            logEvent(ERROR, GLSL, "%s compilation failed: %s", #shader, infoLog); \
+            eventLog(ERROR, GLSL, "%s compilation failed: %s", #shader, infoLog); \
             return 0;                                                             \
         }                                                                         \
 
@@ -51,7 +51,7 @@
                 infoLog                                                        \
             );                                                                 \
             infoLog[strlen(infoLog) - 1] = '\0';                               \
-            logEvent(ERROR, GLSL, "%s linking failed: %s", #program, infoLog); \
+            eventLog(ERROR, GLSL, "%s linking failed: %s", #program, infoLog); \
             return 0;                                                          \
         }                                                                      \
 
@@ -282,10 +282,10 @@ typedef struct {
 } shader;
 
 // resets the texture units
-void resetTexUnit();
+void texUnitReset();
 
 // sends an uniform to the GPU
-void sendUniform(shader* shader, shaderUniform uniform, const void* data);
+void uniformSend(shader* shader, shaderUniform uniform, const void* data);
 
 // -- shaders
 
@@ -300,6 +300,6 @@ dataRef* shaderImport(const char* vert, const char* frag);
 void shaderFree(void* dat);
 
 // splits a shader's path into vert and frag paths
-void splitShaderPath(char* path, char** vert, char** frag);
+void shaderPathSplit(char* path, char** vert, char** frag);
 
 #endif

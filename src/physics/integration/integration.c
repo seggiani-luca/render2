@@ -4,7 +4,7 @@
 
 // -- integration helpers
 
-mat3 computeInertiaTensor(
+mat3 inertiaTensorCompute(
 	meshSubmesh* sm,
 	float mass,
 	colliderShape shape,
@@ -115,7 +115,7 @@ void angularVelocityIntegral(
 
 // -- scene
 
-void applyGravity(physicsEntity* ent) {
+void gravityApply(physicsEntity* ent) {
     // only for dynamics
     if(!ent->rigidbody) return;
 
@@ -124,7 +124,7 @@ void applyGravity(physicsEntity* ent) {
         ent->rigidbody->mass * GRAVITY;
 }
 
-void doVelocityIntegration(physicsEntity* ent) {
+void velocityIntegrationDo(physicsEntity* ent) {
     // only for dynamics
     if(!ent->rigidbody) return;
 
@@ -167,7 +167,7 @@ void doVelocityIntegration(physicsEntity* ent) {
 	);
 }
 
-void doPositionIntegration(physicsEntity* ent) {
+void positionIntegrationDo(physicsEntity* ent) {
     // only for dynamics
     if(!ent->rigidbody) return;
 
@@ -198,7 +198,7 @@ static int rigidBodyKeyEqual(rigidBodyKey a, rigidBodyKey b) {
 		   a.shape == b.shape;
 }
 
-void precomputeEntityIntegration(
+void entityIntegrationPrecompute(
 	physicsEntity* pent,
 	meshSubmesh* sm,
 	colliderShape shape
@@ -233,7 +233,7 @@ void precomputeEntityIntegration(
     pent->rigidbody->key = newKey;
 
     // setup inertia tensor
-    mat3 inertiaTensor = computeInertiaTensor(
+    mat3 inertiaTensor = inertiaTensorCompute(
 		sm,
 		pent->rigidbody->mass,
 		shape,

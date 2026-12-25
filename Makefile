@@ -16,7 +16,7 @@ LIB_OUT_C := $(subst $(LIB), $(OUT), $(LIB_C:.c=.o))
 C := gcc
 L := gcc
 CFLAGS_STRICT := -Wall -Wextra -Wno-missing-braces
-CFLAGS := -g -Ilib
+CFLAGS := -g -Ilib -Isrc -MMD -MP
 LFLAGS := -lglfw -lGL -lm 
 OFLAGS := -fsanitize=address
 SUPP := LSAN_OPTIONS=suppressions=tst/lsan.supp

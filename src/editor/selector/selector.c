@@ -64,7 +64,7 @@ void dataselGui(window* win) {
     // get context
     dataselGuiContext* dCtx = (dataselGuiContext*)guiInit(win);
     if(!dCtx) {
-        logEvent(WARN, GUI, guiError());
+        eventLog(WARN, GUI, guiError());
         return;
     }
     guiContext* ctx = &dCtx->gui;
@@ -104,8 +104,8 @@ void dataselGui(window* win) {
         WIN_WIDTH - IMPORT_OFF - 1 GUI_PAD, GUI_TXT_HEIGHT + 2 GUI_PAD
     }, ICO_NUFILE, "Import")) {
         // import data
-        if((*dCtx->ref)) freeData((*dCtx->ref)->data, tab);
-        *dCtx->ref = importData(path, tab);
+        if((*dCtx->ref)) dataFree((*dCtx->ref)->data, tab);
+        *dCtx->ref = dataImport(path, tab);
         
         // update original context
         orig->in.dataSet = 1;
@@ -133,8 +133,8 @@ void dataselGui(window* win) {
             strcpy(path, cur->path);
 
             // use this reference
-            if((*dCtx->ref)) freeData((*dCtx->ref)->data, tab);
-            *dCtx->ref = importData(path, tab);
+            if((*dCtx->ref)) dataFree((*dCtx->ref)->data, tab);
+            *dCtx->ref = dataImport(path, tab);
         
             // update original context
             orig->in.dataSet = 1;
@@ -161,7 +161,7 @@ void shaderselGui(window* win) {
     // get context
     shaderselGuiContext* dCtx = (shaderselGuiContext*)guiInit(win);
     if(!dCtx) {
-        logEvent(WARN, GUI, guiError());
+        eventLog(WARN, GUI, guiError());
         return;
     }
     guiContext* ctx = &dCtx->gui;
@@ -243,7 +243,7 @@ void shaderselGui(window* win) {
             // split path
             char* vert;
             char* frag;
-            splitShaderPath(path, &vert, &frag);
+            shaderPathSplit(path, &vert, &frag);
 
             // use this reference
             if((*dCtx->ref)) shaderFree((*dCtx->ref)->data);
@@ -274,7 +274,7 @@ void pathselGui(window* win) {
     // get context
     pathselGuiContext* pCtx = (pathselGuiContext*)guiInit(win);
     if(!pCtx) {
-        logEvent(WARN, GUI, guiError());
+        eventLog(WARN, GUI, guiError());
         return;
     }
     guiContext* ctx = &pCtx->gui;
@@ -406,7 +406,7 @@ void pathselGui(window* win) {
 
 // -- callbacks
 
-winRenderCallback makeDataselCallback(
+winRenderCallback dataselCallbackMake(
     dataRef** ref,
     dataTable* tab,
     guiContext* orig
@@ -428,7 +428,7 @@ winRenderCallback makeDataselCallback(
     };
 }
 
-winRenderCallback makeShaderselCallback(dataRef** ref, guiContext* orig) {
+winRenderCallback shaderselCallbackMake(dataRef** ref, guiContext* orig) {
     // initialize context
     shaderselGuiContext* dCtx = xmalloc(sizeof(shaderselGuiContext));
     dCtx->gui.win = NULL;
@@ -456,7 +456,7 @@ void freePathsel(void* vCtx) {
     guiFree(vCtx);
 }
 
-winRenderCallback makePathselCallback(
+winRenderCallback pathselCallbackMake(
     char* path,
     guiContext* orig,
     char* curPath
@@ -512,7 +512,7 @@ int dataGui(
             DATASEL_WIDTH,
             DATASEL_HEIGHT,
             "Select Data",
-            makeDataselCallback(ref, tab, ctx),
+            dataselCallbackMake(ref, tab, ctx),
             NULL,
             0
         ));
@@ -552,7 +552,7 @@ int shaderGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val) {
             DATASEL_WIDTH,
             DATASEL_HEIGHT,
             "Select Data",
-            makeShaderselCallback(ref, ctx),
+            shaderselCallbackMake(ref, ctx),
             NULL,
             0
         ));
@@ -579,7 +579,7 @@ int pathGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val) {
             PATHSEL_WIDTH,
             PATHSEL_HEIGHT,
             "Select File",
-            makePathselCallback(val, ctx, DATA_DIR),
+            pathselCallbackMake(val, ctx, DATA_DIR),
             NULL,
             0
         ));

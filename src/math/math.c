@@ -107,7 +107,7 @@ float3 vecCross3(float3 v1, float3 v2) {
         return r;                                                       \
     }                                                                   \
                                                                         \
-    mat##n makeMat##n(float f[n * n]) {                                 \
+    mat##n matMake##n(float f[n * n]) {                                 \
         mat##n m;                                                       \
         for(int i = 0; i < n; i++) for(int j = 0; j < n; j++)           \
             m.col[j].dat[i] = f[i * n + j];                             \
@@ -183,7 +183,7 @@ mat2 matInv2(mat2 m) {
     float det = matDet2(m);
     if(fabsf(det) < EPSILON) return (mat2){0};
 
-    return matDivSca2(makeMat2((float[4]) {
+    return matDivSca2(matMake2((float[4]) {
          m.d, -m.b,
         -m.c,  m.a
     }), det);
@@ -199,7 +199,7 @@ mat3 matInv3(mat3 m) {
     float det = matDet3(m);
     if(fabsf(det) < EPSILON) return (mat3){0};
     
-    return matDivSca3(makeMat3((float[9]){
+    return matDivSca3(matMake3((float[9]){
          m.e * m.i - m.f * m.h,
         -m.b * m.i + m.c * m.h,
          m.b * m.f - m.c * m.e,
@@ -216,10 +216,10 @@ mat3 matInv3(mat3 m) {
 
 float matDet4(mat4 m) {
     mat3 a, b, c, d;
-    a = makeMat3((float[9]){m.f,m.g,m.h, m.j,m.k,m.l, m.n,m.o,m.p});
-    b = makeMat3((float[9]){m.e,m.g,m.h, m.i,m.k,m.l, m.m,m.o,m.p});
-    c = makeMat3((float[9]){m.e,m.f,m.h, m.i,m.j,m.l, m.m,m.n,m.p});
-    d = makeMat3((float[9]){m.e,m.f,m.g, m.i,m.j,m.k, m.m,m.n,m.o});
+    a = matMake3((float[9]){m.f,m.g,m.h, m.j,m.k,m.l, m.n,m.o,m.p});
+    b = matMake3((float[9]){m.e,m.g,m.h, m.i,m.k,m.l, m.m,m.o,m.p});
+    c = matMake3((float[9]){m.e,m.f,m.h, m.i,m.j,m.l, m.m,m.n,m.p});
+    d = matMake3((float[9]){m.e,m.f,m.g, m.i,m.j,m.k, m.m,m.n,m.o});
 
     return m.a * matDet3(a)
          - m.b * matDet3(b)
@@ -408,7 +408,7 @@ float3 quatRotate(quat q, float3 v) {
 }
 
 mat3 quatToMat3(quat q) {
-    return makeMat3((float[9]){
+    return matMake3((float[9]){
         1.0f - 2.0f * (q.y * q.y + q.z * q.z), 2.0f * (q.x * q.y - q.w * q.z),        2.0f * (q.x * q.z + q.w * q.y), 
         2.0f * (q.x * q.y + q.w * q.z),        1.0f - 2.0f * (q.x * q.x + q.z * q.z), 2.0f * (q.y * q.z - q.w * q.x),
         2.0f * (q.x * q.z - q.w * q.y),        2.0f * (q.y * q.z + q.w * q.x),        1.0f - 2.0f * (q.x * q.x + q.y * q.y)

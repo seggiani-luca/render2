@@ -58,7 +58,7 @@ typedef struct scene scene;
 typedef struct materialBlock materialBlock;
 
 // gets a callback object for scene rendering 
-winRenderCallback makeRenderCallback(scene* scn);
+winRenderCallback renderCallbackMake(scene* scn);
 
 // -- objects
 
@@ -87,10 +87,10 @@ typedef struct {
 } camera;
 
 // gets camera field of view from parameters
-float getCameraFov(camera* cam);
+float cameraFovGet(camera* cam);
 
 // gets camera exposure from parameters
-float getCameraExposure(camera* cam);
+float cameraExposureGet(camera* cam);
 
 // definition of atmosphere 
 typedef struct {
@@ -159,18 +159,18 @@ typedef struct {
 } renderScene;
 
 // creates rendering view of a scene
-void newRenderScene(scene* scn);
+void renderSceneNew(scene* scn);
 
 // updates rendering view of a scene
-void updateRenderScene(scene* scn);
+void renderSceneUpdate(scene* scn);
 
 // resets rendering view of a scene
-void resetRenderScene(scene* scn);
+void renderSceneReset(scene* scn);
 
 // frees rendering view of a scene
-void freeRenderScene(scene* scn);
+void renderSceneFree(scene* scn);
 
 // prints rendering view of a scene
-void printRenderScene(scene* scn);
+void renderScenePrint(scene* scn);
 
 #endif

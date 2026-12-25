@@ -8,9 +8,9 @@
 #define GIZMO_FRAG_PATH "dat/shader/internal/gizmo_frag.glsl"
 
 // draws scene gizmos
-void drawGizmos(mat4 view, mat4 proj);
+void gizmosDraw(mat4 view, mat4 proj);
 
 // frees scene gizmos
-void freeGizmo();
+void gizmoFree();
 
 #endif

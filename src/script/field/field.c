@@ -6,7 +6,7 @@
 // macro for numeric field get / set
 #define NUM_FIELD_IMPL(type, errName)                               \
     value* type##FieldGet(arena* a, const field* f) {               \
-        return makeNumber(a, ((type##Field*)f)->val);               \
+        return numberMake(a, ((type##Field*)f)->val);               \
     }                                                               \
     void type##FieldSet(field* f, const value* val) {               \
         ARG_CHECK(val, VAL_NUMBER, errName " conversion requires number"); \
@@ -17,7 +17,7 @@ NUM_FIELD_IMPL(int, "Integer")
 NUM_FIELD_IMPL(float, "Float")
 
 value* stringFieldGet(arena* a, const field* f) {
-    return makeString(a, ((stringField*)f)->str);
+    return stringMake(a, ((stringField*)f)->str);
 }
 
 void stringFieldSet(field* f, const value* val) {
@@ -38,7 +38,7 @@ value* vectorGet(arena* a, void* vec, int n) {
     float* values = vec;
 
     for(int i = 0; i < n; i++) {
-        CONS_APPEND(a, tail, makeNumber(a, values[i]));
+        CONS_APPEND(a, tail, numberMake(a, values[i]));
     }
 
     return list;
@@ -53,7 +53,7 @@ void vectorSet(void* vec, int n, const value* val) {
 
     for(int i = 0; i < n; i++) {
         if(val->type != VAL_CONS) {
-            logEvent(ERROR, EXEC, "Vector requires %d elements", n);
+            eventLog(ERROR, EXEC, "Vector requires %d elements", n);
             throw;
         }
 
@@ -65,7 +65,7 @@ void vectorSet(void* vec, int n, const value* val) {
     }
 
     if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Vector must contain exactly %d elements", n);
+        eventLog(ERROR, EXEC, "Vector must contain exactly %d elements", n);
         throw;
     }
 }
@@ -101,7 +101,7 @@ value* matrixGet(arena* a, void* vec, int n) {
         value** colTail = &row;
 
         for(int c = 0; c < n; c++) {
-            CONS_APPEND(a, colTail, makeNumber(a, values[r + c * n]));
+            CONS_APPEND(a, colTail, numberMake(a, values[r + c * n]));
         }
 
         CONS_APPEND(a, rowTail, row);
@@ -120,7 +120,7 @@ void matrixSet(void* vec, int n, const value* val) {
     // go through rows
     for(int r = 0; r < n; r++) {
         if(val->type != VAL_CONS) {
-            logEvent(ERROR, EXEC, "Matrix requires %d rows", n);
+            eventLog(ERROR, EXEC, "Matrix requires %d rows", n);
             throw;
         }
 
@@ -129,7 +129,7 @@ void matrixSet(void* vec, int n, const value* val) {
         // go through columns (of row)
         for(int c = 0; c < n; c++) {
             if(row->type != VAL_CONS) {
-                logEvent(ERROR, EXEC, "Matrix requires %d columns", n);
+                eventLog(ERROR, EXEC, "Matrix requires %d columns", n);
                 throw;
             }
 
@@ -141,7 +141,7 @@ void matrixSet(void* vec, int n, const value* val) {
         }
 
         if(row->type != VAL_NIL) {
-            logEvent(ERROR, EXEC, "Matrix must contain exactly %d columns", n);
+            eventLog(ERROR, EXEC, "Matrix must contain exactly %d columns", n);
             throw;
         }
 
@@ -149,7 +149,7 @@ void matrixSet(void* vec, int n, const value* val) {
     }
 
     if(val->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Matrix must contain exactly %d rows", n);
+        eventLog(ERROR, EXEC, "Matrix must contain exactly %d rows", n);
         throw;
     }
 }
@@ -187,10 +187,10 @@ value* transformFieldGet(arena* a, const field* f) {
     value* rot = vectorGet(a, &tf->val.rotation, 4);
     value* scale = vectorGet(a, &tf->val.scale, 3);
 
-    return makeCons(a, pos,
-        makeCons(a,    rot,
-        makeCons(a,    scale,
-        makeNil())));
+    return consMake(a, pos,
+        consMake(a,    rot,
+        consMake(a,    scale,
+        nilMake())));
 }
 
 // helper macro to pop and set a vector member from val
@@ -221,20 +221,20 @@ void transformFieldSet(field* f, const value* val) {
 value* cameraFieldGet(arena* a, const field* f) {
     const cameraField* cf = (const cameraField*)f;
 
-    value* focalLength  = makeNumber(a, cf->val.focalLength);
-    value* iso          = makeNumber(a, cf->val.iso);
-    value* shutterSpeed = makeNumber(a, cf->val.shutterSpeed);
-    value* aperture     = makeNumber(a, cf->val.aperture);
-    value* near         = makeNumber(a, cf->val.nearPlane);
-    value* far          = makeNumber(a, cf->val.farPlane);
+    value* focalLength  = numberMake(a, cf->val.focalLength);
+    value* iso          = numberMake(a, cf->val.iso);
+    value* shutterSpeed = numberMake(a, cf->val.shutterSpeed);
+    value* aperture     = numberMake(a, cf->val.aperture);
+    value* near         = numberMake(a, cf->val.nearPlane);
+    value* far          = numberMake(a, cf->val.farPlane);
 
-    return makeCons(a, focalLength,
-        makeCons(a, iso,
-        makeCons(a, shutterSpeed,
-        makeCons(a, aperture,
-        makeCons(a, near,
-        makeCons(a, far,
-        makeNil()))))));
+    return consMake(a, focalLength,
+        consMake(a, iso,
+        consMake(a, shutterSpeed,
+        consMake(a, aperture,
+        consMake(a, near,
+        consMake(a, far,
+        nilMake()))))));
 }
 
 #define CAMERA_SET(member, label) \
@@ -260,12 +260,12 @@ value* atmosphereFieldGet(arena* a, const field* f) {
     value* sun = vectorGet(a, &af->val.sun, 3);
     value* bg = vectorGet(a, &af->val.background, 3);
 
-    // TODO handle references
+    // TODO (low priority) handle references
 
-    return makeCons(a, amb,
-        makeCons(a,    sun,
-        makeCons(a,    bg,
-        makeNil())));
+    return consMake(a, amb,
+        consMake(a,    sun,
+        consMake(a,    bg,
+        nilMake())));
 }
 
 void atmosphereFieldSet(field* f, const value* val) {
@@ -275,7 +275,7 @@ void atmosphereFieldSet(field* f, const value* val) {
     FIELD_SET_VEC(&af->val.sun,        3, "Atmosphere requires sun");
     FIELD_SET_VEC(&af->val.background, 3, "Atmosphere requires background");
 
-    // TODO handle references
+    // TODO (low priority) handle references
 
     CONS_END(val, "Atmosphere must contain exactly 3 elements");
 }
@@ -284,83 +284,83 @@ value* textureFieldGet(arena* a, const field* f) {
     (void)a;
     (void)f;
 
-    // TODO handle references
-    return makeNil();
+    // TODO (low priority) handle references
+    return nilMake();
 }
 
 void textureFieldSet(field* f, const value* val) {
     (void)f;
     (void)val;
     
-    // TODO handle references
+    // TODO (low priority) handle references
 }
 
 value* meshFieldGet(arena* a, const field* f) {
     (void)a;
     (void)f;
     
-    // TODO handle references AND submesh index
-    return makeNil();
+    // TODO (low priority) handle references AND submesh index
+    return nilMake();
 }
 
 void meshFieldSet(field* f, const value* val) {
     (void)f;
     (void)val;
     
-    // TODO handle references AND submesh index
+    // TODO (low priority) handle references AND submesh index
 }
 
 value* materialFieldGet(arena* a, const field* f) {
     (void)a;
     (void)f;
     
-    // TODO handle blocks 
-    return makeNil();
+    // TODO (low priority) handle blocks 
+    return nilMake();
 }
 
 void materialFieldSet(field* f, const value* val) {
     (void)f;
     (void)val;
     
-    // TODO handle blocks 
+    // TODO (low priority) handle blocks 
 }
 
 value* scriptFieldGet(arena* a, const field* f) {
     (void)a;
     (void)f;
     
-    // TODO handle references
-    return makeNil();
+    // TODO (low priority) handle references
+    return nilMake();
 }
 
 void scriptFieldSet(field* f, const value* val) {
     (void)f;
     (void)val;
     
-    // TODO handle references
+    // TODO (low priority) handle references
 }
 
 value* shaderFieldGet(arena* a, const field* f) {
     (void)a;
     (void)f;
     
-    // TODO handle references
-    return makeNil();
+    // TODO (low priority) handle references
+    return nilMake();
 }
 
 void shaderFieldSet(field* f, const value* val) {
     (void)f;
     (void)val;
     
-    // TODO handle references
+    // TODO (low priority) handle references
 }
 
 value* rigidBodyFieldGet(arena* a, const field* f) {
     const rigidBodyField* rbf = (const rigidBodyField*)f;
 
-    value* mass  = makeNumber(a, rbf->val.mass);
+    value* mass  = numberMake(a, rbf->val.mass);
 
-    return makeCons(a, mass, makeNil());
+    return consMake(a, mass, nilMake());
 }
 
 void rigidBodyFieldSet(field* f, const value* val) {
@@ -374,11 +374,11 @@ void rigidBodyFieldSet(field* f, const value* val) {
 value* colliderFieldGet(arena* a, const field* f) {
     const colliderField* colf = (const colliderField*)f;
 
-    value* shape  = makeNumber(a, colf->val.shape);
-    value* skin   = makeNumber(a, colf->val.skin);
+    value* shape  = numberMake(a, colf->val.shape);
+    value* skin   = numberMake(a, colf->val.skin);
 
-    return makeCons(a, shape, makeCons(
-        a, skin, makeNil()));
+    return consMake(a, shape, consMake(
+        a, skin, nilMake()));
 }
 
 void colliderFieldSet(field* f, const value* val) {

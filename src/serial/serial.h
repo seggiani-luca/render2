@@ -140,25 +140,25 @@ void colliderFieldDeserialize(field* f, const jsonElement* elem);
 // -- entities 
 
 // serialize entity to file
-void serializeEntityFile(const entity* ent, const char* path);
+void entityFileSerialize(const entity* ent, const char* path);
 
 // deserialize entity from file
-entity* deserializeEntityFile(const char* path);
+entity* entityFileDeserialize(const char* path);
 
 // -- scenes
 
 // serialize scene to file
-void serializeSceneFile(const scene* scn, const char* path);
+void sceneFileSerialize(const scene* scn, const char* path);
 
 // deserialize scene from file
-void deserializeSceneFile(scene* scn, const char* path);
+void sceneFileDeserialize(scene* scn, const char* path);
 
 // -- paths 
 
 // get default path for entity
-const char* getEntityPath(const char* name);
+const char* entityPathGet(const char* name);
 
 // get default path for scene
-const char* getScenePath(const char* name);
+const char* scenePathGet(const char* name);
 
 #endif

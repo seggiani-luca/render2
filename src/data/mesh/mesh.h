@@ -66,10 +66,10 @@ typedef struct {
 } mesh;
 
 // get submesh of mesh
-meshSubmesh* getMeshSubmesh(mesh* m, int idx);
+meshSubmesh* meshSubmeshGet(mesh* m, int idx);
 
 // get surface of submesh
-meshSurface* getMeshSurface(meshSubmesh* sm, int idx);
+meshSurface* meshSurfaceGet(meshSubmesh* sm, int idx);
 
 // print mesh info
 void meshPrint(void* dat);

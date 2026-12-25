@@ -6,16 +6,18 @@
 
 // typedef for a solver contact
 typedef struct {
+    // point of contact
+    float3 point;
+
+    // normal of contact, A to B
+    float3 normal;
+
+    // penetration amount of contact
+    float penetration;
+
+	// impulse modules
     float normalImpulse;   // normal impulse module
     float3 tangentImpulse; // tangent impulse vector
-
-    // inverse masses
-    float invMassA;
-    float invMassB;
-
-	// inverse inertia tensors (world)
-	mat3 invInertiaA;
-	mat3 invInertiaB;
 
 	// contact radii
 	float3 radiusA;
@@ -29,7 +31,7 @@ typedef struct {
 struct manifold {
 	// contacts
 	contact contacts[MAX_CONTACT_POINTS];
-
+    
 	// number of contacts
 	size_t count;
 };

@@ -88,12 +88,12 @@ int colliderFieldGui(const field* f, guiContext* ctx);
 // -- entities
 
 // gets a callback object for an entity inspector
-winRenderCallback makeEntityCallback(entity* ent);
+winRenderCallback entityCallbackMake(entity* ent);
 
 // changes entity callback
-void changeEntityCallback(window* win, entity* ent);
+void entityCallbackChange(window* win, entity* ent);
 
 // gets entity of entity callback
-entity* getEntityCallback(window* win);
+entity* entityCallbackGet(window* win);
 
 #endif

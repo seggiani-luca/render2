@@ -53,7 +53,7 @@ static int HDRfloats(char* line, float* values, size_t count) {
     }
 
     // consume whitespace and ensure end of line 
-    eatWhitespace(&line);
+    whitespaceEat(&line);
     return *line == '\0';
 }
 
@@ -423,7 +423,7 @@ fail:
     tex->data = NULL;
 
     if(error)
-        logEvent(ERROR, IO, "%s", error);
+        eventLog(ERROR, IO, "%s", error);
 
     return 0;
 }
@@ -623,7 +623,7 @@ fail:
     tex->data = NULL;
 
     if(error)
-        logEvent(ERROR, IO, "%s", error);
+        eventLog(ERROR, IO, "%s", error);
 
     return 0;
 }

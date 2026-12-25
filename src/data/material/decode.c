@@ -13,7 +13,7 @@ static int parseTex(char* line, const char* key, texture** tex, int srgb) {
         // import texture
         dataRef* ref = textureImport(path);
         if(!ref) {
-            logEvent(ERROR, IO, "Couldn't load material texture at %s", path);
+            eventLog(ERROR, IO, "Couldn't load material texture at %s", path);
             return 0;
         } 
 
@@ -43,7 +43,7 @@ static int parseBlendMode(char* line, const char* key, blendMode* out) {
             return 1;
         }
             
-        logEvent(ERROR, IO, "Couldn't parse blend mode %s", mode);
+        eventLog(ERROR, IO, "Couldn't parse blend mode %s", mode);
         return 0;
     }
 
@@ -102,7 +102,7 @@ int materialDecode(material* mat, FILE* file) {
     if (ref) {
         mat->shader = ref->data;
     } else {
-        logEvent(ERROR, IO,
+        eventLog(ERROR, IO,
             "Couldn't load material shader at paths vert: %s, frag: %s",
             vertPath, fragPath);
         return 0;

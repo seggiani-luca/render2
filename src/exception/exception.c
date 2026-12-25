@@ -58,7 +58,7 @@ void printEvent(event* ev) {
         ev->mess);
 }
 
-void logEvent(eventClass clas, eventCategory categ, const char* fmt, ...) {
+void eventLog(eventClass clas, eventCategory categ, const char* fmt, ...) {
     // get current event
     event ev;
 
@@ -82,7 +82,7 @@ void* xmalloc(size_t size) {
     void* ptr = malloc(size);
 
     if(!ptr && size != 0) {
-        logEvent(FATAL, MEMORY, "Memory allocation failed via malloc()");
+        eventLog(FATAL, MEMORY, "Memory allocation failed via malloc()");
         exit(1);
     }
 
@@ -93,7 +93,7 @@ void* xcalloc(size_t count, size_t size) {
     void* ptr = calloc(count, size);
 
     if(!ptr && count != 0 && size != 0) {
-        logEvent(FATAL, MEMORY, "Memory allocation failed via calloc()");
+        eventLog(FATAL, MEMORY, "Memory allocation failed via calloc()");
         exit(1);
     }
 
@@ -104,7 +104,7 @@ void* xrealloc(void* old, size_t size) {
     void* ptr = realloc(old, size);
 
     if(!ptr && size != 0) {
-        logEvent(FATAL, MEMORY, "Memory allocation failed via realloc()");
+        eventLog(FATAL, MEMORY, "Memory allocation failed via realloc()");
         exit(1);
     }
 

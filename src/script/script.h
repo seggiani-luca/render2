@@ -86,18 +86,18 @@ typedef struct {
 } scriptScene;
 
 // creates execution view of a scene
-void newScriptScene(scene* scn);
+void scriptSceneNew(scene* scn);
 
 // updates execution view of a scene
-void updateScriptScene(scene* scn);
+void scriptSceneUpdate(scene* scn);
 
 // resets execution view of a scene
-void resetScriptScene(scene* scn);
+void scriptSceneReset(scene* scn);
 
 // frees execution view of a scene
-void freeScriptScene(scene* scn);
+void scriptSceneFree(scene* scn);
 
 // prints execution view of a scene
-void printScriptScene(scene* scn);
+void scriptScenePrint(scene* scn);
 
 #endif

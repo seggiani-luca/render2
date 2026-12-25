@@ -27,7 +27,7 @@ arenaChunk* newChunk() {
     return chunk;
 }
 
-arena newArena() {
+arena arenaNew() {
     arenaChunk* chunk = newChunk();
 
     return (arena){
@@ -39,7 +39,7 @@ arena newArena() {
 void* arenaAlloc(arena* a, size_t size) {
     // don't allow objets to span chunks
     if(size > ARENA_SIZE_STEP) {
-        logEvent(FATAL, MEMORY, "Arena allocation won't fit in chunk");
+        eventLog(FATAL, MEMORY, "Arena allocation won't fit in chunk");
         exit(1);
     }
 
@@ -63,12 +63,12 @@ void* arenaAlloc(arena* a, size_t size) {
     return a->current->data + offset;
 }
 
-void resetArena(arena* a) {
+void arenaReset(arena* a) {
     a->current = a->first;
     a->current->offset = 0;
 }
 
-void freeArena(arena* a) {
+void arenaFree(arena* a) {
     if(!a) return;
 
     // free chunks

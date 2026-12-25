@@ -10,7 +10,7 @@
 
 // -- data tables 
 
-void printTable(const dataTable* table) {
+void dataTablePrint(const dataTable* table) {
     printf("%-25s %-25s %-25s %s\n", "Address", "Path", "References", "Data");
 
     // go through each table entry
@@ -27,7 +27,7 @@ void printTable(const dataTable* table) {
     }
 }
 
-dataRef* importData(const char* path, dataTable* table) {
+dataRef* dataImport(const char* path, dataTable* table) {
     // query table by path
     dataRef* ref = table->root;
     while(ref) {
@@ -50,7 +50,7 @@ dataRef* importData(const char* path, dataTable* table) {
     // open file file
     FILE* file = fopen(path, "rb");
     if(file == NULL) {
-        logEvent(ERROR, IO, "Couldn't open data file at \"%s\"", path);
+        eventLog(ERROR, IO, "Couldn't open data file at \"%s\"", path);
         free(newRef);
         return NULL;
     }
@@ -58,7 +58,7 @@ dataRef* importData(const char* path, dataTable* table) {
     // import data
     void* data = table->import(file);
     if(data == NULL) {
-        logEvent(ERROR, IO, "Couldn't load data from file at \"%s\"", path);
+        eventLog(ERROR, IO, "Couldn't load data from file at \"%s\"", path);
         fclose(file);
         free(newRef);
         return NULL;
@@ -74,7 +74,7 @@ dataRef* importData(const char* path, dataTable* table) {
     // copy path
     size_t len = strlen(path);
     if(len >= DAT_PATH_SIZ) { 
-        logEvent(ERROR, IO, "Path \"%s\" too long", path);
+        eventLog(ERROR, IO, "Path \"%s\" too long", path);
         free(newRef);
         return NULL;
     }
@@ -88,7 +88,7 @@ dataRef* importData(const char* path, dataTable* table) {
     return newRef; 
 }
 
-void freeData(void* dat, dataTable* table) {
+void dataFree(void* dat, dataTable* table) {
     // only if data is not NULL
     if(!dat) return;
 
@@ -114,7 +114,7 @@ void freeData(void* dat, dataTable* table) {
     }
 }
 
-void freeTable(dataTable* table) {
+void dataTableFree(dataTable* table) {
     // delete each entry
     dataRef* cur = table->root;
     while(cur) {
@@ -128,10 +128,10 @@ void freeTable(dataTable* table) {
     table->root = NULL;
 }
 
-void freeTables() {
-    freeTable(&textureTable);
-    freeTable(&shaderTable);
-    freeTable(&meshTable);
-    freeTable(&materialTable);
-    freeTable(&scriptTable);
+void dataTablesFree() {
+    dataTableFree(&textureTable);
+    dataTableFree(&shaderTable);
+    dataTableFree(&meshTable);
+    dataTableFree(&materialTable);
+    dataTableFree(&scriptTable);
 }

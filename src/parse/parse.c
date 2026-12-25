@@ -12,7 +12,7 @@
 // steps for file buffer increase
 #define BUF_SIZE_STEP 1024
 
-char* slurpBuffer(FILE* f) {
+char* bufferSlurp(FILE* f) {
     // read file size
     fseek(f, 0, SEEK_END);
     long size = ftell(f);
@@ -28,7 +28,7 @@ char* slurpBuffer(FILE* f) {
     return buf;
 }
 
-char* slurpBufferPreprocess(FILE* f) {
+char* bufferSlurpPreprocess(FILE* f) {
     char line[FILE_LINE_SIZ];
     
     size_t capacity = BUF_SIZE_STEP;
@@ -44,19 +44,19 @@ char* slurpBufferPreprocess(FILE* f) {
         int shouldFree = 0;
         if(consume(&ptr, "#include")) {
             // get path
-            eatWhitespace(&ptr);
-            const char* path = readString(&ptr);
+            whitespaceEat(&ptr);
+            const char* path = stringRead(&ptr);
 
             // open file
             FILE* includeFile = fopen(path, "r");
             if(!includeFile) {
-                logEvent(ERROR, IO, "Couldn't load included file %s", path);
+                eventLog(ERROR, IO, "Couldn't load included file %s", path);
                 free(buf);
                 return NULL;
             }
 
             // recursive includes
-            char* includeBuf = slurpBufferPreprocess(includeFile);
+            char* includeBuf = bufferSlurpPreprocess(includeFile);
             fclose(includeFile);
 
             // cleanup
@@ -115,7 +115,7 @@ int isDigit(char* buf) {
     return 0;
 }
 
-void eatWhitespace(char** buf) {
+void whitespaceEat(char** buf) {
     while(buf
        && isWhitespace(**buf)) {
         (*buf)++;
@@ -125,7 +125,7 @@ void eatWhitespace(char** buf) {
 void expect(char** buf, const char* key) {
     int len = strlen(key);
     if(strncmp(*buf, key, len)) {
-        logEvent(ERROR, JSON, "Unexpected token near %.20s", *buf);
+        eventLog(ERROR, JSON, "Unexpected token near %.20s", *buf);
         throw;  
     } 
     
@@ -140,14 +140,14 @@ int consume(char** buf, const char* key) {
     return 1;
 }
 
-const char* readString(char** buf) {
+const char* stringRead(char** buf) {
     // begin string
     expect(buf, "\"");
 
     // find end of string
     char* next = strchr(*buf, '\"');
     if(next == NULL) {
-        logEvent(ERROR, JSON, "Non terminated string near %.20s", *buf);
+        eventLog(ERROR, JSON, "Non terminated string near %.20s", *buf);
         throw;  
     } 
 

@@ -87,22 +87,22 @@ typedef struct  {
 extern ctorTableElement fieldCtorTable[FIELD_CTOR_TABLE_SIZ];
 
 // shortcut for field reading via own method
-void readField(const field* f, void* dst);
+void fieldRead(const field* f, void* dst);
 
 // shortcut for field writing via own method
-void writeField(field* f, const void* src);
+void fieldWrite(field* f, const void* src);
 
 // shortcut for field debug printing via own method
-void printField(const field* f);
+void fieldPrint(const field* f);
 
 // shortcut for field gui rendering via own method
-int guiField(const field* f, guiContext* ctx);
+int fieldGui(const field* f, guiContext* ctx);
 
 // shortcut for field getting via own method
-value* getFieldValue(arena* a, const field* f);
+value* fieldValueGet(arena* a, const field* f);
 
 // shortcut for field setting via own method
-void setFieldValue(field* f, const value* val);
+void fieldValueSet(field* f, const value* val);
 
 // -- integer field
 
@@ -434,58 +434,58 @@ struct entity {
 typedef struct entity entity;
 
 // debug prints an entity
-void printEntity(const entity* e);
+void entityPrint(const entity* e);
 
 // -- lifetime
 
 // creates a new entity
-entity* newEntity(const char* name);
+entity* entityNew(const char* name);
 
 // creates a new renderable and physical entity with default fields
-entity* newGeneralEntity(const char* name);
+entity* generalEntityNew(const char* name);
 
 // creates a new renderable entity with default fields
-entity* newRenderableEntity(const char* name);
+entity* renderableEntityNew(const char* name);
 
 // creates a new physical entity with default fields
-entity* newPhysicalEntity(const char* name);
+entity* physicalEntityNew(const char* name);
 
 // creates a new sun entity with default fields
-entity* newSunEntity(const char* name);
+entity* sunEntityNew(const char* name);
 
 // creates a new camera entity with default fields
-entity* newCameraEntity(const char* name);
+entity* cameraEntityNew(const char* name);
 
 // imports an OBJ file as a decomposed entity hierarchy
-entity* importObjEntity(const char* path);
+entity* objEntityImport(const char* path);
 
 // frees an entity
-void freeEntity(entity* e);
+void entityFree(entity* e);
 
 // frees an entity's children
-void freeEntityChildren(entity* e);
+void entityChildrenFree(entity* e);
 
 // -- fields
 
 // appends a field to an entity
-void appendField(entity* e, void* f);
+void fieldAppend(entity* e, void* f);
 
 // removes first field from an entity, by name
-void removeField(entity* e, const char* name);
+void fieldRemove(entity* e, const char* name);
 
 // gets first field in an entity, by name
-field* getField(const entity* e, const char* name);
+field* fieldGet(const entity* e, const char* name);
 
 // -- hierarchy
 
 // appends a child to an entity
-void appendChild(entity* e, entity* child);
+void childAppend(entity* e, entity* child);
 
 // removes a child from an entity
-void removeChild(entity* e, entity* child);
+void childRemove(entity* e, entity* child);
 
 // moves a child from an entity to another
-void moveChild(entity* e, entity* child);
+void childMove(entity* e, entity* child);
 
 // gets an entity's scene
 scene* ownerScene(entity* e);

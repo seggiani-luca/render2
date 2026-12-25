@@ -197,7 +197,7 @@ typedef struct {
 } inputState;
 
 // attach input callbacks to window
-void attachInput(GLFWwindow* gl);
+void inputAttach(GLFWwindow* gl);
 
 // gets local input state
 inputState* inputGet();

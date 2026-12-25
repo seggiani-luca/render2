@@ -75,7 +75,7 @@ size_t consLen(value *v) {
 
 // -- values
 
-value* makeSymbol(arena* a, const char* sym) {
+value* symbolMake(arena* a, const char* sym) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_SYMBOL;
 
@@ -86,7 +86,7 @@ value* makeSymbol(arena* a, const char* sym) {
     return nu;
 }
 
-value* makeSymbolN(arena* a, const char* sym, size_t len) {
+value* symbolMakeN(arena* a, const char* sym, size_t len) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_SYMBOL;
 
@@ -99,7 +99,7 @@ value* makeSymbolN(arena* a, const char* sym, size_t len) {
 }
 
 
-value* makeNumber(arena* a, float val) {
+value* numberMake(arena* a, float val) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_NUMBER;
     nu->number = val;
@@ -107,7 +107,7 @@ value* makeNumber(arena* a, float val) {
     return nu;
 }
 
-value* makeBool(arena* a, int val) {
+value* boolMake(arena* a, int val) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_BOOL;
     nu->boolean = val;
@@ -115,7 +115,7 @@ value* makeBool(arena* a, int val) {
     return nu;
 }
 
-value* makeString(arena* a, const char* str) {
+value* stringMake(arena* a, const char* str) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_STRING;
     nu->string = str;
@@ -123,7 +123,7 @@ value* makeString(arena* a, const char* str) {
     return nu;
 }
 
-value* makeCons(arena* a, value* car, value* cdr) {
+value* consMake(arena* a, value* car, value* cdr) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_CONS;
     nu->cons.car = car;
@@ -132,7 +132,7 @@ value* makeCons(arena* a, value* car, value* cdr) {
     return nu;
 }
 
-value* makeFunction(arena* a, function* func) {
+value* functionMake(arena* a, function* func) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_FUNCTION;
     nu->func = *func; // by value
@@ -140,7 +140,7 @@ value* makeFunction(arena* a, function* func) {
     return nu;
 }
 
-value* makeNative(arena* a, nativeFn fn) {
+value* nativeMake(arena* a, nativeFn fn) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_NATIVE;
     nu->native = fn; 
@@ -148,7 +148,7 @@ value* makeNative(arena* a, nativeFn fn) {
     return nu;
 }
 
-value* makeNil() {
+value* nilMake() {
     static value nil = {
         .type = VAL_NIL
     };
@@ -156,7 +156,7 @@ value* makeNil() {
     return &nil; 
 }
 
-value* makeCustom(arena* a, int type, uintptr_t val) {
+value* customMake(arena* a, int type, uintptr_t val) {
     value* nu = frAllocate(a, sizeof(value));
     nu->type = VAL_OTHER;
     nu->other.type = type;
@@ -167,11 +167,11 @@ value* makeCustom(arena* a, int type, uintptr_t val) {
 
 // -- sugar
 
-value* makeBegin(arena* a, value* list) {
-    value* begin = makeSymbol(a, "begin");
+value* beginMake(arena* a, value* list) {
+    value* begin = symbolMake(a, "begin");
 
     // make list
-    return makeCons(a, begin, list); 
+    return consMake(a, begin, list); 
 }
 
 // -- parsing
@@ -187,7 +187,7 @@ void eatComments(char** buf) {
     // eat comments if present
     while(**buf && **buf == ';') {
         eatComment(buf);
-        eatWhitespace(buf);
+        whitespaceEat(buf);
     }
 }
 
@@ -200,7 +200,7 @@ value* parseSymbol(arena* a, char** buf) {
     || isWhitespace(**buf)
     || **buf == '('
     || **buf == ')') {
-        logEvent(ERROR, LISP, "Trying to parse invalid symbol");
+        eventLog(ERROR, LISP, "Trying to parse invalid symbol");
         throw;
     }
 
@@ -216,17 +216,17 @@ value* parseSymbol(arena* a, char** buf) {
     // get length 
     size_t len = *buf - start;
 
-    return makeSymbolN(a, start, len);
+    return symbolMakeN(a, start, len);
 }
 
 // parses a list value 
 value* parseList(arena* a, char** buf) {
     // begin list
     expect(buf, "(");
-    eatWhitespace(buf);
+    whitespaceEat(buf);
     
     // check for empty lists (nils)
-    if(consume(buf, ")")) return makeNil();
+    if(consume(buf, ")")) return nilMake();
 
     value* head = NULL;
     value** tail = &head;
@@ -236,19 +236,19 @@ value* parseList(arena* a, char** buf) {
         // get value
         value* val = parseValue(a, buf);
         if(!val) {
-            logEvent(ERROR, LISP, "Malformed CONS near %.20s", *buf);
+            eventLog(ERROR, LISP, "Malformed CONS near %.20s", *buf);
             throw;
         }
 
         // allocate cell
-        value* cell = makeCons(a, val, NULL);
+        value* cell = consMake(a, val, NULL);
 
         // append cell 
         *tail = cell;
         tail = &cell->cons.cdr;
 
         // eat stuff
-        eatWhitespace(buf);
+        whitespaceEat(buf);
         eatComments(buf);
 
         // check for last value 
@@ -256,7 +256,7 @@ value* parseList(arena* a, char** buf) {
     }
 
     // terminate list
-    *tail = makeNil();
+    *tail = nilMake();
 
     return head;
 }
@@ -269,14 +269,14 @@ value* parseNumber(arena* a, char** buf) {
 
     // validate trash reads
     if (end == *buf) {
-        logEvent(ERROR, LISP, "Invalid number in script near %.20s", *buf);
+        eventLog(ERROR, LISP, "Invalid number in script near %.20s", *buf);
         throw;
     }
 
     // advance 
     *buf = end;
 
-    return makeNumber(a, num); 
+    return numberMake(a, num); 
 }
 
 // parses a boolean value 
@@ -289,25 +289,25 @@ value* parseBool(arena* a, char** buf) {
     } else if(consume(buf, "#f")) {
         val = 0;
     } else {
-        logEvent(ERROR, LISP, "Invalid boolean value near %.20s", *buf);
+        eventLog(ERROR, LISP, "Invalid boolean value near %.20s", *buf);
         throw;
     }
 
-    return makeBool(a, val); 
+    return boolMake(a, val); 
 }
 
 // parses a string value
 value* parseString(arena* a, char** buf) {
     // get string
-    const char* str = readString(buf);
+    const char* str = stringRead(buf);
 
-    return makeString(a, str);
+    return stringMake(a, str);
 }
 
 // parses a value
 value* parseValue(arena* a, char** buf) {
     // eat stuff
-    eatWhitespace(buf);
+    whitespaceEat(buf);
     eatComments(buf);
 
     // distinguish value type
@@ -324,15 +324,15 @@ value* parseValue(arena* a, char** buf) {
 
 // -- scripts
 
-scriptContext* getScriptContext(char** buf) {
+scriptContext* scriptContextGet(char** buf) {
     INIT_JUMPS;
 
     // allocate script
     scriptContext* scr = xmalloc(sizeof(scriptContext));
 
     // initialize arenas
-    scr->parseArena = newArena();
-    scr->execArena = newArena();
+    scr->parseArena = arenaNew();
+    scr->execArena = arenaNew();
 
     // parse script
     value* begin = NULL;
@@ -348,7 +348,7 @@ scriptContext* getScriptContext(char** buf) {
             if(!val) break; 
 
             // allocate cell
-            value* cell = makeCons(&scr->parseArena, val, NULL);
+            value* cell = consMake(&scr->parseArena, val, NULL);
 
             // append cell 
             *tail = cell;
@@ -356,17 +356,17 @@ scriptContext* getScriptContext(char** buf) {
         }
 
         // terminate list
-        *tail = makeNil(); 
+        *tail = nilMake(); 
 
         // sugar into a begin block 
-        begin = makeBegin(&scr->parseArena, head);
+        begin = beginMake(&scr->parseArena, head);
 
         // setup script
         scr->root = begin;
     } catch {
-        logEvent(ERROR, LISP, "Couldn't parse script");
-        freeArena(&scr->parseArena);
-        freeArena(&scr->execArena);
+        eventLog(ERROR, LISP, "Couldn't parse script");
+        arenaFree(&scr->parseArena);
+        arenaFree(&scr->execArena);
         free(scr);
         scr = NULL;
     }
@@ -374,23 +374,23 @@ scriptContext* getScriptContext(char** buf) {
     if(!scr) return NULL;
 
     // initialize environment
-    initEnvironment(scr);
+    environmentInit(scr);
 
     // execute script from top level
-    evaluateScript(scr);
+    scriptEvaluate(scr);
 
     return scr;
 }
 
-void freeScriptContext(scriptContext* scr) {
+void scriptContextFree(scriptContext* scr) {
     if(!scr) return;
 
     // free environment
-    freeEnvironment(scr->env);
+    environmentFree(scr->env);
     
     // free arenas
-    freeArena(&scr->parseArena);
-    freeArena(&scr->execArena);
+    arenaFree(&scr->parseArena);
+    arenaFree(&scr->execArena);
 
     free(scr);
 }
@@ -517,17 +517,17 @@ void doPrintValue(value* val, int depth) {
     }
 }
 
-void printValue(value* val) {
+void valuePrint(value* val) {
     doPrintValue(val, -1);
 }
 
-void prettyPrintValue(value* val) {
+void valuePrettyPrint(value* val) {
     doPrintValue(val, 0);
 }
 
 // -- environment frames
 
-envFrame* newFrame(arena* a) {
+envFrame* frameNew(arena* a) {
     // allocate frame
     envFrame* frame = frAllocate(a, sizeof(envFrame));
 
@@ -538,7 +538,7 @@ envFrame* newFrame(arena* a) {
     return frame;
 }
 
-void freeFrame(envFrame* frame) {
+void frameFree(envFrame* frame) {
     if(!frame) return;
 
     // free only if on heap
@@ -560,7 +560,7 @@ void freeFrame(envFrame* frame) {
     free(frame);
 }
 
-envEntry* queryFrame(envFrame* frame, const char* key) {
+envEntry* frameQuery(envFrame* frame, const char* key) {
     // go through all entries
     envEntry* head = frame->root;
     while(head) {
@@ -574,7 +574,7 @@ envEntry* queryFrame(envFrame* frame, const char* key) {
 
 }
 
-void addToFrame(envFrame* frame, const char* key, value* val) {
+void frameAdd(envFrame* frame, const char* key, value* val) {
     // if on heap, make a copy 
     if(!frame->arena) val = copyValue(val);
 
@@ -622,7 +622,7 @@ void printFrame(envFrame* frame) {
     envEntry* head = frame->root;
     while(head) {
         printf("%s:\t", head->key);
-        printValue(head->value);
+        valuePrint(head->value);
         printf("\n");
 
         head = head->next;
@@ -631,7 +631,7 @@ void printFrame(envFrame* frame) {
 
 // -- environments
 
-void pushFrame(environment* env, envFrame* frame) {
+void framePush(environment* env, envFrame* frame) {
     // allocate link
     envLink* link = frAllocate(frame->arena, sizeof(envLink)); 
     
@@ -643,7 +643,7 @@ void pushFrame(environment* env, envFrame* frame) {
     env->root = link;
 }
 
-envFrame* popFrame(environment* env) {
+envFrame* framePop(environment* env) {
     if(!env->root) return NULL;
 
     // extract root 
@@ -659,11 +659,11 @@ envFrame* popFrame(environment* env) {
     return frame;
 }
 
-envEntry* queryEnvironment(environment* env, const char* key) {
+envEntry* environmentQuery(environment* env, const char* key) {
     // go through all frames
     envLink* head = env->root;
     while(head) {
-        envEntry* found = queryFrame(head->frame, key);
+        envEntry* found = frameQuery(head->frame, key);
         if(found) return found;
 
         head = head->next;
@@ -687,22 +687,22 @@ environment* newEnvironment() {
 
 // forward declarations for initEnvironment
 envFrame* initNativeEnvironment();
-value* evaluateValue(arena* a, environment* env, value* val);
+value* valueEvaluate(arena* a, environment* env, value* val);
 
-void initEnvironment(scriptContext* scr) {
+void environmentInit(scriptContext* scr) {
     // allocate environment
     scr->env = newEnvironment();
 
     // push native frame
     envFrame* nativeFrame = initNativeEnvironment();
-    pushFrame(scr->env, nativeFrame);
+    framePush(scr->env, nativeFrame);
 
     // push script frame
-    scr->env->scriptFrame = newFrame(NULL);
-    pushFrame(scr->env, scr->env->scriptFrame);
+    scr->env->scriptFrame = frameNew(NULL);
+    framePush(scr->env, scr->env->scriptFrame);
 }
 
-void freeEnvironment(environment* env) {
+void environmentFree(environment* env) {
     if(!env) return;
 
     // go through all frames 
@@ -716,7 +716,7 @@ void freeEnvironment(environment* env) {
 
         // free frame and link if on heap
         if(!frame->arena) {
-            freeFrame(frame);
+            frameFree(frame);
             free(head);
         }
 
@@ -726,7 +726,7 @@ void freeEnvironment(environment* env) {
     free(env);
 }
 
-void printEnvironment(environment* env) {
+void environmentPrint(environment* env) {
     // go through all frames
     envLink* head = env->root;
     while(head) {
@@ -740,7 +740,7 @@ void printEnvironment(environment* env) {
 
 // helper that cleans the environment for temporary frames
 void cleanEnvironment(environment *env) {
-    while(env->root && env->root->frame->arena) popFrame(env);
+    while(env->root && env->root->frame->arena) framePop(env);
 }
 
 // -- natives
@@ -756,7 +756,7 @@ value* nativeArithm(arena* a, environment* env, value* args, arithmFunc func) {
     ARG_END("Invalid rhs arguments to arithmetic op.");
 
     // make result
-    return makeNumber(a,
+    return numberMake(a,
         func(lhs->number, rhs->number)
     );
 }
@@ -786,7 +786,7 @@ value* nativeRelate(arena* a, environment* env, value* args, relateFunc func) {
     ARG_END("Invalid rhs arguments to relational op.");
 
     // make result
-    return makeBool(a,
+    return boolMake(a,
         func(lhs->number, rhs->number)
     );
 }
@@ -808,7 +808,7 @@ RELATE_NATIVE(NotEqual,     notEqual,     a != b)
     value* native##name(arena* a, environment* env, value* args) { \
         ARG_NEXT(val, predName " requires an argument");       \
         ARG_END(predName " takes exactly one argument");       \
-        return makeBool(a, (cond));                            \
+        return boolMake(a, (cond));                            \
     }
 
 PREDICATE_NATIVE(SymbolP,    "Symbol?",    val->type == VAL_SYMBOL)
@@ -861,13 +861,13 @@ value* nativeEq(arena* a, environment* env, value* args) {
     ARG_END("Invalid rhs arguments to equal");
     
     // make result
-    return makeBool(a, valueEqual(lhs, rhs));
+    return boolMake(a, valueEqual(lhs, rhs));
 }
 
 // definition of native define function
 value* nativeDefine(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Define requires symbol to define");
+        eventLog(ERROR, EXEC, "Define requires symbol to define");
         throw;
     }
 
@@ -883,49 +883,49 @@ value* nativeDefine(arena* a, environment* env, value* args) {
 
         // validate
         if(key->type != VAL_SYMBOL) {
-            logEvent(ERROR, EXEC, "Trying to define a desugared non-symbolic key");
+            eventLog(ERROR, EXEC, "Trying to define a desugared non-symbolic key");
             throw;
         }
 
         // make lambda
-        value* lambdaSym = makeSymbol(a, "lambda");
-        value* lambdaArgs = makeCons(a,
+        value* lambdaSym = symbolMake(a, "lambda");
+        value* lambdaArgs = consMake(a,
             params,
             body
         );
-        value* lambda = makeCons(a,
+        value* lambda = consMake(a,
             lambdaSym,
             lambdaArgs  
         );
 
         // rebuild args
-        args = makeCons(a,
+        args = consMake(a,
             lambda,
-            makeNil()
+            nilMake()
         );
     }
 
     if(key->type != VAL_SYMBOL) {
-        logEvent(ERROR, EXEC, "Trying to define a non-symbolic key");
+        eventLog(ERROR, EXEC, "Trying to define a non-symbolic key");
         throw;
     }
 
     // get definition 
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Define requires symbol definition");
+        eventLog(ERROR, EXEC, "Define requires symbol definition");
         throw;
     }
     if(args->cons.cdr->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Define takes exactly two arguments");
+        eventLog(ERROR, EXEC, "Define takes exactly two arguments");
         throw;
     }
-    value* val = evaluateValue(a, env, args->cons.car);
+    value* val = valueEvaluate(a, env, args->cons.car);
 
     // define
-    addToFrame(env->scriptFrame, key->symbol, val);
+    frameAdd(env->scriptFrame, key->symbol, val);
 
     // return nil
-    return makeNil();
+    return nilMake();
 }
 
 // definition of native lambda function
@@ -935,7 +935,7 @@ value* nativeLambda(
     value* args
 ) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Lambda requires a parameter list");
+        eventLog(ERROR, EXEC, "Lambda requires a parameter list");
         throw;
     }
 
@@ -946,14 +946,14 @@ value* nativeLambda(
     value* head = params;
     while(head->type != VAL_NIL) {
         if(head->type != VAL_CONS) {
-            logEvent(ERROR, EXEC, "Malformed lambda parameter list");
+            eventLog(ERROR, EXEC, "Malformed lambda parameter list");
             throw;
         }
 
         // make sure it's symbol
         value* param = head->cons.car;
         if(param->type != VAL_SYMBOL) {
-            logEvent(ERROR, EXEC, "Lambda parameter is not a symbol");
+            eventLog(ERROR, EXEC, "Lambda parameter is not a symbol");
             throw;
         }
 
@@ -963,7 +963,7 @@ value* nativeLambda(
     // body starts after parameter list
     value* body = args->cons.cdr;
     if(body->type == VAL_NIL) {
-        logEvent(ERROR, EXEC, "Lambda requires a body");
+        eventLog(ERROR, EXEC, "Lambda requires a body");
         throw;
     }
 
@@ -972,21 +972,21 @@ value* nativeLambda(
     func.params = params;
 
     // sugar begin
-    value* begin = makeBegin(a, body);
+    value* begin = beginMake(a, body);
     func.body = begin;
 
     // return function
-    return makeFunction(a, &func);
+    return functionMake(a, &func);
 }
 
 // definition of native begin function
 value* nativeBegin(arena* a, environment* env, value* args) {
     // keep track of last result
-    value* result = makeNil();
+    value* result = nilMake();
 
     // execute all found expressions
     while(args->type == VAL_CONS) {
-        result = evaluateValue(a, env, args->cons.car);
+        result = valueEvaluate(a, env, args->cons.car);
         args = args->cons.cdr;
     }
 
@@ -1016,7 +1016,7 @@ value* nativeList(arena* a, environment* env, value* args) {
     value* result = NULL;
     value** tail = &result;
     while(args->type == VAL_CONS) {
-        value* val = evaluateValue(a, env, args->cons.car);
+        value* val = valueEvaluate(a, env, args->cons.car);
         CONS_APPEND(a, tail, val);
         args = args->cons.cdr;
     }
@@ -1032,7 +1032,7 @@ value* nativeCons(arena* a, environment* env, value* args) {
     ARG_NEXT(second, "Cons requires second argument");
     ARG_END("Cons takes exactly two arguments");
 
-    return makeCons(a, first, second); 
+    return consMake(a, first, second); 
 }
 
 #define PAIR_ACCESS_NATIVE(name, label, field)                  \
@@ -1052,7 +1052,7 @@ value* nativeEval(arena* a, environment* env, value* args) {
     ARG_END("Eval takes exactly one argument");
 
     // actually evaluate
-    return evaluateValue(a, env, val);
+    return valueEvaluate(a, env, val);
 }
 
 // forward declaration for conditionals
@@ -1066,8 +1066,8 @@ value* nativeIf(arena* a, environment* env, value* args) {
     ARG_END("If takes exactly three arguments");
 
     // execute appropiate branch
-    if(isTrue(condition)) return evaluateValue(a, env, branch1);
-    else                  return evaluateValue(a, env, branch2);
+    if(isTrue(condition)) return valueEvaluate(a, env, branch1);
+    else                  return valueEvaluate(a, env, branch2);
 }
 
 #define LOGIC_NATIVE(name, label, shortCond)                    \
@@ -1075,9 +1075,9 @@ value* nativeIf(arena* a, environment* env, value* args) {
         ARG_NEXT_RAW(first,  label " requires first argument");  \
         ARG_NEXT_RAW(second, label " requires second argument"); \
         ARG_END(label " takes exactly two arguments");           \
-        value* firstVal = evaluateValue(a, env, first);          \
+        value* firstVal = valueEvaluate(a, env, first);          \
         if(shortCond) return firstVal;                           \
-        return evaluateValue(a, env, second);                    \
+        return valueEvaluate(a, env, second);                    \
     }
 
 LOGIC_NATIVE(And, "And", !isTrue(firstVal))
@@ -1089,7 +1089,7 @@ value* nativeNot(arena* a, environment* env, value* args) {
     ARG_END("Not takes exactly one argument");
 
     // take the opposite
-    return makeBool(a, !isTrue(val));
+    return boolMake(a, !isTrue(val));
 }
 
 // definition of native cond function
@@ -1111,18 +1111,18 @@ value* nativeCond(arena* a, environment* env, value* args) {
         // evaluate condition (unless else)
         if(condition->type == VAL_SYMBOL
         && strcmp(condition->symbol, "else") == 0) {
-            return evaluateValue(a, env, expressions->cons.car);
+            return valueEvaluate(a, env, expressions->cons.car);
         }
 
-        value* conditionVal = evaluateValue(a, env, condition);
+        value* conditionVal = valueEvaluate(a, env, condition);
 
         if(isTrue(conditionVal))
-            return evaluateValue(a, env, expressions->cons.car);
+            return valueEvaluate(a, env, expressions->cons.car);
     }
 
     ARG_END("Cond requires proper list");
 
-    return makeNil();
+    return nilMake();
 }
 
 #define BRANCH_NATIVE(name, label, cond)                        \
@@ -1130,8 +1130,8 @@ value* nativeCond(arena* a, environment* env, value* args) {
         ARG_NEXT(condition, label " requires condition");        \
         ARG_NEXT_RAW(expression, label " requires expression");  \
         ARG_END(label " takes exactly two arguments");           \
-        if(cond) return evaluateValue(a, env, expression);       \
-        return makeNil();                                        \
+        if(cond) return valueEvaluate(a, env, expression);       \
+        return nilMake();                                        \
     }
 
 BRANCH_NATIVE(When,   "When",    isTrue(condition))
@@ -1216,7 +1216,7 @@ envFrame* initNativeEnvironment() {
         else help = &nativeEntriesHelper[i++];
 #endif
         // get value
-        value* val   = makeNative(NULL, help->fn);
+        value* val   = nativeMake(NULL, help->fn);
 
         // check for existing symbol
         envEntry* existing = head;
@@ -1261,19 +1261,19 @@ int isTrue(value* val) {
     return !fls;
 }
 
-value* evaluateSymbol(
+value* symbolEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env,
     value* val
 ) {
-    envEntry* entry = queryEnvironment(env, val->symbol);
+    envEntry* entry = environmentQuery(env, val->symbol);
     if(entry) return entry->value;
 
-    logEvent(ERROR, EXEC, "Symbol \"%s\" unknown", val->symbol);
+    eventLog(ERROR, EXEC, "Symbol \"%s\" unknown", val->symbol);
     throw;
 }
 
-value* evaluateNumber(
+value* numberEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -1281,7 +1281,7 @@ value* evaluateNumber(
     return val;
 }
 
-value* evaluateBool(
+value* boolEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -1289,7 +1289,7 @@ value* evaluateBool(
     return val;
 }
 
-value* evaluateString(
+value* stringEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -1297,19 +1297,19 @@ value* evaluateString(
     return val;
 }
 
-value* applyFunction(arena* a, environment* env, function func, value* args) {
+value* functionApply(arena* a, environment* env, function func, value* args) {
     // get parameters to bind
     value* params = func.params;
 
     // local environment frame
-    envFrame* local = newFrame(a);
+    envFrame* local = frameNew(a);
 
     // walk function params alongside cdr
     while(params && params->type != VAL_NIL
     &&    args   && args->type   != VAL_NIL) {
         // bind parameter
-        value* arg = evaluateValue(a, env, args->cons.car);
-        addToFrame(local, params->cons.car->symbol, arg);
+        value* arg = valueEvaluate(a, env, args->cons.car);
+        frameAdd(local, params->cons.car->symbol, arg);
 
         // advance
         params = params->cons.cdr;
@@ -1319,46 +1319,46 @@ value* applyFunction(arena* a, environment* env, function func, value* args) {
     // check sizes match
     if((params && params->type != VAL_NIL)
     || (args   && args->type   != VAL_NIL)) {
-        logEvent(ERROR, EXEC, "Wrong number of arguments");
-        freeFrame(local);
+        eventLog(ERROR, EXEC, "Wrong number of arguments");
+        frameFree(local);
         throw;
     }
 
     // push local frame
-    pushFrame(env, local);
+    framePush(env, local);
 
     // apply function
     value* result = NULL;
-    result = evaluateValue(a, env, func.body);
+    result = valueEvaluate(a, env, func.body);
     
     // pop local frame
-    popFrame(env);
+    framePop(env);
     
     return result;
 }
 
-value* evaluateList(arena* a, environment* env, value* val) {
+value* listEvaluate(arena* a, environment* env, value* val) {
     // get function symbol
     value* car = val->cons.car;
 
     // evaluate function symbol
-    value* func = evaluateValue(a, env, car);
+    value* func = valueEvaluate(a, env, car);
     
     // get arguments
     value* args = val->cons.cdr;
 
     // distinguish on callable types
     switch(func->type) {
-        case VAL_FUNCTION: return applyFunction(a, env, func->func, args);
+        case VAL_FUNCTION: return functionApply(a, env, func->func, args);
         case VAL_NATIVE:   return func->native(a, env, args);
         default: break;
     }
 
-    logEvent(ERROR, EXEC, "Trying to call non-callable value");
+    eventLog(ERROR, EXEC, "Trying to call non-callable value");
     throw;
 }
 
-value* evaluateFunction(
+value* functionEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -1366,7 +1366,7 @@ value* evaluateFunction(
     return val;
 }
 
-value* evaluateNative(
+value* nativeEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -1374,7 +1374,7 @@ value* evaluateNative(
     return val;
 }
 
-value* evaluateNil(
+value* nilEvaluate(
     arena* a __attribute__ ((unused)),
     environment* env __attribute__ ((unused)),
     value* val
@@ -1382,55 +1382,55 @@ value* evaluateNil(
     return val;
 }
 
-value* evaluateValue(arena* a, environment* env, value* val) {
+value* valueEvaluate(arena* a, environment* env, value* val) {
     // distinguish value type
     switch(val->type) {
-        case VAL_SYMBOL:   return evaluateSymbol(a, env, val);  
-        case VAL_NUMBER:   return evaluateNumber(a, env, val);  
-        case VAL_BOOL:     return evaluateBool(a, env, val);  
-        case VAL_STRING:   return evaluateString(a, env, val);  
-        case VAL_CONS:     return evaluateList(a, env, val);    
-        case VAL_FUNCTION: return evaluateFunction(a, env, val);
-        case VAL_NATIVE:   return evaluateNative(a, env, val);
-        case VAL_NIL:      return evaluateNil(a, env, val);     
+        case VAL_SYMBOL:   return symbolEvaluate(a, env, val);  
+        case VAL_NUMBER:   return numberEvaluate(a, env, val);  
+        case VAL_BOOL:     return boolEvaluate(a, env, val);  
+        case VAL_STRING:   return stringEvaluate(a, env, val);  
+        case VAL_CONS:     return listEvaluate(a, env, val);    
+        case VAL_FUNCTION: return functionEvaluate(a, env, val);
+        case VAL_NATIVE:   return nativeEvaluate(a, env, val);
+        case VAL_NIL:      return nilEvaluate(a, env, val);     
         default: return NULL;
     }
 }
 
-void rewindScript(scriptContext* scr) {
+void scriptRewind(scriptContext* scr) {
     // reset
-    resetArena(&scr->execArena);
+    arenaReset(&scr->execArena);
     cleanEnvironment(scr->env);
 }
 
-value* evaluateScript(scriptContext* scr) {
+value* scriptEvaluate(scriptContext* scr) {
     INIT_JUMPS;
 
     // evaluate
     value* res = NULL;
     try {
-        res = evaluateValue(&scr->execArena, scr->env, scr->root);
+        res = valueEvaluate(&scr->execArena, scr->env, scr->root);
     } catch {
-        logEvent(ERROR, EXEC, "Error evaluating script, things may break");
+        eventLog(ERROR, EXEC, "Error evaluating script, things may break");
     }
 
     return res;
 }
 
-value* evaluateFuncFromScript(scriptContext* scr, const char* key) {
+value* scriptEvaluateFunc(scriptContext* scr, const char* key) {
     INIT_JUMPS;
     
     // get key 
-    envEntry* entry = queryEnvironment(scr->env, key);
+    envEntry* entry = environmentQuery(scr->env, key);
     if(!entry) {
-        logEvent(WARN, EXEC, "Script doesn't define key \"%s\"", key);
+        eventLog(WARN, EXEC, "Script doesn't define key \"%s\"", key);
         return NULL;
     }
 
     // get function to evaluate
     value* val = entry->value;
     if(val->type != VAL_FUNCTION) {
-        logEvent(ERROR, EXEC, "Script doesn't define key \"%s\" as function",
+        eventLog(ERROR, EXEC, "Script doesn't define key \"%s\" as function",
             key);
         return NULL;
     }
@@ -1438,9 +1438,9 @@ value* evaluateFuncFromScript(scriptContext* scr, const char* key) {
     // call function
     value* res = NULL;
     try {
-        res = applyFunction(&scr->execArena, scr->env, val->func, makeNil());
+        res = functionApply(&scr->execArena, scr->env, val->func, nilMake());
     } catch {
-        logEvent(ERROR, EXEC, "Couldn't apply function \"%s\"", key);
+        eventLog(ERROR, EXEC, "Couldn't apply function \"%s\"", key);
     }
 
     return res;

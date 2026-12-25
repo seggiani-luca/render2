@@ -48,7 +48,7 @@ typedef struct rigidBody rigidBody;
 // -- integration helpers
 
 // computes inertia tensor of rigid body
-mat3 computeInertiaTensor(
+mat3 inertiaTensorCompute(
 	meshSubmesh* sm,
 	float mass,
 	colliderShape shape,
@@ -98,32 +98,16 @@ void angularVelocityIntegral(
 #define GRAVITY 9.81f
 
 // applies gravity to entity
-void applyGravity(physicsEntity* ent);
+void gravityApply(physicsEntity* ent);
 
 // integrates forces into velocities
-void doVelocityIntegration(physicsEntity* ent);
-
-// restitution coefficient for velocity solving
-#define PHYSICS_RESTITUTION 0.1f
-
-// friction coefficient for velocity solving
-#define PHYSICS_FRICTION 0.2f
-
-// collision slop and correction for position solving
-#define POSITION_SLOP 0.005f
-#define POSITION_CORRECTION 0.8f
-
-// max collision solver iterations
-#define SOLVER_MAX_ITERS 4
-
-// resolves collisions on bodies from map
-void doResolveCollisions(collisionMap* map);
+void velocityIntegrationDo(physicsEntity* ent);
 
 // integrates velocities into positions 
-void doPositionIntegration(physicsEntity* ent);
+void positionIntegrationDo(physicsEntity* ent);
 
 // precomputes integration data of a physical entity 
-void precomputeEntityIntegration(
+void entityIntegrationPrecompute(
 	physicsEntity* pent,
 	meshSubmesh* sm,
 	colliderShape shape

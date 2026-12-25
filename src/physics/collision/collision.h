@@ -1,7 +1,7 @@
 #ifndef PHYSICS_COLLISION_H
 #define PHYSICS_COLLISION_H
 
-#include "manifold.h"
+#include "../geometry/manifold.h"
 #include "../../spatial/spatial.h"
 #include "../../data/mesh/mesh.h"
 #include "../../math/math.h"
@@ -98,7 +98,7 @@ typedef struct {
 
 // typedef of raycast result
 typedef struct {
-    // TODO me
+    // TODO (medium priority)
 } rayHit;
 
 // -- buffer
@@ -130,7 +130,7 @@ struct collisionEventBuffer {
 typedef struct collisionEventBuffer collisionEventBuffer;
 
 // add collision event to buffer
-int addCollisionEvent(
+int collisionEventAdd(
     collisionEventBuffer* buf,
     physicsEntity* a,
     physicsEntity* b,
@@ -138,13 +138,13 @@ int addCollisionEvent(
 );
 
 // poll collision event from buffer
-collisionEvent* pollCollisionEvent(collisionEventBuffer* buf);
+collisionEvent* collisionEventPoll(collisionEventBuffer* buf);
 
 // reset collision event buffer 
-void resetCollisionEvents(collisionEventBuffer* buf);
+void collisionEventsReset(collisionEventBuffer* buf);
 
 // free collision event buffer 
-void freeCollisionEvents(collisionEventBuffer* buf);
+void collisionEventsFree(collisionEventBuffer* buf);
 
 // -- map
 
@@ -168,6 +168,14 @@ typedef struct {
 	// objects involved in collision
 	physicsEntity* a;
 	physicsEntity* b;
+	
+	// inverse masses
+    float invMassA;
+    float invMassB;
+	
+	// inverse inertia tensors (world)
+	mat3 invInertiaA;
+	mat3 invInertiaB;
 
 	// collision manifold
 	manifold manifold;
@@ -213,10 +221,13 @@ collision* collisionMapSet(
 // removes manifold at certain id from collision map
 int collisionMapRemove(collisionMap* map, uint32_t idA, uint32_t idB);
 
+// polls next entity in collision map
+collision* collisionMapPoll(collisionMap* map, size_t* idx);
+
 // -- manifold
 
 // updates manifolds in collision map with new events
-void updateCollisionManifolds(collisionEvent* ev, collisionMap* map);
+void updateCollisionManifold(collisionEvent* ev, collisionMap* map);
 
 // -- collision helpers
 
@@ -305,13 +316,13 @@ int raycastMesh(ray* r, meshCollider* mesh, rayHit* hit);
 // -- scene
 
 // finds active collisions of a physical entity, filling a buffer
-void doEntityCollision(
+void entityCollisionDo(
     spatialIndex* index,
     collisionEventBuffer* buf,
     physicsEntity* ent
 );
 
 // precomputes collision data of a physical entity 
-void precomputeEntityCollision(physicsEntity* pent, meshSubmesh* sm);
+void entityCollisionPrecompute(physicsEntity* pent, meshSubmesh* sm);
 
 #endif

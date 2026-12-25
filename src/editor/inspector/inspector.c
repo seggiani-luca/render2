@@ -42,7 +42,7 @@ typedef enum {
 // -- field primitives
 
 // primitive for singleton field GUIs
-int fieldGui(
+int fieldRowGui(
     guiContext* ctx,
     const char* name,
     guiRect ico,
@@ -99,7 +99,7 @@ int fieldGui(
 }
 
 int intFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_INT,
@@ -110,7 +110,7 @@ int intFieldGui(const field* f, guiContext* ctx) {
 }
 
 int floatFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_FLOAT,
@@ -121,7 +121,7 @@ int floatFieldGui(const field* f, guiContext* ctx) {
 }
 
 int stringFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_STRING,
@@ -132,7 +132,7 @@ int stringFieldGui(const field* f, guiContext* ctx) {
 }
 
 int float2FieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_FLOAT2,
@@ -143,7 +143,7 @@ int float2FieldGui(const field* f, guiContext* ctx) {
 }
 
 int float3FieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_FLOAT3,
@@ -154,7 +154,7 @@ int float3FieldGui(const field* f, guiContext* ctx) {
 }
 
 int float4FieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_FLOAT4,
@@ -165,7 +165,7 @@ int float4FieldGui(const field* f, guiContext* ctx) {
 }
 
 int mat2FieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_MAT2,
@@ -176,7 +176,7 @@ int mat2FieldGui(const field* f, guiContext* ctx) {
 }
 
 int mat3FieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_MAT3,
@@ -187,7 +187,7 @@ int mat3FieldGui(const field* f, guiContext* ctx) {
 }
 
 int mat4FieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_MAT4,
@@ -198,7 +198,7 @@ int mat4FieldGui(const field* f, guiContext* ctx) {
 }
 
 int quatFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_QUAT,
@@ -221,7 +221,7 @@ int transformFieldGui(const field* f, guiContext* ctx) {
     tf->mat[2] = t->scale;
 
     // make edit box
-    int ret = fieldGui(
+    int ret = fieldRowGui(
         ctx,
         f->name,
         ICO_TRANS,
@@ -245,7 +245,7 @@ int transformFieldGui(const field* f, guiContext* ctx) {
 }
 
 int cameraFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_CAMERA,
@@ -256,7 +256,7 @@ int cameraFieldGui(const field* f, guiContext* ctx) {
 }
 
 int atmosphereFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_ATMOS,
@@ -267,7 +267,7 @@ int atmosphereFieldGui(const field* f, guiContext* ctx) {
 }
 
 int textureFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_TEX,
@@ -279,7 +279,7 @@ int textureFieldGui(const field* f, guiContext* ctx) {
 
 int meshFieldGui(const field* f, guiContext* ctx) { 
     // make path edit box
-    int ret = fieldGui(
+    int ret = fieldRowGui(
         ctx,
         f->name,
         ICO_MESH,
@@ -295,7 +295,7 @@ int materialFieldGui(const field* f, guiContext* ctx) {
     // a bit hacky, know how big the editor will be before rendering it
     materialBlock* block = &((materialField*)f)->block;
 
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_MAT,
@@ -306,7 +306,7 @@ int materialFieldGui(const field* f, guiContext* ctx) {
 }
 
 int scriptFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_SCRIPT,
@@ -317,7 +317,7 @@ int scriptFieldGui(const field* f, guiContext* ctx) {
 }
 
 int shaderFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_SHADER,
@@ -328,7 +328,7 @@ int shaderFieldGui(const field* f, guiContext* ctx) {
 }
 
 int rigidBodyFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_BODY,
@@ -339,7 +339,7 @@ int rigidBodyFieldGui(const field* f, guiContext* ctx) {
 }
 
 int colliderFieldGui(const field* f, guiContext* ctx) {
-    return fieldGui(
+    return fieldRowGui(
         ctx,
         f->name,
         ICO_COLLID,
@@ -356,7 +356,7 @@ void addFieldGui(window* win) {
     // get context
     addFieldGuiContext* eCtx = (addFieldGuiContext*)guiInit(win);
     if(!eCtx) {
-        logEvent(WARN, GUI, guiError());
+        eventLog(WARN, GUI, guiError());
         return;
     }
     guiContext* ctx = &eCtx->gui;
@@ -441,10 +441,10 @@ void addFieldGui(window* win) {
             HWIN_WIDTH - 1 GUI_PAD - GUI_HPAD, GUI_TXT_HEIGHT + 2 GUI_PAD
         }, f->ico, f->label)) {
             // actually construct and append field
-            appendField(ent, f->ctor(name));
+            fieldAppend(ent, f->ctor(name));
 
             // flag dirty
-            dirtScene(ent->id, DIRT_MODIFY);
+            sceneDirt(ent->id, DIRT_MODIFY);
 
             // should close
             glfwSetWindowShouldClose(win->gl, 1);
@@ -482,7 +482,7 @@ void entityGui(window* win) {
     // get context
     entityGuiContext* eCtx = (entityGuiContext*)guiInit(win);
     if(!eCtx) {
-        logEvent(WARN, GUI, guiError());
+        eventLog(WARN, GUI, guiError());
         return;
     }
     guiContext* ctx = &eCtx->gui;
@@ -522,7 +522,7 @@ void entityGui(window* win) {
             2 GUI_PAD + GUI_ICO_SIZ, GUI_TXT_HEIGHT + 2 GUI_PAD
         }, ICO_SAVE, "")) {
             // save entity
-            serializeEntityFile(ent, getEntityPath(ent->name));
+            entityFileSerialize(ent, entityPathGet(ent->name));
             return; // early quit
         }
     }
@@ -538,13 +538,13 @@ void entityGui(window* win) {
         field* tmp = f->next;
 
         // get action
-        inspAction act = guiField(f, ctx);
+        inspAction act = fieldGui(f, ctx);
         switch(act) {
             case DELETE: {
-                removeField(ent, f->name);
+                fieldRemove(ent, f->name);
                 
                 // flag dirty
-                dirtScene(ent->id, DIRT_MODIFY);
+                sceneDirt(ent->id, DIRT_MODIFY);
             } break;
             case MODIFY: {
                 if(f->vtable == &scriptFieldVtable) {
@@ -552,11 +552,11 @@ void entityGui(window* win) {
                 }
 
                 // flag dirty
-                dirtScene(ent->id, DIRT_MODIFY);
+                sceneDirt(ent->id, DIRT_MODIFY);
             } break;
             case MOVE: {
                 // flag extra dirty
-                dirtScene(ent->id, DIRT_MOVE);
+                sceneDirt(ent->id, DIRT_MOVE);
             } break;
             default: break;
         }
@@ -585,7 +585,7 @@ void entityGui(window* win) {
     guiFlush(ctx);
 }
 
-winRenderCallback makeEntityCallback(entity* ent) {
+winRenderCallback entityCallbackMake(entity* ent) {
     // initialize context
     entityGuiContext* eCtx = xmalloc(sizeof(entityGuiContext));
     eCtx->gui.win = NULL;
@@ -600,7 +600,7 @@ winRenderCallback makeEntityCallback(entity* ent) {
     };
 }
 
-void changeEntityCallback(window* win, entity* ent) {
+void entityCallbackChange(window* win, entity* ent) {
     entityGuiContext* ctx = (entityGuiContext*)win->cbak.ctx;
     ctx->ent = ent;
 
@@ -608,7 +608,7 @@ void changeEntityCallback(window* win, entity* ent) {
     ctx->gui.in.hotReset = 1;
 }
 
-entity* getEntityCallback(window* win) {
+entity* entityCallbackGet(window* win) {
     entityGuiContext* ctx = (entityGuiContext*)win->cbak.ctx;
     return ctx->ent;
 }

@@ -25,7 +25,7 @@ window* inspectorWin = NULL;
 // cleans up after termination
 void cleanup() {
     // free data tables
-    freeTables();
+    dataTablesFree();
 
     // free windows
     winFree(inspectorWin);
@@ -81,27 +81,27 @@ int mainLoop() {
         
         // rebirth scene if necessary
         if(mainScene->reborn) {
-            birthScene(mainScene);
+            sceneBirth(mainScene);
             scripts(mainScene, START_HOOK, 0.0f); // null delta
         }
 
         // script update
-        if(mainScene->dirty == 1) updateScriptScene(mainScene);
+        if(mainScene->dirty == 1) scriptSceneUpdate(mainScene);
         scripts(mainScene, UPDATE_HOOK, deltaTime());
 
         // physics update
-        if(mainScene->dirty == 1) updatePhysicsScene(mainScene);
+        if(mainScene->dirty == 1) physicsSceneUpdate(mainScene);
         physics(mainScene);
 
         // render update
-        if(mainScene->dirty == 1) updateRenderScene(mainScene);
+        if(mainScene->dirty == 1) renderSceneUpdate(mainScene);
         // render() call done in winUpdate() callback
 
         // reset input
         inputReset();
 
         // reset dirt state
-        cleanScene(mainScene);
+        sceneClean(mainScene);
 
         // render main window 
         if(!winUpdate(mainWin)) return 0;
@@ -111,46 +111,46 @@ int mainLoop() {
 
 int main() {
     // create main scene
-    mainScene = newScene("Main Scene");
+    mainScene = sceneNew("Main Scene");
     
     // create main window
     mainWin = winNew(
         MAIN_WIDTH,
         MAIN_HEIGHT,
         "Main",
-        makeRenderCallback(mainScene),
+        renderCallbackMake(mainScene),
         NULL,
         1
     );
     if(!mainWin) {
-        logEvent(ERROR, GUI, winError());
-        logEvent(FATAL, GUI, "Couldn't create main window");
-        freeScene(mainScene);
+        eventLog(ERROR, GUI, winError());
+        eventLog(FATAL, GUI, "Couldn't create main window");
+        sceneFree(mainScene);
         return 1;
     }
 
     // attach input listeners
-    attachInput(mainWin->gl);
+    inputAttach(mainWin->gl);
 
     // create editor windows
-    createEditorWindows(mainScene);
+    editorWindowsCreate(mainScene);
     if(!hierarchyWin || !inspectorWin) {
-        logEvent(ERROR, GUI, winError());
-        logEvent(FATAL, GUI, "Couldn't create editor windows"); 
-        freeScene(mainScene);
+        eventLog(ERROR, GUI, winError());
+        eventLog(FATAL, GUI, "Couldn't create editor windows"); 
+        sceneFree(mainScene);
         cleanup();
         return 1;
     }
     centerWindows(hierarchyWin, mainWin, inspectorWin);
     
     // init default scene
-    initDefaultScene(mainScene);
+    defaultSceneInit(mainScene);
     
     // enter main loop
     while(mainLoop());
 
     // free main scene
-    freeScene(mainScene);
+    sceneFree(mainScene);
 
     // free all data
     cleanup();

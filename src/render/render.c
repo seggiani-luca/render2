@@ -112,7 +112,7 @@ static void newRender(renderingContext* ctx) {
     // import skybox shader
     dataRef* shd = shaderImport(SKY_VERT_PATH, SKY_FRAG_PATH);
     if(!shd) {
-        logEvent(FATAL, IO, "Couldn't load default sky shader");
+        eventLog(FATAL, IO, "Couldn't load default sky shader");
         exit(1);
     }
     ctx->gl.skyShader = shd->data;
@@ -176,7 +176,7 @@ static void newRender(renderingContext* ctx) {
     // import shadow shader
     shd = shaderImport(SHADOW_VERT_PATH, SHADOW_FRAG_PATH);
     if(!shd) {
-        logEvent(FATAL, IO, "Couldn't load default shadow shader");
+        eventLog(FATAL, IO, "Couldn't load default shadow shader");
         exit(1);
     }
     ctx->gl.shadowShader = shd->data;
@@ -203,7 +203,7 @@ static void freeRender(void* vCtx) {
     }
 
     // free gizmos
-    freeGizmo();
+    gizmoFree();
 
     free(ctx);
 }
@@ -229,18 +229,18 @@ static void doRenderSkybox(
     GL_ERR("sky program selection");
 
     // reset texture unit allocator for this draw
-    resetTexUnit();
+    texUnitReset();
 
     // send transform matrices
-    sendUniform(shd, VIEW,       &view.a);
-    sendUniform(shd, PROJECTION, &proj.a);
+    uniformSend(shd, VIEW,       &view.a);
+    uniformSend(shd, PROJECTION, &proj.a);
     
     // send exposure
-    sendUniform(shd, EXPOSURE, &exposure);
+    uniformSend(shd, EXPOSURE, &exposure);
 
     // send cubemap
-    sendUniform(shd, AMBIENT_COLOR, &atmInfo->background.r);
-    sendUniform(shd, AMBIENT_MAP,   atmInfo->backgroundMap ? atmInfo->backgroundMap->data : NULL);
+    uniformSend(shd, AMBIENT_COLOR, &atmInfo->background.r);
+    uniformSend(shd, AMBIENT_MAP,   atmInfo->backgroundMap ? atmInfo->backgroundMap->data : NULL);
 
     // setup VAO
     glBindVertexArray(ctx->gl.skyVAO);
@@ -267,14 +267,14 @@ static void doRenderShadows(
     GL_ERR("shadow program selection");
 
     // send light transform matrix
-    sendUniform(shd, LIGHT, &light);
+    uniformSend(shd, LIGHT, &light);
 
     // go through opaques only for now
     spatialIter iter = spatialQuery(&rnd->opaque, bvhQueryFrustum, frustum);
     renderEntity* cur = NULL;
     while(spatialNext(&iter, (void**)&cur)) {
         // send model matrix 
-        sendUniform(shd, MODEL, &cur->transform);
+        uniformSend(shd, MODEL, &cur->transform);
 
         // send all surfaces 
         for(size_t i = 0; i < cur->sm->surfaceCount; i++) {
@@ -284,7 +284,7 @@ static void doRenderShadows(
                 continue;
 
             // send albedo map for alpha clipping
-            sendUniform(shd, ALBEDO_MAP, mat->albedoMap);
+            uniformSend(shd, ALBEDO_MAP, mat->albedoMap);
 
             glBindVertexArray(surface->vao);
             GL_ERR("shadow draw call VAO binding");
@@ -317,67 +317,67 @@ static void doRenderSurface(
     GL_ERR("program selection");
     
     // reset texture unit allocator for this draw
-    resetTexUnit();
+    texUnitReset();
     
     // send transform matrices
-    sendUniform(shd, MODEL,      &model.a);
-    sendUniform(shd, VIEW,       &view.a);
-    sendUniform(shd, PROJECTION, &proj.a);
-    sendUniform(shd, LIGHT, &light);
+    uniformSend(shd, MODEL,      &model.a);
+    uniformSend(shd, VIEW,       &view.a);
+    uniformSend(shd, PROJECTION, &proj.a);
+    uniformSend(shd, LIGHT, &light);
 
     // send shadow map
-    sendUniform(shd, SHADOW, &shadowMap);
+    uniformSend(shd, SHADOW, &shadowMap);
 
     // send exposure
-    sendUniform(shd, EXPOSURE, &exposure);
+    uniformSend(shd, EXPOSURE, &exposure);
 
     // send fog
-    sendUniform(shd, FOG_COLOR, &atmInfo->fogColor);
-    sendUniform(shd, FOG_DENSITY, &atmInfo->fogDensity);
+    uniformSend(shd, FOG_COLOR, &atmInfo->fogColor);
+    uniformSend(shd, FOG_DENSITY, &atmInfo->fogDensity);
 
     // send camera
     float3 camPos = mat4ExPosition(&camTrans);
-    sendUniform(shd, CAMERA_POSITION, &camPos);
+    uniformSend(shd, CAMERA_POSITION, &camPos);
     
     // send sun
     float3 sunDir = mat4ExForward(&atmTrans);
-    sendUniform(shd, SUN_DIRECTION, &sunDir);
-    sendUniform(shd, SUN_COLOR,     &atmInfo->sun.r);
+    uniformSend(shd, SUN_DIRECTION, &sunDir);
+    uniformSend(shd, SUN_COLOR,     &atmInfo->sun.r);
     
     // send ambient
-    sendUniform(shd, AMBIENT_COLOR, &atmInfo->ambient.r);
-    sendUniform(shd, AMBIENT_MAP,
+    uniformSend(shd, AMBIENT_COLOR, &atmInfo->ambient.r);
+    uniformSend(shd, AMBIENT_MAP,
         atmInfo->ambientMap ? atmInfo->ambientMap->data : NULL);
 
     // send time
     float time = absTime();
-    sendUniform(shd, TIME, &time);
+    uniformSend(shd, TIME, &time);
     
     // send opacity
-    sendUniform(shd, OPACITY, &mat->opacity);
+    uniformSend(shd, OPACITY, &mat->opacity);
     
     // send albedo 
-    sendUniform(shd, ALBEDO_COLOR, &mat->albedoCol.r);
-    sendUniform(shd, ALBEDO_MAP, mat->albedoMap);
+    uniformSend(shd, ALBEDO_COLOR, &mat->albedoCol.r);
+    uniformSend(shd, ALBEDO_MAP, mat->albedoMap);
     
     // send emission 
-    sendUniform(shd, EMISSION, &mat->emission);
-    sendUniform(shd, EMISSION_MAP, mat->emissionMap);
+    uniformSend(shd, EMISSION, &mat->emission);
+    uniformSend(shd, EMISSION_MAP, mat->emissionMap);
     
     // send metallic
-    sendUniform(shd, METALLIC, &mat->metallic);
-    sendUniform(shd, METALLIC_MAP, mat->metallicMap);
+    uniformSend(shd, METALLIC, &mat->metallic);
+    uniformSend(shd, METALLIC_MAP, mat->metallicMap);
     
     // send roughness
-    sendUniform(shd, ROUGHNESS, &mat->roughness);
-    sendUniform(shd, ROUGHNESS_MAP, mat->roughnessMap);
+    uniformSend(shd, ROUGHNESS, &mat->roughness);
+    uniformSend(shd, ROUGHNESS_MAP, mat->roughnessMap);
     
     // send subsurface
-    sendUniform(shd, SUBSURFACE_COLOR, &mat->subsurfCol.r);
+    uniformSend(shd, SUBSURFACE_COLOR, &mat->subsurfCol.r);
 
     // send to 2004
-    sendUniform(shd, OCCLUSION_MAP, mat->occlusionMap);
-    sendUniform(shd, NORMAL_MAP, mat->normalMap);
+    uniformSend(shd, OCCLUSION_MAP, mat->occlusionMap);
+    uniformSend(shd, NORMAL_MAP, mat->normalMap);
     
     // setup VAO
     glBindVertexArray(surface->vao);
@@ -404,7 +404,7 @@ frustum cameraFrustum(mat4 camTrans, camera* camInfo, float aspect) {
     float3 right   = mat4ExRight(&camTrans);
 
     // get FOV info
-    float fov = getCameraFov(camInfo) * DEG2RAD;
+    float fov = cameraFovGet(camInfo) * DEG2RAD;
     float nearHeight = 2.0f * tanf(fov / 2.0f) * camInfo->nearPlane;
     float farHeight = 2.0f * tanf(fov / 2.0f) * camInfo->farPlane;
     float nearWidth = nearHeight * aspect;
@@ -521,7 +521,7 @@ static void render(window* win) {
         : 1.0f;
 
     mat4 proj = matPersp(
-        getCameraFov(camInfo),
+        cameraFovGet(camInfo),
         camInfo->nearPlane,
         camInfo->farPlane,
         aspect
@@ -531,7 +531,7 @@ static void render(window* win) {
     frustum frustum = cameraFrustum(camTrans, camInfo, aspect);
     
     // get exposure
-    float exposure = getCameraExposure(camInfo);
+    float exposure = cameraExposureGet(camInfo);
 
     // render skybox
     glDepthFunc(GL_LEQUAL);
@@ -628,10 +628,10 @@ static void render(window* win) {
     glDisable(GL_BLEND);
 
     // draw gizmos
-    drawGizmos(view, proj);
+    gizmosDraw(view, proj);
 }
 
-winRenderCallback makeRenderCallback(scene* scn) {
+winRenderCallback renderCallbackMake(scene* scn) {
     // initialize context
     renderingContext* ctx = xmalloc(sizeof(renderingContext));
     ctx->scn = scn;
@@ -645,12 +645,12 @@ winRenderCallback makeRenderCallback(scene* scn) {
     };
 }
 
-float getCameraFov(camera* cam) {
+float cameraFovGet(camera* cam) {
     float fov = 2.0f * atan2f(CAMERA_GAUGE, 2.0f * cam->focalLength);
     return fov * RAD2DEG;
 }
 
-float getCameraExposure(camera* cam) {
+float cameraExposureGet(camera* cam) {
     float ev = cam->iso / (100 * cam->aperture * cam->aperture);
 
     return ev * cam->shutterSpeed;
@@ -671,7 +671,7 @@ void* renderFilter(
     renderSpatialCallbackCtx* rctx = (renderSpatialCallbackCtx*)ctx;
 
     // get transform
-    field* transformF = getField(ent, REN_TRANSFORM_NAME);
+    field* transformF = fieldGet(ent, REN_TRANSFORM_NAME);
     if(!transformF) return NULL;
 
     // get world position
@@ -681,9 +681,9 @@ void* renderFilter(
     if(rctx->mode == BLEND_OPAQUE) {
         // get camera and atmosphere
         cameraField* cameraF =
-            (cameraField*)getField(ent, REN_CAMERA_NAME);
+            (cameraField*)fieldGet(ent, REN_CAMERA_NAME);
         atmosphereField* atmosF =
-            (atmosphereField*)getField(ent, REN_ATMOSPHERE_NAME);
+            (atmosphereField*)fieldGet(ent, REN_ATMOSPHERE_NAME);
 
         // populate scene camera
         if(cameraF) {
@@ -699,15 +699,15 @@ void* renderFilter(
     }
 
     // get mesh and material block
-    meshField* meshF = (meshField*)getField(ent, REN_MESH_NAME);
-    materialField* matF = (materialField*)getField(ent, REN_MATERIAL_NAME);
+    meshField* meshF = (meshField*)fieldGet(ent, REN_MESH_NAME);
+    materialField* matF = (materialField*)fieldGet(ent, REN_MATERIAL_NAME);
 
     // check mesh and material block
     mesh* msh = meshF && meshF->ref ? meshF->ref->data : NULL;
     if(!msh || !matF) return NULL;
 
     // get submesh
-    meshSubmesh* sm = getMeshSubmesh(msh, meshF->submesh);
+    meshSubmesh* sm = meshSubmeshGet(msh, meshF->submesh);
     if(!sm) return NULL;
 
     // check whether this entity has at least one valid surface for this pass.
@@ -785,52 +785,52 @@ spatialCallbacks transparentSpatialCbacks = {
     .ctx = &transparentSpatialCbackCtx
 };
 
-void newRenderScene(scene* scn) {
+void renderSceneNew(scene* scn) {
     // work on render scene
     if(!scn) return;
     renderScene* rnd = &scn->render;
 
     // create spatial indices
-    rnd->opaque = newSpatialIndex(&opaqueSpatialCbacks);
-    rnd->transparent = newSpatialIndex(&transparentSpatialCbacks);
+    rnd->opaque = spatialIndexNew(&opaqueSpatialCbacks);
+    rnd->transparent = spatialIndexNew(&transparentSpatialCbacks);
 }
 
-void updateRenderScene(scene* scn) {
+void renderSceneUpdate(scene* scn) {
     // work on render scene
     if(!scn) return;
     renderScene* rnd = &scn->render;
     
     // update spatial indices
-    updateSpatialIndex(scn, &rnd->opaque);
-    updateSpatialIndex(scn, &rnd->transparent);
+    spatialIndexUpdate(scn, &rnd->opaque);
+    spatialIndexUpdate(scn, &rnd->transparent);
 }
 
-void resetRenderScene(scene* scn) {
+void renderSceneReset(scene* scn) {
     // work on render scene
     if(!scn) return;
     renderScene* rnd = &scn->render;
     
     // reset spatial indices
-    resetSpatialIndex(&rnd->opaque);
-    resetSpatialIndex(&rnd->transparent);
+    spatialIndexReset(&rnd->opaque);
+    spatialIndexReset(&rnd->transparent);
 }
 
-void freeRenderScene(scene* scn) {
+void renderSceneFree(scene* scn) {
     // work on render scene
     if(!scn) return;
     renderScene* rnd = &scn->render;
     
     // free spatial indices
-    freeSpatialIndex(&rnd->opaque);
-    freeSpatialIndex(&rnd->transparent);
+    spatialIndexFree(&rnd->opaque);
+    spatialIndexFree(&rnd->transparent);
 }
 
-void printRenderScene(scene* scn) {
+void renderScenePrint(scene* scn) {
     // work on render scene
     if(!scn) return;
     renderScene* rnd = &scn->render;
     
     // print spatial indices
-    printSpatialIndex(&rnd->opaque);
-    printSpatialIndex(&rnd->transparent);
+    spatialIndexPrint(&rnd->opaque);
+    spatialIndexPrint(&rnd->transparent);
 }

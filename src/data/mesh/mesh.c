@@ -259,7 +259,7 @@ void* mesh_import(FILE* file) {
     memset(new_mesh, 0, sizeof(mesh));
 
     if(!meshDecode(new_mesh, file)) {
-        logEvent(ERROR, IO, "Couldn't parse mesh");
+        eventLog(ERROR, IO, "Couldn't parse mesh");
         freeMeshData(new_mesh);
         free(new_mesh);
         return NULL;
@@ -287,7 +287,7 @@ void mesh_free(void* dat) {
     free(msh);
 }
 
-meshSubmesh* getMeshSubmesh(mesh* m, int idx) {
+meshSubmesh* meshSubmeshGet(mesh* m, int idx) {
     if(!m) return NULL;
     if(m->submeshCount== 0) return NULL;
     if(idx < 0) idx = 0;
@@ -296,7 +296,7 @@ meshSubmesh* getMeshSubmesh(mesh* m, int idx) {
     return &m->submeshes[idx];
 }
 
-meshSurface* getMeshSurface(meshSubmesh* sm, int idx) {
+meshSurface* meshSurfaceGet(meshSubmesh* sm, int idx) {
     if(!sm) return NULL;
     if(sm->surfaceCount== 0) return NULL;
     if(idx < 0) idx = 0;

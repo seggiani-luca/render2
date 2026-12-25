@@ -57,17 +57,17 @@ int pathGui(guiContext* ctx, guiLayerId layId, guiRect rect, void* val);
 // -- callbacks
 
 // makes data selector callback
-winRenderCallback makeDataselCallback(
+winRenderCallback dataselCallbackMake(
     dataRef** ref,
     dataTable* tab,
     guiContext* orig
 );
 
 // makes shader selector callback
-winRenderCallback makeShaderselCallback(dataRef** ref, guiContext* orig);
+winRenderCallback shaderselCallbackMake(dataRef** ref, guiContext* orig);
 
 // makes path selector callback
-winRenderCallback makePathselCallback(
+winRenderCallback pathselCallbackMake(
     char* path,
     guiContext* orig,
     char* curPath

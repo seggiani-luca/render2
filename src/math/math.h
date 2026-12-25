@@ -123,7 +123,7 @@ typedef union {
     mat##n matAbs##n(mat##n m);                   \
                                                   \
     /* matrix from row major array */             \
-    mat##n makeMat##n(float f[n * n]);            \
+    mat##n matMake##n(float f[n * n]);            \
                                                   \
     /* vector multiplication by matrix (right) */ \
     float##n matVec##n (mat##n m,  float##n v);   \

@@ -6,12 +6,12 @@
 
 // -- primitives
 
-aabb emptyBounds = {
+aabb boundsEmpty = {
     .lower = (float3){ 0.0f, 0.0f, 0.0f },
     .upper = (float3){ 0.0f, 0.0f, 0.0f }
 };
 
-int areEmptyBounds(aabb box) {
+int boundsAreEmpty(aabb box) {
     return
         box.lower.x == 0.0f &&
         box.lower.y == 0.0f &&
@@ -238,7 +238,7 @@ static void bvhRefit(bvhNode* node) {
 bvhNode* bvhAdd(spatialBvh* tree, uintptr_t object, aabb bounds) {
     if(!tree) return 0;
 
-    if(areEmptyBounds(bounds)) return NULL;
+    if(boundsAreEmpty(bounds)) return NULL;
 
     // create leaf
     bvhNode* leaf = xmalloc(sizeof(bvhNode));
@@ -452,7 +452,7 @@ void bvhPrint(spatialBvh* tree) {
 
 // -- change buffer
 
-int addDirtEvent(scene* scn, uint32_t id, dirtEventType type) {
+int dirtEventAdd(scene* scn, uint32_t id, dirtEventType type) {
     if(!scn) return 0;  
     
     // get write buffer
@@ -474,7 +474,7 @@ int addDirtEvent(scene* scn, uint32_t id, dirtEventType type) {
     return 1;
 }
 
-dirtEvent* pollDirtEvent(scene* scn) {
+dirtEvent* dirtEventPoll(scene* scn) {
     if(!scn) return NULL;
     
     // get read buffer
@@ -490,7 +490,7 @@ dirtEvent* pollDirtEvent(scene* scn) {
     return &buf->buf[idx++];
 }
 
-void swapDirtEvents(scene* scn) {
+void dirtEventsSwap(scene* scn) {
     if(!scn) return;
 
     // consume deletion events
@@ -499,7 +499,7 @@ void swapDirtEvents(scene* scn) {
         if(ev->type == DIRT_DELETE) {
             // free entity
             entity* ent = entityFromId(ev->id);
-			freeEntity(ent);
+			entityFree(ent);
         }
     }
 
@@ -512,7 +512,7 @@ void swapDirtEvents(scene* scn) {
     scn->dirtWriteBuf = tmp;
 }
 
-void resetDirtEvents(scene* scn) {
+void dirtEventsReset(scene* scn) {
     if(!scn) return;    
     
     // reset both buffers
@@ -520,7 +520,7 @@ void resetDirtEvents(scene* scn) {
     scn->dirtWriteBuf.top = 0;
 }
 
-void freeDirtEvents(scene* scn) {
+void dirtEventsFree(scene* scn) {
     if(!scn) return;
 
     free(scn->dirtReadBuf.buf);
@@ -786,7 +786,7 @@ void mapPrint(spatialMap* map, spatialCallbacks* cbacks) {
 
 // -- spatial index
 
-spatialIndex newSpatialIndex(spatialCallbacks* cbacks) {
+spatialIndex spatialIndexNew(spatialCallbacks* cbacks) {
     // allocate
     spatialIndex idx;
 
@@ -814,7 +814,7 @@ static void updateProxyBounds(
     );
 
     // check if the bounds are empty
-    if(areEmptyBounds(bounds)) {
+    if(boundsAreEmpty(bounds)) {
         // if it was in BVH, remove from it
         if(proxy->bvh) bvhRemove(idx->bvh, proxy->bvh);
 
@@ -830,10 +830,10 @@ static void updateProxyBounds(
     }
 }
 
-void updateSpatialIndex(scene* scn, spatialIndex* idx) {
+void spatialIndexUpdate(scene* scn, spatialIndex* idx) {
     // poll changes
     dirtEvent* ev;
-    while((ev = pollDirtEvent(scn))) {
+    while((ev = dirtEventPoll(scn))) {
         // check if we already tracked this entity
         spatialProxy* proxy = mapGet(idx->map, ev->id);
 
@@ -888,7 +888,7 @@ void updateSpatialIndex(scene* scn, spatialIndex* idx) {
     }
 }
 
-void resetSpatialIndex(spatialIndex* idx) {
+void spatialIndexReset(spatialIndex* idx) {
     if(!idx) return;
 
     // reset map
@@ -898,7 +898,7 @@ void resetSpatialIndex(spatialIndex* idx) {
     bvhReset(idx->bvh);
 }
 
-void freeSpatialIndex(spatialIndex* idx) {
+void spatialIndexFree(spatialIndex* idx) {
     if(!idx) return;
 
     // free map
@@ -908,7 +908,7 @@ void freeSpatialIndex(spatialIndex* idx) {
     bvhFree(idx->bvh);
 }
 
-void printSpatialIndex(spatialIndex* idx) {
+void spatialIndexPrint(spatialIndex* idx) {
     if(!idx) return;
 
     printf("Spatial Index:\n");

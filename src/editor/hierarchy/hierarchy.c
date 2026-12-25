@@ -69,7 +69,7 @@ void addChildGui(window* win) {
     // get context
     addChildGuiContext* aCtx = (addChildGuiContext*)guiInit(win);
     if(!aCtx) {
-        logEvent(WARN, GUI, guiError());
+        eventLog(WARN, GUI, guiError());
         return;
     }
     guiContext* ctx = &aCtx->gui;
@@ -81,27 +81,27 @@ void addChildGui(window* win) {
 
     // realize early if entity path changed
     if(ctx->in.dataPtr == aCtx->load && ctx->in.dataSet) {
-        changeEntityCallback(inspectorWin, NULL);
+        entityCallbackChange(inspectorWin, NULL);
 
         // load entity / import .obj
         entity* new = NULL;
         switch(aCtx->typ) {
             case LOAD_ENT:
-                new = deserializeEntityFile(aCtx->load);
+                new = entityFileDeserialize(aCtx->load);
                 break;
             case LOAD_OBJ:
-                new = importObjEntity(aCtx->load);
+                new = objEntityImport(aCtx->load);
                 break;
             default: break;
         }
                 
-        if(new) appendChild(ent, new);
+        if(new) childAppend(ent, new);
 
         // reset
         ctx->in.dataSet = 0;
         
         // flag dirty
-        dirtScene(new->id, DIRT_MOVE);
+        sceneDirt(new->id, DIRT_MOVE);
 
         // should close
         glfwSetWindowShouldClose(win->gl, 1);
@@ -143,7 +143,7 @@ void addChildGui(window* win) {
                 PATHSEL_WIDTH,
                 PATHSEL_HEIGHT,
                 "Select Entity",
-                makePathselCallback(aCtx->load, ctx, ENTITY_DIR),
+                pathselCallbackMake(aCtx->load, ctx, ENTITY_DIR),
                 NULL,
                 WIN_DEPTH_OFF
             ));
@@ -158,12 +158,12 @@ void addChildGui(window* win) {
         entity* (*ctor)(const char* name);
     } childButton;
     static const childButton childButtons[] = {
-        { "New Child",      ICO_ENTITY, newGeneralEntity    },
-        { "New Empty",      ICO_EMPTY,  newEntity           },
-        { "New Renderable", ICO_MESH,   newRenderableEntity },
-        { "New Physical",   ICO_BODY,   newPhysicalEntity   },
-        { "New Sun",        ICO_ATMOS,  newSunEntity        },
-        { "New Camera",     ICO_CAMERA, newCameraEntity     }
+        { "New Child",      ICO_ENTITY, generalEntityNew    },
+        { "New Empty",      ICO_EMPTY,  entityNew           },
+        { "New Renderable", ICO_MESH,   renderableEntityNew },
+        { "New Physical",   ICO_BODY,   physicalEntityNew   },
+        { "New Sun",        ICO_ATMOS,  sunEntityNew        },
+        { "New Camera",     ICO_CAMERA, cameraEntityNew     }
     };
     int childButtonCount = (int)(sizeof(childButtons) / sizeof(childButton));
 
@@ -182,10 +182,10 @@ void addChildGui(window* win) {
 
             // create and append child
             entity* new = c->ctor(name);
-            if(new) appendChild(ent, new);
+            if(new) childAppend(ent, new);
 
             // flag dirty
-            dirtScene(new->id, DIRT_CREATE);
+            sceneDirt(new->id, DIRT_CREATE);
 
             // should close
             glfwSetWindowShouldClose(win->gl, 1);
@@ -208,7 +208,7 @@ void addChildGui(window* win) {
             PATHSEL_WIDTH,
             PATHSEL_HEIGHT,
             "Select Mesh",
-            makePathselCallback(aCtx->load, ctx, DATA_DIR),
+            pathselCallbackMake(aCtx->load, ctx, DATA_DIR),
             NULL,
             WIN_DEPTH_OFF
         ));
@@ -294,7 +294,7 @@ void sceneGui(window* win) {
     // get context
     sceneGuiContext* sCtx = (sceneGuiContext*)guiInit(win);
     if(!sCtx) {
-        logEvent(WARN, GUI, guiError());
+        eventLog(WARN, GUI, guiError());
         return;
     }
     guiContext* ctx = &sCtx->gui;
@@ -305,10 +305,10 @@ void sceneGui(window* win) {
 
     // realize early if scene path changed
     if(ctx->in.dataPtr == sCtx->load && ctx->in.dataSet) {
-        changeEntityCallback(inspectorWin, NULL);
+        entityCallbackChange(inspectorWin, NULL);
 
         // load scene
-        deserializeSceneFile(scn, sCtx->load);
+        sceneFileDeserialize(scn, sCtx->load);
         ctx->in.dataSet = 0;
     }
 
@@ -348,7 +348,7 @@ void sceneGui(window* win) {
                 PATHSEL_WIDTH,
                 PATHSEL_HEIGHT,
                 "Select Scene",
-                makePathselCallback(sCtx->load, ctx, SCENE_DIR),
+                pathselCallbackMake(sCtx->load, ctx, SCENE_DIR),
                 NULL,
                 WIN_DEPTH_OFF
             ));
@@ -360,12 +360,12 @@ void sceneGui(window* win) {
             2 GUI_PAD + GUI_ICO_SIZ, GUI_TXT_HEIGHT + 2 GUI_PAD
         }, ICO_SAVE, "")) { 
             if(*scn->name == '\0') {
-                logEvent(ERROR, IO, "Couldn't serialize scene with empty path");
+                eventLog(ERROR, IO, "Couldn't serialize scene with empty path");
                 return;
             }
 
             // save scene
-            serializeSceneFile(scn, getScenePath(scn->name));
+            sceneFileSerialize(scn, scenePathGet(scn->name));
 
             return; // early quit
         }
@@ -376,7 +376,7 @@ void sceneGui(window* win) {
     guiScroll(ctx, SCROLL);
 
     // go through scene hierarchy
-    sceneIter iter = getScIter(scn);
+    sceneIter iter = scIterGet(scn);
     for(;;) {
         entity* cur = iter.cur;
         int depth = iter.depth;
@@ -392,13 +392,13 @@ void sceneGui(window* win) {
                 sCtx->moving = NULL;
 
                 // make sure to update inspector
-                changeEntityCallback(inspectorWin, NULL);
+                entityCallbackChange(inspectorWin, NULL);
     
                 // flag dirty, will delete later
-                dirtScene(cur->id, DIRT_DELETE);
+                sceneDirt(cur->id, DIRT_DELETE);
     
                 // remove entity from parent 
-                removeChild(cur->parent, cur);
+                childRemove(cur->parent, cur);
     
                 // tree is not really valid anymore, redraw at next iteration
                 return;
@@ -414,18 +414,18 @@ void sceneGui(window* win) {
 
                 if(moving) {
                     // finish move
-                    moveChild(cur, moving);
+                    childMove(cur, moving);
 
                     // reset move
                     sCtx->moving = NULL;
                 
                     // flag dirty
-                    dirtScene(cur->id, DIRT_MOVE);
+                    sceneDirt(cur->id, DIRT_MOVE);
                 }
                 else {
                     // view
                     if(cur != &scn->root)
-                        changeEntityCallback(inspectorWin, cur);
+                        entityCallbackChange(inspectorWin, cur);
                 }
             } break;
 
@@ -455,7 +455,7 @@ void sceneGui(window* win) {
     guiFlush(ctx);
 }
 
-winRenderCallback makeSceneCallback(scene* scn) {
+winRenderCallback sceneCallbackMake(scene* scn) {
     // initialize context
     sceneGuiContext* sCtx = xmalloc(sizeof(sceneGuiContext));
     sCtx->gui.win = NULL;

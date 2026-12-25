@@ -6,10 +6,10 @@
 // -- utils
 
 // reads a file into a buffer
-char* slurpBuffer(FILE* f);
+char* bufferSlurp(FILE* f);
 
 // reads a file into a buffer, preprocessing
-char* slurpBufferPreprocess(FILE* f);
+char* bufferSlurpPreprocess(FILE* f);
 
 // -- parsing
 
@@ -20,7 +20,7 @@ int isWhitespace(char c);
 int isDigit(char* buf);
 
 // eats up the whitespace in the given buffer
-void eatWhitespace(char** buf);
+void whitespaceEat(char** buf);
 
 // strictly expects a certain keyword in the given buffer and consumes it
 void expect(char** buf, const char* key);
@@ -29,6 +29,6 @@ void expect(char** buf, const char* key);
 int consume(char** buf, const char* key);
 
 // expects a string in the given buffer, consumes it and returns it 
-const char* readString(char** buf);
+const char* stringRead(char** buf);
 
 #endif

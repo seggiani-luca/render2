@@ -53,6 +53,6 @@
 typedef struct scene scene;
 
 // creates editor windows
-void createEditorWindows(scene* scn);
+void editorWindowsCreate(scene* scn);
 
 #endif

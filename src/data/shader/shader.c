@@ -13,7 +13,7 @@ char* readShader(const char* path) {
     if(shaderFile == NULL) return NULL;
 
     // load buffer
-    char* buf = slurpBufferPreprocess(shaderFile);
+    char* buf = bufferSlurpPreprocess(shaderFile);
     if(!buf) return NULL;
 
     // close file
@@ -102,11 +102,11 @@ void getUniformLocations(shader* shd) {
 // current texture unit
 static GLenum texUnit = 0;
 
-void resetTexUnit() {
+void texUnitReset() {
     texUnit = 0;
 }
 
-void sendUniform(shader* shd, shaderUniform uniform, const void* data) {
+void uniformSend(shader* shd, shaderUniform uniform, const void* data) {
     // get location 
     GLint location = shd->uniformLocations[uniform];
 
@@ -132,7 +132,7 @@ void sendUniform(shader* shd, shaderUniform uniform, const void* data) {
             // set auxilliary flag, signaling if texture is present
             int present = data != NULL;
             shaderUniform auxil = uniformInfos[uniform].auxil;
-            if(auxil) sendUniform(shd, auxil, &present);
+            if(auxil) uniformSend(shd, auxil, &present);
             if(!data) break;
 
             // set texture
@@ -194,11 +194,11 @@ dataRef* shaderImport(const char* vert, const char* frag) {
 
     // initialize buffers
     char* vert_shader = readShader(vert);
-    if(!vert_shader) logEvent(ERROR, IO, 
+    if(!vert_shader) eventLog(ERROR, IO, 
         "Couldn't open vert shader file at \"%s\"", vert);
     
     char* frag_shader = readShader(frag);
-    if(!frag_shader) logEvent(ERROR, IO,
+    if(!frag_shader) eventLog(ERROR, IO,
         "Couldn't open frag shader file at \"%s\"", frag);
 
     // return NULL on failure
@@ -214,7 +214,7 @@ dataRef* shaderImport(const char* vert, const char* frag) {
         frag_shader
     );
     if(!program) {
-        logEvent(ERROR, GLSL, "Couldn't compile shader");
+        eventLog(ERROR, GLSL, "Couldn't compile shader");
         free(vert_shader);
         free(frag_shader);
         return NULL;
@@ -254,10 +254,10 @@ dataRef* shaderImport(const char* vert, const char* frag) {
 }
 
 void shaderFree(void* dat) {
-    freeData(dat, &shaderTable);
+    dataFree(dat, &shaderTable);
 }
 
-void splitShaderPath(char* path, char** vert, char** frag) {
+void shaderPathSplit(char* path, char** vert, char** frag) {
     // find comma
     char* comma = strchr(path, ',');
     if (!comma) {

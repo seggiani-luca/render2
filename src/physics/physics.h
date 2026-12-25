@@ -1,8 +1,9 @@
 #ifndef PHYSICS_H
 #define PHYSICS_H
 
-#include "integration/integration.h"
 #include "collision/collision.h"
+#include "solver/solver.h"
+#include "integration/integration.h"
 
 // forward declaration of scene 
 typedef struct scene scene;
@@ -62,18 +63,18 @@ typedef struct {
 } physicsScene;
 
 // creates physics view of a scene
-void newPhysicsScene(scene* scn);
+void physicsSceneNew(scene* scn);
 
 // updates physics view of a scene
-void updatePhysicsScene(scene* scn);
+void physicsSceneUpdate(scene* scn);
 
 // resets physics view of a scene
-void resetPhysicsScene(scene* scn);
+void physicsSceneReset(scene* scn);
 
 // frees physics view of a scene
-void freePhysicsScene(scene* scn);
+void physicsSceneFree(scene* scn);
 
 // prints physics view of a scene
-void printPhysicsScene(scene* scn);
+void physicsScenePrint(scene* scn);
 
 #endif

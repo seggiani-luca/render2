@@ -54,26 +54,26 @@ struct scene {
 typedef struct scene scene;
 
 // creates a new scene
-scene* newScene(const char* name);
+scene* sceneNew(const char* name);
 
 // dirties up a scene, notifies of a change
 // a DIRT_DELETE should eventually delete later
-void dirtScene(uint32_t entId, dirtEventType type);
+void sceneDirt(uint32_t entId, dirtEventType type);
 
 // cleans a scene 
-void cleanScene(scene* s);
+void sceneClean(scene* s);
 
 // initializes new scene with default entities 
-void initDefaultScene(scene* s);
+void defaultSceneInit(scene* s);
 
 // resets a scene
-void resetScene(scene* s);
+void sceneReset(scene* s);
 
 // called to initialize a scene which was just reborn
-void birthScene(scene* s);
+void sceneBirth(scene* s);
 
 // frees a scene
-void freeScene(scene* s);
+void sceneFree(scene* s);
 
 // scene iterator
 typedef struct {
@@ -85,7 +85,7 @@ typedef struct {
 } sceneIter;
 
 // gets a scene iterator for a scene
-sceneIter getScIter(scene* s);
+sceneIter scIterGet(scene* s);
 
 // advances a scene iterator
 entity* scIterNext(sceneIter* it);

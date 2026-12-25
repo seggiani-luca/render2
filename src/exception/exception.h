@@ -21,7 +21,7 @@ typedef enum {
 } eventClass;
 
 // sets verbosity up to event class
-void setVerbose(eventClass clas);
+void verboseSet(eventClass clas);
 
 // enum for event categories 
 typedef enum {
@@ -51,7 +51,7 @@ typedef struct {
 } event;
 
 // logs an event
-void logEvent(eventClass clas, eventCategory categ, const char* fmt, ...);
+void eventLog(eventClass clas, eventCategory categ, const char* fmt, ...);
 
 // -- allocation
 
@@ -92,7 +92,7 @@ extern jmp_buf* cpPointer;
     {                                                             \
         if (cpPointer) longjmp(*cpPointer, 1);                    \
         else {                                                    \
-            logEvent(FATAL, EXCEPT, "Unhandled exception throw"); \
+            eventLog(FATAL, EXCEPT, "Unhandled exception throw"); \
             exit(1);                                              \
         }                                                         \
     }

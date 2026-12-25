@@ -1,7 +1,5 @@
 #include "physics.h"
 #include "../scene/scene.h"
-#include "collision/collision.h"
-#include "integration/integration.h"
 #include <strings.h>
 
 // -- simulation
@@ -17,28 +15,28 @@ void physics(scene* scn) {
 
     // step 1: integrate forces in velocities
     while(spatialNext(&iter, (void**)&cur)) {
-        applyGravity(cur);
-        doVelocityIntegration(cur);
+        gravityApply(cur);
+        velocityIntegrationDo(cur);
     }
 
     // step 2: get all collisions   
-    resetCollisionEvents(&phs->collisionEvents);
+    collisionEventsReset(&phs->collisionEvents);
     while(spatialNext(&iter, (void**)&cur)) {
-        doEntityCollision(&phs->index, &phs->collisionEvents, cur);
+        entityCollisionDo(&phs->index, &phs->collisionEvents, cur);
     }
 
 	// step 3: resolve collision events into manifolds
 	collisionEvent* ev;
-	while((ev = pollCollisionEvent(&phs->collisionEvents))) {
-		updateCollisionManifolds(ev, phs->collisionMap);
+	while((ev = collisionEventPoll(&phs->collisionEvents))) {
+		updateCollisionManifold(ev, phs->collisionMap);
 	}
 
     // step 4: resolve collision manifolds
-    doResolveCollisions(phs->collisionMap);
+    collisionsResolve(phs->collisionMap);
 
     // step 5: integrate velocities in positions
     while(spatialNext(&iter, (void**)&cur)) {
-        doPositionIntegration(cur);
+        positionIntegrationDo(cur);
     }
 
     // step 6: transfer physics state in scene
@@ -51,7 +49,7 @@ void physics(scene* scn) {
         cur->transformField->rotation = cur->rigidbody->orientation;
 
         // signal movement
-        dirtScene(cur->id, DIRT_MOVE);
+        sceneDirt(cur->id, DIRT_MOVE);
     }
 }
 
@@ -63,16 +61,16 @@ void* physicsFilter(
     void* ctx __attribute((unused))
 ) {
     // get transform
-    field* transformF = getField(ent, PHS_TRANSFORM_NAME);
+    field* transformF = fieldGet(ent, PHS_TRANSFORM_NAME);
     if(!transformF) return NULL;
 
     // get world position
     mat4 transform = worldPosition(ent, 1);
 
     // get rigid body, collider and mesh
-    rigidBodyField* rbF = (rigidBodyField*)getField(ent, PHS_RIGID_BODY_NAME);
-    colliderField* colF = (colliderField*)getField(ent, PHS_COLLIDER_NAME);
-    meshField* meshF = (meshField*)getField(ent, REN_MESH_NAME);
+    rigidBodyField* rbF = (rigidBodyField*)fieldGet(ent, PHS_RIGID_BODY_NAME);
+    colliderField* colF = (colliderField*)fieldGet(ent, PHS_COLLIDER_NAME);
+    meshField* meshF = (meshField*)fieldGet(ent, REN_MESH_NAME);
 
     // check collider (rigid body can be NULL, kinematic)
     if(!colF) return NULL;
@@ -82,7 +80,7 @@ void* physicsFilter(
     if(!msh) return NULL;
     
     // get submesh
-    meshSubmesh* sm = getMeshSubmesh(msh, meshF->submesh);
+    meshSubmesh* sm = meshSubmeshGet(msh, meshF->submesh);
     if(!sm) return NULL;
 
     // create entity
@@ -94,10 +92,10 @@ void* physicsFilter(
     pent->collider = &colF->val;
 
     // create collision and bounds
-    precomputeEntityCollision(pent, sm);
+    entityCollisionPrecompute(pent, sm);
 
     // create integration properties
-    precomputeEntityIntegration(pent, sm, pent->collider->shape);
+    entityIntegrationPrecompute(pent, sm, pent->collider->shape);
 
     return pent;
 }
@@ -136,13 +134,13 @@ spatialCallbacks physicsSpatialCbacks = {
     .ctx = NULL 
 };
 
-void newPhysicsScene(scene* scn) {
+void physicsSceneNew(scene* scn) {
     // work on physics scene
     if(!scn) return;
     physicsScene* phs = &scn->physics;
 
     // create spatial index 
-    phs->index = newSpatialIndex(&physicsSpatialCbacks);
+    phs->index = spatialIndexNew(&physicsSpatialCbacks);
 
     // reset collision buffer
     phs->collisionEvents.buf = NULL;
@@ -153,50 +151,50 @@ void newPhysicsScene(scene* scn) {
 	phs->collisionMap = collisionMapNew();
 }
 
-void updatePhysicsScene(scene* scn) {
+void physicsSceneUpdate(scene* scn) {
     // work on physics scene
     if(!scn) return;
     physicsScene* phs = &scn->physics;
 
     // update spatial index 
-    updateSpatialIndex(scn, &phs->index);
+    spatialIndexUpdate(scn, &phs->index);
 }
 
-void resetPhysicsScene(scene* scn) {
+void physicsSceneReset(scene* scn) {
     // work on physics scene
     if(!scn) return;
     physicsScene* phs = &scn->physics;
 
     // reset spatial index 
-    resetSpatialIndex(&phs->index);
+    spatialIndexReset(&phs->index);
 
     // reset collision buffer
-    resetCollisionEvents(&phs->collisionEvents);
+    collisionEventsReset(&phs->collisionEvents);
 
 	// reset collision map
 	collisionMapReset(phs->collisionMap);
 }
 
-void freePhysicsScene(scene* scn) {
+void physicsSceneFree(scene* scn) {
     // work on physics scene
     if(!scn) return;
     physicsScene* phs = &scn->physics;
 
     // free spatial index 
-    freeSpatialIndex(&phs->index);
+    spatialIndexFree(&phs->index);
 
     // free collision buffer
-    freeCollisionEvents(&phs->collisionEvents);
+    collisionEventsFree(&phs->collisionEvents);
 
 	// free collision map
 	collisionMapFree(phs->collisionMap);	
 }
 
-void printPhysicsScene(scene* scn) {
+void physicsScenePrint(scene* scn) {
     // work on physics scene
     if(!scn) return;
     physicsScene* phs = &scn->physics;
 
     // print spatial index 
-    printSpatialIndex(&phs->index);
+    spatialIndexPrint(&phs->index);
 }

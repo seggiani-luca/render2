@@ -23,7 +23,7 @@ typedef struct {
 gizmoContext gizmoCtx = {0};
 
 // initializes gizmo OpenGL data
-static void newGizmo() {
+static void gizmoNew() {
     static const float cubeVerts[] = {
         -1, -1, -1,
          1, -1, -1,
@@ -82,14 +82,14 @@ static void newGizmo() {
     // import gizmo shader
     dataRef* shd = shaderImport(GIZMO_VERT_PATH, GIZMO_FRAG_PATH);
     if(!shd) {
-        logEvent(FATAL, IO, "Couldn't load default gizmo shader");
+        eventLog(FATAL, IO, "Couldn't load default gizmo shader");
         exit(1);
     }
     gizmoCtx.gl.shader = shd->data;
 }
 
 // frees a gizmo context
-void freeGizmo() {
+void gizmoFree() {
     if(gizmoCtx.gl.shader) {
         // free VBOs, VAOs and EBOs
         glDeleteBuffers(1, &gizmoCtx.gl.cubeVBO);
@@ -102,7 +102,7 @@ void freeGizmo() {
 }
 
 // draws a cube gizmo
-void drawCubeGizmo(
+void cubeGizmoDraw(
     mat4 view,
     mat4 proj,
     color col,
@@ -117,11 +117,11 @@ void drawCubeGizmo(
     GL_ERR("gizmo program selection");
 
     // send transform matrices
-    sendUniform(shd, VIEW,       &view.a);
-    sendUniform(shd, PROJECTION, &proj.a);
+    uniformSend(shd, VIEW,       &view.a);
+    uniformSend(shd, PROJECTION, &proj.a);
     
     // send color 
-    sendUniform(shd, ALBEDO_COLOR, &col.r);
+    uniformSend(shd, ALBEDO_COLOR, &col.r);
 
     // create model matrix
     transform transform;
@@ -132,7 +132,7 @@ void drawCubeGizmo(
     mat4 model = transformToMat4(transform);
 
     // send model matrix
-    sendUniform(shd, MODEL, &model.a);
+    uniformSend(shd, MODEL, &model.a);
 
     // draw a test gizmo
     glBindVertexArray(gizmoCtx.gl.cubeVAO);
@@ -161,7 +161,7 @@ void gizmoBVH(
         color col = (root->left || root->right) ? internalCol : leafCol;
 
         // gizmo it
-        drawCubeGizmo(view, proj, col, center, extent);
+        cubeGizmoDraw(view, proj, col, center, extent);
 
         // descend
         gizmoBVH(view, proj, root->left, internalCol, leafCol);
@@ -169,9 +169,9 @@ void gizmoBVH(
     }
 }
 
-void drawGizmos(mat4 view, mat4 proj) {
+void gizmosDraw(mat4 view, mat4 proj) {
     // create OpenGL objects if needed
-    if(!gizmoCtx.gl.shader) newGizmo();
+    if(!gizmoCtx.gl.shader) gizmoNew();
 
 	(void)view;
 	(void)proj;

@@ -10,7 +10,7 @@
 
 extern mapEntry entityMap[];
 
-scene* newScene(const char* name) {
+scene* sceneNew(const char* name) {
     if(*name == '\0') return NULL;
 
     // allocate scene
@@ -33,9 +33,9 @@ scene* newScene(const char* name) {
     entityMap[0].ent = &s->root;
 
     // initialize views
-    newScriptScene(s);
-    newRenderScene(s);
-    newPhysicsScene(s);
+    scriptSceneNew(s);
+    renderSceneNew(s);
+    physicsSceneNew(s);
 
     // initialize dirt buffers
     s->reborn = 1;
@@ -46,37 +46,37 @@ scene* newScene(const char* name) {
     return s;
 }
 
-void resetScene(scene* s) {
+void sceneReset(scene* s) {
     if(!s) return;
     
     // reset views
-    resetScriptScene(s);
-    resetRenderScene(s);
-    resetPhysicsScene(s);
+    scriptSceneReset(s);
+    renderSceneReset(s);
+    physicsSceneReset(s);
 
     // reset dirt buffers
-    resetDirtEvents(s);
+    dirtEventsReset(s);
     s->dirty = 0;
 
     s->reborn = 1;
 }
 
-void birthScene(scene* s) {
+void sceneBirth(scene* s) {
     if(!s) return;
     if(!s->reborn) return;
 
     // prepare for script start 
-    updateScriptScene(s);
+    scriptSceneUpdate(s);
 
     // force update of spatial structures
-    sceneIter iter = getScIter(s);
+    sceneIter iter = scIterGet(s);
     do {
         entity* cur = iter.cur;
-        addDirtEvent(s, cur->id, DIRT_CREATE);
+        dirtEventAdd(s, cur->id, DIRT_CREATE);
     } while(scIterNext(&iter));
 
     // initialize event buffers
-    swapDirtEvents(s);
+    dirtEventsSwap(s);
     s->reborn = 0;
     s->dirty = s->dirtReadBuf.top > 0;
 }
@@ -85,13 +85,13 @@ void birthScene(scene* s) {
 static void dirtDescendants(entity* ent, dirtEventType type) {
     entity* cur = ent->child;
     while(cur) {
-        addDirtEvent(ownerScene(ent), cur->id, type);
+        dirtEventAdd(ownerScene(ent), cur->id, type);
         dirtDescendants(cur, type);
         cur = cur->peer;
     }
 }
 
-void dirtScene(uint32_t entId, dirtEventType type) {
+void sceneDirt(uint32_t entId, dirtEventType type) {
     entity* ent = entityFromId(entId);
     if(!ent) return;
 
@@ -100,67 +100,67 @@ void dirtScene(uint32_t entId, dirtEventType type) {
     if(!scn) return;
 
     // record event in write buffer (swapped in at cleanScene)
-    addDirtEvent(scn, ent->id, type);
+    dirtEventAdd(scn, ent->id, type);
 
     // on moves, propagate down
     if(type == DIRT_MOVE || type == DIRT_DELETE)
         dirtDescendants(ent, type);
 }
 
-void cleanScene(scene* s) {
-    swapDirtEvents(s);
+void sceneClean(scene* s) {
+    dirtEventsSwap(s);
     s->dirty = s->dirtReadBuf.top > 0;
 }
 
-void initDefaultScene(scene* s) {
+void defaultSceneInit(scene* s) {
     if(!s) return;
 
     // default camera
-    appendChild(&s->root, newCameraEntity("Camera"));
+    childAppend(&s->root, cameraEntityNew("Camera"));
     
     // default sun 
-    appendChild(&s->root, newSunEntity("Sun"));
+    childAppend(&s->root, sunEntityNew("Sun"));
     
     // default entity
-    entity* ent = newRenderableEntity("Entity");
+    entity* ent = renderableEntityNew("Entity");
 
     // set default mesh
-    meshField* mesh = (meshField*)getField(ent, REN_MESH_NAME);
+    meshField* mesh = (meshField*)fieldGet(ent, REN_MESH_NAME);
     mesh->ref = meshImport(DEF_MESH);
     if(!mesh->ref) {
-        logEvent(FATAL, IO, "Couldn't load default mesh");
+        eventLog(FATAL, IO, "Couldn't load default mesh");
         exit(0);
     }
 
     // set default material
-    materialField* material = (materialField*)getField(ent, REN_MATERIAL_NAME);
+    materialField* material = (materialField*)fieldGet(ent, REN_MATERIAL_NAME);
     dataRef* materialRef = materialImport(DEF_MATERIAL);
     if(!materialRef) {
-        logEvent(FATAL, IO, "Couldn't load default material");
+        eventLog(FATAL, IO, "Couldn't load default material");
         exit(0);
     }
     materialBlockSet(&material->block, 0, materialRef);
 
-    appendChild(&s->root, ent);
+    childAppend(&s->root, ent);
 }
 
-void freeScene(scene* s) {
+void sceneFree(scene* s) {
     if(!s) return;
 
     // free views
-    freeRenderScene(s);
-    freePhysicsScene(s);
-    freeScriptScene(s);
+    renderSceneFree(s);
+    physicsSceneFree(s);
+    scriptSceneFree(s);
 
     // free dirt buffer
-    freeDirtEvents(s);
+    dirtEventsFree(s);
 
     // free scene
-    freeEntityChildren(&s->root);
+    entityChildrenFree(&s->root);
     free(s);
 }
 
-sceneIter getScIter(scene* s) {
+sceneIter scIterGet(scene* s) {
     return (sceneIter){
         &s->root, 0
     };

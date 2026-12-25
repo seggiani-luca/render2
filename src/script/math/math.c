@@ -133,7 +133,7 @@ value* nativeVecArithm(
     // check if scalars 
     if(lhs->type == VAL_NUMBER
     && rhs->type == VAL_NUMBER) {
-        return makeNumber(a, scaFunc(lhs->number, rhs->number));
+        return numberMake(a, scaFunc(lhs->number, rhs->number));
     }
 
     // argument buffers
@@ -163,7 +163,7 @@ value* nativeVecArithm(
         return matrixGet(a, (float*)&result, lhsN);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to vector arithmetic op.");
+    eventLog(ERROR, EXEC, "Invalid arguments to vector arithmetic op.");
     throw;
 }
 
@@ -202,7 +202,7 @@ value* nativeVecScaArithm(
     // check if scalars
     if(lhs->type == VAL_NUMBER
     && rhs->type == VAL_NUMBER) {
-        return makeNumber(a, scaFunc(lhs->number, rhs->number));
+        return numberMake(a, scaFunc(lhs->number, rhs->number));
     }
 
     // argument buffers
@@ -238,7 +238,7 @@ value* nativeVecScaArithm(
         return matrixGet(a, (float*)&result, rhsN);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to vector arithmetic op.");
+    eventLog(ERROR, EXEC, "Invalid arguments to vector arithmetic op.");
     throw;
 }
 
@@ -251,7 +251,7 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
     // check if scalars
     if(lhs->type == VAL_NUMBER
     && rhs->type == VAL_NUMBER) {
-        return makeNumber(a, mul(lhs->number, rhs->number));
+        return numberMake(a, mul(lhs->number, rhs->number));
     }
 
     // argument buffers
@@ -264,7 +264,7 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
 
     if(lhsN != -1 && rhs->type == VAL_NUMBER) {
         DISPATCH_234_SCA(lhsN, float, &result, vecMul, &lhsVal, rhs->number, {
-            logEvent(ERROR, EXEC, "Invalid argument size to vector multiplication");
+            eventLog(ERROR, EXEC, "Invalid argument size to vector multiplication");
             throw;
         });
         return vectorGet(a, (float*)&result, lhsN);
@@ -275,7 +275,7 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
 
     if(lhsN != -1 && rhs->type == VAL_NUMBER) {
         DISPATCH_234_SCA(lhsN, mat, &result, matMulSca, &lhsVal, rhs->number, {
-            logEvent(ERROR, EXEC, "Invalid argument size to matrix multiplication");
+            eventLog(ERROR, EXEC, "Invalid argument size to matrix multiplication");
             throw;
         });
         return matrixGet(a, (float*)&result, lhsN);
@@ -293,7 +293,7 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
             case 3: *(float3*)&result = matVec3(*(mat3*)&lhsVal, *(float3*)&rhsVal); break;
             case 4: *(float4*)&result = matVec4(*(mat4*)&lhsVal, *(float4*)&rhsVal); break;
             default: {
-                logEvent(ERROR, EXEC, "Invalid argument sizes to matrix vector multiplication");
+                eventLog(ERROR, EXEC, "Invalid argument sizes to matrix vector multiplication");
                 throw;
             }
         }
@@ -308,13 +308,13 @@ value* nativeVecMul(arena* a, environment* env, value* args) {
     && rhsN != -1
     && lhsN == rhsN) {
         DISPATCH_234_BIN(lhsN, mat, &result, matMul, &lhsVal, &rhsVal, {
-            logEvent(ERROR, EXEC, "Invalid argument sizes to matrix multiplication");
+            eventLog(ERROR, EXEC, "Invalid argument sizes to matrix multiplication");
             throw;
         });
         return matrixGet(a, (float*)&result, lhsN);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to vector multiplication");
+    eventLog(ERROR, EXEC, "Invalid arguments to vector multiplication");
     throw;
 }
 
@@ -352,7 +352,7 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 3);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to vector cross");
+    eventLog(ERROR, EXEC, "Invalid arguments to vector cross");
     throw;
 }
 
@@ -369,13 +369,13 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
                 case 3: result = cFn##3(*(float3*)&lhsVal, *(float3*)&rhsVal); break; \
                 case 4: result = cFn##4(*(float4*)&lhsVal, *(float4*)&rhsVal); break; \
                 default: {                                            \
-                    logEvent(ERROR, EXEC, "Invalid argument sizes to " opName); \
+                    eventLog(ERROR, EXEC, "Invalid argument sizes to " opName); \
                     throw;                                            \
                 }                                                     \
             }                                                         \
-            return makeNumber(a, result);                             \
+            return numberMake(a, result);                             \
         }                                                             \
-        logEvent(ERROR, EXEC, "Invalid arguments to " opName);        \
+        eventLog(ERROR, EXEC, "Invalid arguments to " opName);        \
         throw;                                                        \
     }
 
@@ -387,12 +387,12 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
         int rhsN = isVector((float*)&rhsVal, rhs);                    \
         if(lhsN != -1 && rhsN != -1 && lhsN == rhsN) {                \
             DISPATCH_234_BIN(lhsN, float, &result, cFn, &lhsVal, &rhsVal, { \
-                logEvent(ERROR, EXEC, "Invalid argument sizes to " opName); \
+                eventLog(ERROR, EXEC, "Invalid argument sizes to " opName); \
                 throw;                                                \
             });                                                       \
             return vectorGet(a, (float*)&result, lhsN);               \
         }                                                             \
-        logEvent(ERROR, EXEC, "Invalid arguments to " opName);        \
+        eventLog(ERROR, EXEC, "Invalid arguments to " opName);        \
         throw;                                                        \
     }
 
@@ -404,12 +404,12 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
         int vecN = isVector((float*)&vecVal, vec);                    \
         if(vecN != -1) {                                              \
             DISPATCH_234_RET(vecN, float, result, cFn, &vecVal, {     \
-                logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+                eventLog(ERROR, EXEC, "Invalid argument size to " opName); \
                 throw;                                                \
             });                                                       \
-            return makeNumber(a, result);                             \
+            return numberMake(a, result);                             \
         }                                                             \
-        logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+        eventLog(ERROR, EXEC, "Invalid argument to " opName);         \
         throw;                                                        \
     }
 
@@ -420,12 +420,12 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
         int vecN = isVector((float*)&vecVal, vec);                    \
         if(vecN != -1) {                                              \
             DISPATCH_234_UN(vecN, float, &result, cFn, &vecVal, {     \
-                logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+                eventLog(ERROR, EXEC, "Invalid argument size to " opName); \
                 throw;                                                \
             });                                                       \
             return vectorGet(a, (float*)&result, vecN);               \
         }                                                             \
-        logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+        eventLog(ERROR, EXEC, "Invalid argument to " opName);         \
         throw;                                                        \
     }
 
@@ -436,12 +436,12 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
         int matN = isMatrix((float*)&matVal, mat);                    \
         if(matN != -1) {                                              \
             DISPATCH_234_UN(matN, mat, &result, cFn, &matVal, {       \
-                logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+                eventLog(ERROR, EXEC, "Invalid argument size to " opName); \
                 throw;                                                \
             });                                                       \
             return matrixGet(a, (float*)&result, matN);               \
         }                                                             \
-        logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+        eventLog(ERROR, EXEC, "Invalid argument to " opName);         \
         throw;                                                        \
     }
 
@@ -453,12 +453,12 @@ value* nativeVecCross(arena* a, environment* env, value* args) {
         int matN = isMatrix((float*)&matVal, mat);                    \
         if(matN != -1) {                                              \
             DISPATCH_234_RET(matN, mat, result, cFn, &matVal, {       \
-                logEvent(ERROR, EXEC, "Invalid argument size to " opName); \
+                eventLog(ERROR, EXEC, "Invalid argument size to " opName); \
                 throw;                                                \
             });                                                       \
-            return makeNumber(a, result);                             \
+            return numberMake(a, result);                             \
         }                                                             \
-        logEvent(ERROR, EXEC, "Invalid argument to " opName);         \
+        eventLog(ERROR, EXEC, "Invalid argument to " opName);         \
         throw;                                                        \
     }
 
@@ -473,24 +473,24 @@ MAT_UNARY_MAT_OP (MatInv,        matInv,        "matrix inverse")
 
 value* nativeQuatAdd(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion add requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion add requires first argument");
         throw;
     }
 
     // get arguments
-    value* lhs = evaluateValue(a, env, args->cons.car);
+    value* lhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Invalid lhs arguments to quaternion add");
+        eventLog(ERROR, EXEC, "Invalid lhs arguments to quaternion add");
         throw;
     }
 
-    value* rhs = evaluateValue(a, env, args->cons.car);
+    value* rhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid rhs arguments to quaternion add");
+        eventLog(ERROR, EXEC, "Invalid rhs arguments to quaternion add");
         throw;
     }
 
@@ -506,30 +506,30 @@ value* nativeQuatAdd(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to quaternion add");
+    eventLog(ERROR, EXEC, "Invalid arguments to quaternion add");
     throw;
 }
 
 value* nativeQuatSub(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion sub requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion sub requires first argument");
         throw;
     }
 
     // get arguments
-    value* lhs = evaluateValue(a, env, args->cons.car);
+    value* lhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Invalid lhs arguments to quaternion sub");
+        eventLog(ERROR, EXEC, "Invalid lhs arguments to quaternion sub");
         throw;
     }
 
-    value* rhs = evaluateValue(a, env, args->cons.car);
+    value* rhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid rhs arguments to quaternion sub");
+        eventLog(ERROR, EXEC, "Invalid rhs arguments to quaternion sub");
         throw;
     }
 
@@ -545,30 +545,30 @@ value* nativeQuatSub(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to quaternion sub");
+    eventLog(ERROR, EXEC, "Invalid arguments to quaternion sub");
     throw;
 }
 
 value* nativeQuatMul(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion multiplication requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion multiplication requires first argument");
         throw;
     }
 
     // get arguments
-    value* lhs = evaluateValue(a, env, args->cons.car);
+    value* lhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Invalid lhs arguments to quaternion multiplication");
+        eventLog(ERROR, EXEC, "Invalid lhs arguments to quaternion multiplication");
         throw;
     }
 
-    value* rhs = evaluateValue(a, env, args->cons.car);
+    value* rhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid rhs arguments to quaternion multiplication");
+        eventLog(ERROR, EXEC, "Invalid rhs arguments to quaternion multiplication");
         throw;
     }
 
@@ -591,36 +591,36 @@ value* nativeQuatMul(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to quaternion multiplication");
+    eventLog(ERROR, EXEC, "Invalid arguments to quaternion multiplication");
     throw;
 }
 
 value* nativeQuatDivSca(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion scalar division requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion scalar division requires first argument");
         throw;
     }
 
     // get arguments
-    value* quatVal = evaluateValue(a, env, args->cons.car);
+    value* quatVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Invalid quaternion arguments to scalar division");
+        eventLog(ERROR, EXEC, "Invalid quaternion arguments to scalar division");
         throw;
     }
 
-    value* sca = evaluateValue(a, env, args->cons.car);
+    value* sca = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid scalar arguments to quaternion division");
+        eventLog(ERROR, EXEC, "Invalid scalar arguments to quaternion division");
         throw;
     }
 
     // check scalar
     if(sca->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Quaternion scalar division requires a scalar");
+        eventLog(ERROR, EXEC, "Quaternion scalar division requires a scalar");
         throw;
     }
 
@@ -634,22 +634,22 @@ value* nativeQuatDivSca(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid quaternion argument to scalar division");
+    eventLog(ERROR, EXEC, "Invalid quaternion argument to scalar division");
     throw;
 }
 
 value* nativeQuatConj(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion conjugate requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion conjugate requires first argument");
         throw;
     }
 
     // get argument
-    value* quatVal = evaluateValue(a, env, args->cons.car);
+    value* quatVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid argument to quaternion conjugate");
+        eventLog(ERROR, EXEC, "Invalid argument to quaternion conjugate");
         throw;
     }
 
@@ -663,22 +663,22 @@ value* nativeQuatConj(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid quaternion argument to conjugate");
+    eventLog(ERROR, EXEC, "Invalid quaternion argument to conjugate");
     throw;
 }
 
 value* nativeQuatInv(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion inverse requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion inverse requires first argument");
         throw;
     }
 
     // get argument
-    value* quatVal = evaluateValue(a, env, args->cons.car);
+    value* quatVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid argument to quaternion inverse");
+        eventLog(ERROR, EXEC, "Invalid argument to quaternion inverse");
         throw;
     }
 
@@ -692,22 +692,22 @@ value* nativeQuatInv(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid quaternion argument to inverse");
+    eventLog(ERROR, EXEC, "Invalid quaternion argument to inverse");
     throw;
 }
 
 value* nativeQuatNormSqr(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion norm squared requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion norm squared requires first argument");
         throw;
     }
 
     // get argument
-    value* quatVal = evaluateValue(a, env, args->cons.car);
+    value* quatVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid argument to quaternion norm squared");
+        eventLog(ERROR, EXEC, "Invalid argument to quaternion norm squared");
         throw;
     }
 
@@ -718,25 +718,25 @@ value* nativeQuatNormSqr(arena* a, environment* env, value* args) {
     // check if quaternion
     if(isVector((float*)&quatBuf, quatVal) == 4) {
         result = quatNormSqr(quatBuf);
-        return makeNumber(a, result);
+        return numberMake(a, result);
     }
 
-    logEvent(ERROR, EXEC, "Invalid quaternion argument to norm squared");
+    eventLog(ERROR, EXEC, "Invalid quaternion argument to norm squared");
     throw;
 }
 
 value* nativeQuatNorm(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion norm requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion norm requires first argument");
         throw;
     }
 
     // get argument
-    value* quatVal = evaluateValue(a, env, args->cons.car);
+    value* quatVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid argument to quaternion norm");
+        eventLog(ERROR, EXEC, "Invalid argument to quaternion norm");
         throw;
     }
 
@@ -747,25 +747,25 @@ value* nativeQuatNorm(arena* a, environment* env, value* args) {
     // check if quaternion
     if(isVector((float*)&quatBuf, quatVal) == 4) {
         result = quatNorm(quatBuf);
-        return makeNumber(a, result);
+        return numberMake(a, result);
     }
 
-    logEvent(ERROR, EXEC, "Invalid quaternion argument to norm");
+    eventLog(ERROR, EXEC, "Invalid quaternion argument to norm");
     throw;
 }
 
 value* nativeQuatNormalized(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion normalize requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion normalize requires first argument");
         throw;
     }
 
     // get argument
-    value* quatVal = evaluateValue(a, env, args->cons.car);
+    value* quatVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid argument to quaternion normalize");
+        eventLog(ERROR, EXEC, "Invalid argument to quaternion normalize");
         throw;
     }
 
@@ -779,36 +779,36 @@ value* nativeQuatNormalized(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid quaternion argument to normalize");
+    eventLog(ERROR, EXEC, "Invalid quaternion argument to normalize");
     throw;
 }
 
 value* nativeQuatAngleAxis(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion angle-axis requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion angle-axis requires first argument");
         throw;
     }
 
     // get arguments
-    value* angle = evaluateValue(a, env, args->cons.car);
+    value* angle = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Invalid angle arguments to quaternion angle-axis");
+        eventLog(ERROR, EXEC, "Invalid angle arguments to quaternion angle-axis");
         throw;
     }
 
-    value* axis = evaluateValue(a, env, args->cons.car);
+    value* axis = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid axis arguments to quaternion angle-axis");
+        eventLog(ERROR, EXEC, "Invalid axis arguments to quaternion angle-axis");
         throw;
     }
 
     // check angle
     if(angle->type != VAL_NUMBER) {
-        logEvent(ERROR, EXEC, "Quaternion angle-axis requires a scalar angle");
+        eventLog(ERROR, EXEC, "Quaternion angle-axis requires a scalar angle");
         throw;
     }
 
@@ -822,30 +822,30 @@ value* nativeQuatAngleAxis(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid axis argument to quaternion angle-axis");
+    eventLog(ERROR, EXEC, "Invalid axis argument to quaternion angle-axis");
     throw;
 }
 
 value* nativeQuatRotate(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion rotate requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion rotate requires first argument");
         throw;
     }
 
     // get arguments
-    value* lhs = evaluateValue(a, env, args->cons.car);
+    value* lhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Invalid quaternion arguments to rotate");
+        eventLog(ERROR, EXEC, "Invalid quaternion arguments to rotate");
         throw;
     }
 
-    value* rhs = evaluateValue(a, env, args->cons.car);
+    value* rhs = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid vector arguments to quaternion rotate");
+        eventLog(ERROR, EXEC, "Invalid vector arguments to quaternion rotate");
         throw;
     }
 
@@ -861,22 +861,22 @@ value* nativeQuatRotate(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 3);
     }
 
-    logEvent(ERROR, EXEC, "Invalid arguments to quaternion rotate");
+    eventLog(ERROR, EXEC, "Invalid arguments to quaternion rotate");
     throw;
 }
 
 value* nativeQuatToEuler(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Quaternion to euler requires first argument");
+        eventLog(ERROR, EXEC, "Quaternion to euler requires first argument");
         throw;
     }
 
     // get argument
-    value* quatVal = evaluateValue(a, env, args->cons.car);
+    value* quatVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid argument to quaternion to euler");
+        eventLog(ERROR, EXEC, "Invalid argument to quaternion to euler");
         throw;
     }
 
@@ -890,22 +890,22 @@ value* nativeQuatToEuler(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 3);
     }
 
-    logEvent(ERROR, EXEC, "Invalid quaternion argument to euler conversion");
+    eventLog(ERROR, EXEC, "Invalid quaternion argument to euler conversion");
     throw;
 }
 
 value* nativeEulerToQuat(arena* a, environment* env, value* args) {
     if(args->type != VAL_CONS) {
-        logEvent(ERROR, EXEC, "Euler to quaternion requires first argument");
+        eventLog(ERROR, EXEC, "Euler to quaternion requires first argument");
         throw;
     }
 
     // get argument
-    value* eulerVal = evaluateValue(a, env, args->cons.car);
+    value* eulerVal = valueEvaluate(a, env, args->cons.car);
     args = args->cons.cdr;
 
     if(args->type != VAL_NIL) {
-        logEvent(ERROR, EXEC, "Invalid argument to euler to quaternion");
+        eventLog(ERROR, EXEC, "Invalid argument to euler to quaternion");
         throw;
     }
 
@@ -919,6 +919,6 @@ value* nativeEulerToQuat(arena* a, environment* env, value* args) {
         return vectorGet(a, (float*)&result, 4);
     }
 
-    logEvent(ERROR, EXEC, "Invalid euler argument to quaternion conversion");
+    eventLog(ERROR, EXEC, "Invalid euler argument to quaternion conversion");
     throw;
 }
