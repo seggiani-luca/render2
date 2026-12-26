@@ -1,3 +1,4 @@
+#include "argument/argument.h"   // command line arguments 
 #include "data/data.h"           // dataRef, dataTable, dataImport
 #include "editor/editor.h"       // editor window management
 #include "exception/exception.h" // eventLog, throw, xmalloc
@@ -9,6 +10,18 @@
 #include "time/time.h"           // absTime, deltaTime
 #include "window/window.h"       // window, winRenderCallback, winUpdate
 #include <stddef.h>              // size_t, NULL, offsetof
+#include <stdio.h>               // printf
+
+// program version
+#define VERSION "0.0"
+
+// program build date and time
+#ifndef BUILD_DATE
+#define BUILD_DATE "//" 
+#endif
+#ifndef BUILD_TIME
+#define BUILD_TIME "//" 
+#endif
 
 // -- windows
 
@@ -21,65 +34,30 @@ window* hierarchyWin = NULL;
 // entity inspector
 window* inspectorWin = NULL;
 
-// -- utils
-
-// cleans up after termination
-void cleanup() {
-    // free data tables
-    dataTablesFree();
-
-    // free windows
-    winFree(inspectorWin);
-    winFree(hierarchyWin);
-    winFree(mainWin);
-}
-
-// centers the editor windows on the screen (only on X11)
-void centerWindows(window* a, window* b, window* c) {
-    // get monitor dimensions
-    GLFWmonitor* monitor = glfwGetPrimaryMonitor();
-    int screenX, screenY, screenW, screenH;
-    glfwGetMonitorWorkarea(
-        monitor,
-        &screenX, &screenY,
-        &screenW, &screenH
-    );
-
-    // calculate total width 
-    int gap = 10;
-    int totalW =
-        a->fbWidth +
-        b->fbWidth +
-        c->fbWidth +
-        gap * 2;
-
-    // get all y coordinates
-    int ya = screenY + (screenH - a->fbHeight) / 2;
-    int yb = screenY + (screenH - b->fbHeight) / 2;
-    int yc = screenY + (screenH - c->fbHeight) / 2;
-
-    // get starting x coordinate
-    int x = screenX + (screenW - totalW) / 2;
-
-    // move windows
-    winMove(a, x, ya);
-    x += a->fbWidth + gap;
-    winMove(b, x, yb);
-    x += b->fbWidth + gap;
-    winMove(c, x, yc);
-}
-
-// -- main
+// -- state
 
 // main game scene
 scene* mainScene;
 
+// physics step 
+static double physicsTime = 0.0;
+
+// is this the editor?
+static int editor = 0;
+
+// is this static?
+static int staticMode = 0;
+
+// -- main
+
 // main game loop
 int mainLoop() {
         // run editor
-        if(!winUpdate(hierarchyWin)) return 0;
-        if(!winUpdate(inspectorWin)) return 0;
-        
+    	if(editor) {
+			if(!winUpdate(hierarchyWin)) return 0;
+			if(!winUpdate(inspectorWin)) return 0;
+		}   
+
         // rebirth scene if necessary
         if(mainScene->reborn) {
             sceneBirth(mainScene);
@@ -90,9 +68,15 @@ int mainLoop() {
         if(mainScene->dirty == 1) scriptSceneUpdate(mainScene);
         scripts(mainScene, UPDATE_HOOK, deltaTime());
 
-        // physics update
-        if(mainScene->dirty == 1) physicsSceneUpdate(mainScene);
-        physics(mainScene);
+        // physics update, catch up at fixed time step
+		if(!staticMode) {
+			while(physicsTime < absTime()) {
+				if(mainScene->dirty == 1) physicsSceneUpdate(mainScene);
+				physics(mainScene);
+
+				physicsTime += PHYSICS_TIME_STEP;
+			}
+		}
 
         // render update
         if(mainScene->dirty == 1) renderSceneUpdate(mainScene);
@@ -110,7 +94,48 @@ int mainLoop() {
         return 1;
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+	// greet
+	printf("Launching render2 version %s ...\n", VERSION);
+
+	// get global arguments
+	globalArgGet(argc, argv);
+
+	// help requested, print possible command line arguments and quit
+	if(globalArgPresent("help")) {
+		globalArgPrint();
+
+		return 0;
+	}
+
+	// GL test requested, open test window and close
+	if(globalArgPresent("test_gl")) {
+		mainWin = winNew(
+			MAIN_WIDTH,
+			MAIN_HEIGHT,
+			"Test",
+			renderCallbackMake(NULL),
+			NULL,
+			1
+		);
+    	winFree(mainWin);
+
+		return 0;
+	}
+
+	// version requested, print it
+	if(globalArgPresent("version")) {
+		printf("Build date: %s\n", BUILD_DATE);
+		printf("Build time: %s\n", BUILD_TIME);
+		printf("2026 - Luca Seggiani\n");
+		
+		return 0;
+	}
+
+	// read argument flags 
+	editor = globalArgPresent("editor");
+	staticMode = globalArgPresent("static");
+
     // create main scene
     mainScene = sceneNew("Main Scene");
     
@@ -126,33 +151,58 @@ int main() {
     if(!mainWin) {
         eventLog(ERROR, GUI, winError());
         eventLog(FATAL, GUI, "Couldn't create main window");
-        sceneFree(mainScene);
-        return 1;
+    	goto sceneCleanup;
     }
 
     // attach input listeners
     inputAttach(mainWin->gl);
 
     // create editor windows
-    editorWindowsCreate(mainScene);
-    if(!hierarchyWin || !inspectorWin) {
-        eventLog(ERROR, GUI, winError());
-        eventLog(FATAL, GUI, "Couldn't create editor windows"); 
-        sceneFree(mainScene);
-        cleanup();
-        return 1;
-    }
-    centerWindows(hierarchyWin, mainWin, inspectorWin);
-    
-    // init default scene
-    defaultSceneInit(mainScene);
+   	if(editor) {
+		editorWindowsCreate(mainScene);
+		if(!hierarchyWin || !inspectorWin) {
+			eventLog(ERROR, GUI, winError());
+			eventLog(FATAL, GUI, "Couldn't create editor windows");
+			goto windowCleanup;
+		}
+		centerWindows(hierarchyWin, mainWin, inspectorWin);
+	}
+
+	// get required scene
+	if(globalArgPresent("scene")) {
+		// load scene if needed
+        const char* path = scenePathGet(globalArgString("scene"));
+		sceneFileDeserialize(mainScene, path);
+	} else {	
+		// otherwise init default scene
+		defaultSceneInit(mainScene);
+	}
     
     // enter main loop
     while(mainLoop());
 
-    // free main scene
+windowCleanup:
+	// free main scene
     sceneFree(mainScene);
+	
+	// free windows
+    winFree(inspectorWin);
+    winFree(hierarchyWin);
+    winFree(mainWin);
+	 
+	// free data tables
+    dataTablesFree();
+    
+	return 1;
 
-    // free all data
-    cleanup();
+sceneCleanup: 
+    // free windows
+    winFree(inspectorWin);
+    winFree(hierarchyWin);
+    winFree(mainWin);
+	
+	// free data tables
+    dataTablesFree();
+	
+	return 1;
 }

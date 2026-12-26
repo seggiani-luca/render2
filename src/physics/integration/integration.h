@@ -20,6 +20,9 @@ typedef struct {
 
     // shape of rigid body inertia tensor
     colliderShape shape;
+
+	// scale of object
+	float3 scale;
 } rigidBodyKey;
 
 // definition of rigid body
@@ -48,14 +51,6 @@ struct rigidBody {
 typedef struct rigidBody rigidBody;
 
 // -- integration helpers
-
-// computes inertia tensor of rigid body
-mat3 inertiaTensorCompute(
-    meshSubmesh* sm,
-    float mass,
-    colliderShape shape,
-    float3* centerOffset
-);
 
 // transforms inertia tensor to world space
 mat3 inertiaTensorToWorld(mat3 inertiaTensor, quat orientation);

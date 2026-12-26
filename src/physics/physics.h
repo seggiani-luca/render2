@@ -24,6 +24,9 @@ typedef struct scene scene;
 // physics collider name
 #define PHS_COLLIDER_NAME "Collider"
 
+// physics timestep, in seconds
+#define PHYSICS_TIME_STEP 0.01 // 10 ms
+
 // -- simulation
 
 // simulates physics on a scene

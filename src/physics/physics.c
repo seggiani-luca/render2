@@ -24,41 +24,33 @@ void physics(scene* scn) {
     physicsEntity* cur = NULL;
 
     // step 1: integrate forces in velocities
-	printf("Step 1: integrating forces\n");
     while(spatialNext(&iter, (void**)&cur)) {
         gravityApply(cur);
         velocityIntegrationDo(cur);
     }
 
     // step 2: get all collisions   
-	printf("Step 2: detecting collisions\n");
     collisionEventsReset(&phs->collisionEvents);
     while(spatialNext(&iter, (void**)&cur)) {
         entityCollisionDo(&phs->index, &phs->collisionEvents, cur);
     }
-	printf("\tDetected %lu collisions\n", phs->collisionEvents.top);
 
     // step 3: resolve collision events into manifolds
-	printf("Step 3: resolving collisions into manifolds\n");
 	collisionStatePurge(phs->collisionMap, &phs->index);
     collisionEvent* ev;
     while((ev = collisionEventPoll(&phs->collisionEvents))) {
         collisionStateUpdate(ev, phs->collisionMap, &phs->index);
     }
-	printf("\t%lu manifolds\n", phs->collisionMap->collisionCount);
 
     // step 4: resolve collision manifolds
-	printf("Step 4: resolving collision manifolds\n");
     collisionsResolve(phs->collisionMap, &phs->index);
 
     // step 5: integrate velocities in positions
-	printf("Step 5: integrating velocities\n");
     while(spatialNext(&iter, (void**)&cur)) {
         positionIntegrationDo(cur);
     }
 
     // step 6: transfer physics state in scene
-	printf("Step 6: updating scene\n\n");
     while(spatialNext(&iter, (void**)&cur)) {
         // only for dynamics
         if(!cur->rigidbody) continue;

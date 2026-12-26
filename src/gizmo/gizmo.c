@@ -1,4 +1,5 @@
 #include "data/data.h"           // dataRef, dataTable, dataImport
+#include "argument/argument.h"   // command line arguments 
 #include "data/shader/shader.h"  // shader, uniformSend, shaderTable
 #include "exception/exception.h" // eventLog, throw, xmalloc
 #include "gizmo/gizmo.h"         // gizmosDraw, gizmoFree
@@ -9,6 +10,22 @@
 #include "spatial/spatial.h"     // aabb, spatialBvh, spatialIndex, dirt
 #include "glad/glad.h"           // OpenGL loader & GL types
 #include <stdlib.h>              // malloc, calloc, realloc, free, exit
+
+// gizmo configuration
+typedef struct {
+	const char* name;
+	int visible;
+} gizmoConfig;
+
+// gizmo array
+#define GIZMO_ENTRY(name) { #name, 0 },
+gizmoConfig gizmos[] = {
+    GIZMO_LIST(GIZMO_ENTRY)
+};
+#undef GIZMO_ENTRY
+
+// number of gizmos 
+#define NUM_GIZMOS (sizeof(gizmos) / sizeof(gizmoConfig))
 
 // context for gizmo rendering 
 typedef struct {
@@ -30,6 +47,34 @@ typedef struct {
 
 // global gizmo context
 gizmoContext gizmoCtx = {0};
+
+// parse gizmo configuration 
+void gizmoConfigParse(void) {
+	// get configuration argument
+    if(!globalArgPresent("gizmo")) return;
+    const char* config = globalArgString("gizmo");
+    if(!config) return;
+
+	// tokenize
+    char* copy = strdup(config);
+    if(!copy) return;
+    char* token = strtok(copy, ",");
+
+	// go through tokens
+    while(token) {
+        for(size_t i = 0; i < NUM_GIZMOS; i++) {
+            if(strcmp(gizmos[i].name, token) == 0) {
+				// enable gizmo
+                gizmos[i].visible = 1;
+                break;
+            }
+        }
+
+        token = strtok(NULL, ",");
+    }
+
+    free(copy);
+}
 
 // initializes gizmo OpenGL data
 static void gizmoNew() {
@@ -95,6 +140,9 @@ static void gizmoNew() {
         exit(1);
     }
     gizmoCtx.gl.shader = shd->data;
+
+	// parse gizmos
+	gizmoConfigParse();
 }
 
 // frees a gizmo context
@@ -221,40 +269,39 @@ void gizmoBVH(
     }
 }
 
-#define DEBUG_GIZMO_CONTACT_MANIFOLDS
+// generated enum for gizmo indices
+#define GIZMO_ENUM(name) GIZMO_##name,
+typedef enum {
+    GIZMO_LIST(GIZMO_ENUM)
+} gizmoType;
+#undef GIZMO_ENUM
 
 void gizmosDraw(mat4 view, mat4 proj) {
     // create OpenGL objects if needed
     if(!gizmoCtx.gl.shader) gizmoNew();
 
-    (void)view;
-    (void)proj;
-
     // draw debug gizmos
-#ifdef DEBUG_GIZMO_PHYSICS_BVH
-    gizmoBVH(view, proj, mainScene->physics.index.bvh->root,
-        COLOR_ORANGE, COLOR_LIME);
-#endif
-#ifdef DEBUG_GIZMO_RENDER_OPAQUE_BVH
-    gizmoBVH(view, proj, mainScene->render.opaque.bvh->root,
-        COLOR_TEAL, COLOR_RED);
-#endif
-#ifdef DEBUG_GIZMO_RENDER_TRANSPARENT_BVH
-    gizmoBVH(view, proj, mainScene->render.transparent.bvh->root,
-        COLOR_TEAL, COLOR_RED);
-#endif
-#ifdef DEBUG_GIZMO_SCRIPTS_BVH
-    gizmoBVH(view, proj, mainScene->script.index.bvh->root,
-        COLOR_BROWN, COLOR_PINK);
-#endif
-#ifdef DEBUG_GIZMO_CONTACT_MANIFOLDS
-    // iterator
-	size_t i = 0;
-    collisionState* coll = NULL;
-    
-	while((coll = collisionMapPoll(mainScene->physics.collisionMap, &i))) {
-		gizmoManifold(view, proj, COLOR_BLUE, &coll->manifold);
-	}
-#endif
+    if(gizmos[GIZMO_BVH_PHYSICS].visible)
+        gizmoBVH(view, proj, mainScene->physics.index.bvh->root,
+            COLOR_ORANGE, COLOR_LIME);
 
+    if(gizmos[GIZMO_BVH_OPAQUE].visible)
+        gizmoBVH(view, proj, mainScene->render.opaque.bvh->root,
+            COLOR_TEAL, COLOR_RED);
+
+    if(gizmos[GIZMO_BVH_TRANSPARENT].visible)
+        gizmoBVH(view, proj, mainScene->render.transparent.bvh->root,
+            COLOR_TEAL, COLOR_RED);
+
+    if(gizmos[GIZMO_BVH_SCRIPTS].visible)
+        gizmoBVH(view, proj, mainScene->script.index.bvh->root,
+            COLOR_BROWN, COLOR_PINK);
+
+    if(gizmos[GIZMO_CONTACT_MANIFOLDS].visible) {
+        size_t i = 0;
+        collisionState* coll = NULL;
+
+        while((coll = collisionMapPoll(mainScene->physics.collisionMap, &i)))
+            gizmoManifold(view, proj, COLOR_BLUE, &coll->manifold);
+    }
 }

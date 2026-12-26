@@ -52,7 +52,13 @@
 // forward declaration for createEditorWindows 
 typedef struct scene scene;
 
+// forward declaration for centerWindows 
+typedef struct window window;
+
 // creates editor windows
 void editorWindowsCreate(scene* scn);
+
+// centers the editor windows on the screen (only on X11)
+void centerWindows(window* a, window* b, window* c);
 
 #endif

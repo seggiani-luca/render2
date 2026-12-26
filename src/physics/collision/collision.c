@@ -660,8 +660,8 @@ void updateEntityCollisionTransform(physicsEntity* pent) {
 
     // apply center offset to entity transform
     mat4 transform = matMul4(
-        translationToMat4(col->centerOffset),
-        pent->transform
+		pent->transform,
+        translationToMat4(col->centerOffset)
     );
 
     switch(col->shape) {

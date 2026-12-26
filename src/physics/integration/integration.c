@@ -7,18 +7,20 @@
 
 // -- integration helpers
 
-mat3 inertiaTensorCompute(
+// computes inertia tensor of rigid body
+mat3 computeInertiaTensor(
     meshSubmesh* sm,
     float mass,
     colliderShape shape,
-    float3* centerOffset
+    float3* centerOffset,
+	float3 scale
 ) {
     // get mesh bounds
     aabb bounds = sm->bounds;
         
     // get center / extent representation
     *centerOffset = aabbCenter(bounds);
-    float3 extent = aabbExtent(bounds);
+    float3 extent = vecHad3(aabbExtent(bounds), scale);
 
     mat3 res = {0};
 
@@ -57,7 +59,13 @@ mat3 inertiaTensorToWorld(mat3 inertiaTensor, quat orientation) {
 float3 rigidBodyOrigin(rigidBody* rb) {
     return vecSub3(
         rb->position,
-        quatRotate(rb->orientation, rb->centerOffset)
+        quatRotate(
+			rb->orientation, 
+			vecHad3(
+				rb->centerOffset,
+				rb->key.scale
+			)
+		)
     );
 }
 
@@ -198,7 +206,8 @@ void positionIntegrationDo(physicsEntity* ent) {
 static int rigidBodyKeyEqual(rigidBodyKey a, rigidBodyKey b) {
     return a.submesh == b.submesh &&
            a.mass == b.mass &&
-           a.shape == b.shape;
+           a.shape == b.shape &&
+		   vecCompare3(&a.scale, &b.scale);
 }
 
 void entityIntegrationPrecompute(
@@ -220,8 +229,11 @@ void entityIntegrationPrecompute(
             pent->transformField->position,
             quatRotate(
                 pent->transformField->rotation,
-                pent->rigidbody->centerOffset
-            )
+            	vecHad3(
+					pent->rigidbody->centerOffset,
+					pent->transformField->scale
+				)
+			)
         );
         pent->rigidbody->orientation = pent->transformField->rotation;
     }
@@ -236,11 +248,12 @@ void entityIntegrationPrecompute(
     pent->rigidbody->key = newKey;
 
     // setup inertia tensor
-    mat3 inertiaTensor = inertiaTensorCompute(
+    mat3 inertiaTensor = computeInertiaTensor(
         sm,
         pent->rigidbody->mass,
         shape,
-        &pent->rigidbody->centerOffset
+        &pent->rigidbody->centerOffset,
+		pent->transformField->scale
     );
 
     pent->rigidbody->inertiaTensor = inertiaTensor;

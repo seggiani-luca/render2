@@ -23,7 +23,7 @@ int floatUnitGui(
 ) {
     // int to string
     char str[GUI_OUT_BUF_SIZ];
-    snprintf(str, GUI_OUT_BUF_SIZ, "%s%.4g%s", prefix, *(float*)val, suffix);
+    snprintf(str, GUI_OUT_BUF_SIZ, "%s%.2g%s", prefix, *(float*)val, suffix);
 
     // update actual value on submit
     char* in = guiEditBox(ctx, layId, rect, str, (uint64_t)val + 1);

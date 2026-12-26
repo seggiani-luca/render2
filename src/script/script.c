@@ -355,10 +355,12 @@ nativeEnvEntry customNativeEntriesHelper[NUM_CUSTOM_NATIVE_ENTRIES] = {
     { .key = "entity-children",  .fn = nativeGetEntityChildren },
     { .key = "entity-parent",    .fn = nativeGetEntityParent   },
 
-    // field handling
+    // field handling // TODO (low priority) move to standard interface 
     { .key = "get-field",            .fn = nativeGetField },
     { .key = "set-field",            .fn = nativeSetField },
     { .key = "require-field",        .fn = nativeRequireField },
+
+	// TODO (low priority) add scene handling
 };
 
 // -- execution 

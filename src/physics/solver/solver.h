@@ -9,8 +9,8 @@ typedef struct physicsEntity physicsEntity;
 // -- solver
 
 // restitution coefficient and velocity threshold for velocity solving
-#define PHYSICS_RESTITUTION 0.3f
-#define RESTITUTION_THRESHOLD 2.0f
+#define PHYSICS_RESTITUTION 0.05f
+#define RESTITUTION_THRESHOLD 0.5f
 
 // friction coefficient for velocity solving
 #define PHYSICS_FRICTION 0.3f
