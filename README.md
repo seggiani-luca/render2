@@ -1,6 +1,6 @@
 #  <img src="dat/icon/default.png" width="24" height="24" /> render2
 
-Un motore di rendering sperimentale scritto da zero in C, GLAD e GLFW3.
+Un motore grafico e fisico sperimentale scritto da zero in C, GLAD e GLFW3.
 
 ## Funzionalità
 Pipeline di rendering 3D accelerata via OpenGL:
@@ -8,11 +8,23 @@ Pipeline di rendering 3D accelerata via OpenGL:
 - Con supporto alle mesh in formato `.obj` (con submesh, superfici multiple, slot materiali e colori ai vertici), materiali PBR, e texture in formato `.tga` (anche con compressione RLE) e `.hdr` (Radiance HDR, con supporto allo spazio colore sRGB);
 - Tipi dedicati al rendering: telecamera fisica (controlli di lunghezza focale, ISO, tempo di posa, apertura, near e far plane con esposizione automatica) e oggetti "atmosfera" (sole, luce ambientale e sfondo);
 - Shading PBR completo basato su BRDF Cook-Torrance (distribuzione GGX, geometria Smith Schlick-GGX, Fresnel di Schlick) con parametri albedo, metallic, roughness ed emissione;
-- Illuminazione ambientale IBL (Image-Based Lighting) da mappe equirettangolari HDR con irradianza diffusa, riflessioni speculari tramite approssimazione split-sum, skybox equirettangolare, alpha clipping e tonemapping.
+- Illuminazione ambientale IBL (Image-Based Lighting) da mappe equirettangolari HDR con irradianza diffusa, riflessioni speculari tramite approssimazione split-sum, skybox equirettangolare, shadow mapping, alpha clipping e tonemapping;
+- Frustum culling tramite indicizzazione spaziale separata per geometria opaca e trasparente, più rendering di gizmo di debug per i nodi BVH.
+
+Motore fisico e collisioni:
+- Broadphase basata su `spatialIndex` / BVH dinamico;
+- Narrowphase con algoritmi GJK + EPA per collider box (OBB) ed ellissoidi (con supporto a mesh collider in sviluppo);
+- Manifold persistenti tra frame (`collisionMap`) con riduzione dei punti di contatto tramite convex hull (fino a 4 punti), pruning geometrico e warm-starting degli impulsi;
+- Solver iterativo ad impulsi sequenziali (velocità lineare ed angolare) con restituzione, attrito di Coulomb e correzione posizionale con slop;
+- Integrazione semi-implicita di Eulero con gravità, calcolo del tensore d'inerzia e integrazione angolare su quaternioni.
+
+Indicizzazione spaziale:
+- Struttura `spatialIndex` composta da `spatialMap` (hash map di proxy per entità) e `spatialBvh` (BVH dinamico ad AABB con euristica SAH, refitting e query su AABB, frustum e raggi);
+- Buffer di eventi di modifica (`dirtEvent`) a doppio buffering per propagare creazione, modifica, spostamento e cancellazione tra le viste di scripting, fisica e rendering.
 
 Architettura ad entità:
-- Sistema flessibile ed estendibile basato su campi polimorfi (`field`) con vtable dedicate (`int`, `float`, `string`, `float2/3/4`, `mat2/3/4`, `quat`, `transform`, `camera`, `atmosphere`, `texture`, `mesh`, `material`, `script`, `shader`);
-- Gerarchia ad albero delle entità con composizione delle trasformazioni (posizione, rotazione su quaternioni e scala).
+- Sistema flessibile ed estendibile basato su campi polimorfi (`field`) con vtable dedicate (`int`, `float`, `string`, `float2/3/4`, `mat2/3/4`, `quat`, `transform`, `camera`, `atmosphere`, `texture`, `mesh`, `material`, `script`, `shader`, `rigidBody`, `collider`);
+- Gerarchia ad albero delle entità con composizione e caching delle trasformazioni (posizione, rotazione su quaternioni e scala).
 
 Motore di scripting Scheme/Lisp integrato:
 - Interprete Lisp completo sviluppato da zero con allocatore di memoria ad arena dedicato;
@@ -33,10 +45,10 @@ Serializzazione dei dati:
 Gestione del sistema ed eccezioni:
 - Meccanismo di eccezioni `try`/`catch`/`throw` basato su `setjmp`/`longjmp`;
 - Sistema di logging strutturato con livelli di severità e categorie di sottosistema;
-- Gestione dello stato di input globale (tasti, bottoni mouse, coordinate e rotella di scorrimento).
+- Parsing degli argomenti da riga di comando (`argument`) e gestione dello stato di input globale (tasti, bottoni mouse, coordinate cursore e rotella).
 
 L'intero progetto è stato sviluppato con l'obiettivo di essere il più educativo possibile:
-- Tutto è sviluppato da zero, in modo da mostrare come funziona ogni passo dello sviluppo di un motore grafico;
+- Tutto è sviluppato da zero, in modo da mostrare come funziona ogni passo dello sviluppo di un motore grafico e fisico;
 - Le soluzioni adottate sono standard e (idealmente) semplici da capire per chi ha un po' di familiarità con altri motori (come Unity);
 - Il motore è stato sviluppato per essere versatile e gestire progetti di vario tipo.
 
@@ -57,14 +69,25 @@ Per ottenere la repository puoi fare la `clone`:
 git clone https://github.com/seggiani-luca/render2.git
 ```
 
-Quindi c'è un `Makefile` per compilare tutto:
+È disponibile un `Makefile` per compilare ed eseguire il progetto:
+
 ```bash
-make run    # compila il progetto e lo esegue
-make        # compila soltanto
-make debug  # avvia GDB per il debugging, con qualche soppressione abilitata
-            # (controlla il Makefile)
-make asan   # compila ed esegue con AddressSanitizer, reindirizzando su tst/asan.txt
-make clean  # ripulisce gli oggetti
+make              # compila il progetto
+make run          # compila ed esegue l'applicazione
+make editor       # avvia l'editor con gizmo e BVH
+make run_help     # mostra l'help dell'applicazione
+make run_version  # mostra la versione dell'applicazione
+make debug        # avvia GDB per il debugging
+make asan         # esegue con AddressSanitizer, salvando l'output in tst/asan.txt
+make clean        # rimuove gli oggetti compilati e l'eseguibile
+```
+
+È inoltre possibile personalizzare l'esecuzione tramite variabili:
+
+```bash
+make run ARGS="..."                  # passa argomenti aggiuntivi
+make run SCENE=dat/scene/foo.json    # seleziona la scena da caricare
+make editor SCENE=dat/scene/foo.json # apre l'editor su una scena
 ```
 
 ## Struttura
@@ -82,7 +105,7 @@ L'organizzazione che è stata adottata in fase di sviluppo è la seguente:
 │   │   └── include    # include e libreria di base per script (lib.scm)
 │   ├── shader         # shader frag e vert (.glsl)
 │   │   ├── include    # include e funzioni comuni per shader (lib.glsl)
-│   │   └── internal   # shader interni (skybox)
+│   │   └── internal   # shader interni (skybox, shadow map, gizmo)
 │   └── texture        # texture (.tga anche RLE, .hdr) e cubemap
 ├── lib                # librerie e componenti disaccoppiati
 │   ├── glad           # libreria GLAD
@@ -91,6 +114,7 @@ L'organizzazione che è stata adottata in fase di sviluppo è la seguente:
 │   └── window         # wrapper finestre OpenGL su GLFW
 ├── src                # codice sorgente
 │   ├── arena          # allocatore di memoria bump/arena
+│   ├── argument       # parsing degli argomenti da riga di comando
 │   ├── data           # caricamento dati dal disco e tabelle dei riferimenti
 │   │   ├── material   # caricamento e decodifica materiali
 │   │   ├── mesh       # caricamento e decodifica mesh, submesh e upload alla GPU
@@ -103,11 +127,16 @@ L'organizzazione che è stata adottata in fase di sviluppo è la seguente:
 │   │   ├── selector   # selettori di asset e file explorer
 │   │   └── widget     # widget specializzati per l'editor
 │   ├── exception      # gestione eccezioni (try/catch/throw) e logging strutturato
+│   ├── gizmo          # rendering di gizmo di debug (BVH)
 │   ├── input          # gestione dello stato di tastiera e mouse
 │   ├── math           # libreria di algebra lineare (vettori, matrici, quaternioni, transform)
 │   ├── parse          # utilità di parsing e preprocessore #include
-│   ├── physics        # scheletro simulazione fisica (WIP)
-│   ├── render         # rendering PBR della scena, IBL e skybox
+│   ├── physics        # motore di simulazione fisica rigida
+│   │   ├── collision  # broadphase, GJK, EPA e gestione manifold
+│   │   ├── geometry   # manifold di contatto e politopi GJK/EPA
+│   │   ├── integration# integrazione forze/velocità e tensori d'inerzia
+│   │   └── solver     # solver sequenziale di impulsi, attrito e posizione
+│   ├── render         # rendering PBR della scena, IBL, shadow map e skybox
 │   ├── scene          # gestione delle scene (grafi di entità)
 │   │   └── entity     # definizione di entità con campi polimorfi
 │   ├── script         # motore di scripting Scheme/Lisp
@@ -115,6 +144,7 @@ L'organizzazione che è stata adottata in fase di sviluppo è la seguente:
 │   │   ├── lisp       # interprete Scheme/Lisp (eval, ambienti, valori)
 │   │   └── math       # funzioni matematiche per lo scripting
 │   ├── serial         # serializzazione e deserializzazione di scene ed entità
+│   ├── spatial        # BVH dinamico, spatialMap, spatialIndex e dirt events
 │   └── time           # calcolo del delta time e gestione temporale
-└── tst                # soppressioni GDB, test vari
+└── tst                # soppressioni GDB/LSan, log ASan, test vari
 ```
