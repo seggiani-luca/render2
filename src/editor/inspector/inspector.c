@@ -341,7 +341,7 @@ int rigidBodyFieldGui(const field* f, guiContext* ctx) {
         ICO_BODY,
         rigidBodyGui,
         &((rigidBodyField*)f)->val,
-        2
+        4
     );
 }
 

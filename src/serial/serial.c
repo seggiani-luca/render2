@@ -540,6 +540,9 @@ jsonElement* rigidBodyFieldSerialize(const field* f) {
     addJsonAtKey(elem, newJsonNumber(
         xmalloc, rbf->val.mass
     ), "mass");
+    addJsonAtKey(elem, newJsonNumber(
+        xmalloc, rbf->val.class
+    ), "class");
 
     return elem;
 }
@@ -550,6 +553,9 @@ void rigidBodyFieldDeserialize(field* f, const jsonElement* elem) {
     // get properties
     rbf->val.mass = getJsonNumber(getJsonAtKey(
         elem, "mass")
+    );
+    rbf->val.class = getJsonNumber(getJsonAtKey(
+        elem, "class")
     );
 }
 

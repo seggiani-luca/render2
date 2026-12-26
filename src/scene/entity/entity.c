@@ -657,7 +657,7 @@ VTABLE(collider)
 field* colliderNew(const char* name) {
     ALLOC_FIELD(collider)
     f->val = (collider){0};
-    f->val.skin = 0.1;
+    f->val.skin = 0.01f;
     f->val.shape = COLLIDER_BOX;
 
     return (field*)f;

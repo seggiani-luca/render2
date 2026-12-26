@@ -169,7 +169,7 @@ int main(int argc, char* argv[]) {
 	}
 
 	// get required scene
-	if(globalArgPresent("scene")) {
+	if(globalArgPresent("scene") && *globalArgString("scene")) {
 		// load scene if needed
         const char* path = scenePathGet(globalArgString("scene"));
 		sceneFileDeserialize(mainScene, path);

@@ -9,15 +9,15 @@
 					"type" : "transform",
 					"value" : {
 						"position" : [
-							6.288056,
-							1.267439,
-							-2.485145
+							6.841932,
+							1.609008,
+							-1.497991
 						],
 						"rotation" : [
 							0.000000,
-							0.859404,
+							0.840390,
 							0.000000,
-							0.511296
+							0.541981
 						],
 						"scale" : [
 							1.000000,
@@ -107,128 +107,6 @@
 						],
 						"fogDensity" : 0.000000,
 						"skybox" : "dat/texture/natureland/sky/natureland_skies.hdr"
-					}
-				}
-			],
-			"children" : []
-		},
-		{
-			"name" : "Test A",
-			"fields" : [
-				{
-					"name" : "Transform",
-					"type" : "transform",
-					"value" : {
-						"position" : [
-							0.000000,
-							2.000000,
-							0.000000
-						],
-						"rotation" : [
-							0.000000,
-							0.000000,
-							0.000000,
-							1.000000
-						],
-						"scale" : [
-							1.000000,
-							1.000000,
-							1.000000
-						]
-					}
-				},
-				{
-					"name" : "Mesh",
-					"type" : "mesh",
-					"value" : {
-						"mesh" : "dat/model/cube.obj",
-						"submesh" : 0.000000,
-						"slugs" : [
-							"default"
-						]
-					}
-				},
-				{
-					"name" : "Material",
-					"type" : "material",
-					"value" : [
-						"dat/material/natureland/ground_02.mtl"
-					]
-				},
-				{
-					"name" : "Rigid Body",
-					"type" : "rigidbody",
-					"value" : {
-						"mass" : 10.000000
-					}
-				},
-				{
-					"name" : "Collider",
-					"type" : "collider",
-					"value" : {
-						"shape" : 0.000000,
-						"skin" : 0.010000
-					}
-				}
-			],
-			"children" : []
-		},
-		{
-			"name" : "Test B",
-			"fields" : [
-				{
-					"name" : "Transform",
-					"type" : "transform",
-					"value" : {
-						"position" : [
-							0.000000,
-							0.000000,
-							0.000000
-						],
-						"rotation" : [
-							0.000000,
-							0.000000,
-							0.000000,
-							1.000000
-						],
-						"scale" : [
-							1.000000,
-							1.000000,
-							1.000000
-						]
-					}
-				},
-				{
-					"name" : "Mesh",
-					"type" : "mesh",
-					"value" : {
-						"mesh" : "dat/model/cube.obj",
-						"submesh" : 0.000000,
-						"slugs" : [
-							"default"
-						]
-					}
-				},
-				{
-					"name" : "Material",
-					"type" : "material",
-					"value" : [
-						"dat/material/natureland/ground_02.mtl"
-					]
-				},
-				{
-					"name" : "Rigid Body",
-					"type" : "rigidbody",
-					"value" : {
-						"mass" : 10.000000
-					}
-				},
-				{
-					"name" : "Collider",
-					"type" : "collider",
-					"value" : {
-						"shape" : 0.000000,
-						"skin" : 0.010000
 					}
 				}
 			],
@@ -498,6 +376,68 @@
 					"type" : "collider",
 					"value" : {
 						"shape" : 0.000000,
+						"skin" : 0.100000
+					}
+				}
+			],
+			"children" : []
+		},
+		{
+			"name" : "Capsule",
+			"fields" : [
+				{
+					"name" : "Transform",
+					"type" : "transform",
+					"value" : {
+						"position" : [
+							0.000000,
+							1.000000,
+							0.000000
+						],
+						"rotation" : [
+							0.000000,
+							0.000000,
+							0.000000,
+							1.000000
+						],
+						"scale" : [
+							1.000000,
+							2.000000,
+							1.000000
+						]
+					}
+				},
+				{
+					"name" : "Mesh",
+					"type" : "mesh",
+					"value" : {
+						"mesh" : "dat/model/sphere.obj",
+						"submesh" : 0.000000,
+						"slugs" : [
+							"default"
+						]
+					}
+				},
+				{
+					"name" : "Material",
+					"type" : "material",
+					"value" : [
+						"dat/material/default.mtl"
+					]
+				},
+				{
+					"name" : "Rigid Body",
+					"type" : "rigidbody",
+					"value" : {
+						"mass" : 10.000000,
+						"class" : 1.000000
+					}
+				},
+				{
+					"name" : "Collider",
+					"type" : "collider",
+					"value" : {
+						"shape" : 1.000000,
 						"skin" : 0.100000
 					}
 				}

@@ -407,6 +407,39 @@ int rigidBodyGui(guiContext* ctx,
     // modify return
     int ret = 0;
 
+	guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
+    guiSeparator(ctx, SCROLL, (guiRect){
+        2 GUI_PAD, 3 GUI_PAD,
+        WIN_WIDTH - 4 GUI_PAD, GUI_TXT_HEIGHT
+    }, "Constraints");
+
+    // setup type drop-down
+    static const guiDropDownElem classElems[] = {
+        {
+            .name = "Full",
+            .val = BODY_FULL 
+        },
+        {
+            .name = "Position Only",
+            .val = BODY_POSITION 
+        },
+        {
+            .name = "Kinematic",
+            .val = BODY_KINEMATIC 
+        }
+    };
+
+    // type
+    if(guiDropDown(ctx, layId, rect, 
+        classElems, BODY_CLASSES, (int*)&rb->class,
+        (uint64_t)&rb->class + 1)) {
+        ret = 1;
+    }
+    guiDown(ctx, layId, rect.h + 1 GUI_PAD);
+    guiText(ctx, SCROLL, (guiPos){
+        2 GUI_PAD, 3 GUI_PAD
+    }, "Class");
+
     guiDown(ctx, SCROLL, GUI_TXT_HEIGHT + 2 GUI_PAD);
     guiSeparator(ctx, SCROLL, (guiRect){
         2 GUI_PAD, 3 GUI_PAD,

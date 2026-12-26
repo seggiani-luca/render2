@@ -25,8 +25,20 @@ typedef struct {
 	float3 scale;
 } rigidBodyKey;
 
+// rigid body simulation class
+typedef enum {
+	BODY_FULL = 0,
+	BODY_POSITION = 1,
+	BODY_ORIENTATION = -1, // sorta broken
+	BODY_KINEMATIC = 2,
+	BODY_CLASSES
+} rigidBodyClass;
+
 // definition of rigid body
 struct rigidBody {
+	// rigid body simulation class
+	rigidBodyClass class;	
+
     // object properties
     float mass;                     // body mass
     mat3 inertiaTensor;             // inertia tensor (local)
@@ -93,6 +105,10 @@ void angularVelocityIntegral(
 
 // value of gravity
 #define GRAVITY 9.81f
+
+// treshold of transform deltas to notice
+#define PHS_DRAG_THRESHOLD 0.5f
+#define PHS_SPIN_THRESHOLD 0.1f
 
 // applies gravity to entity
 void gravityApply(physicsEntity* ent);

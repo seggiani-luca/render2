@@ -25,6 +25,10 @@ void physics(scene* scn) {
 
     // step 1: integrate forces in velocities
     while(spatialNext(&iter, (void**)&cur)) {
+		// not for kinematics
+		if(cur->rigidbody && cur->rigidbody->class == BODY_KINEMATIC)
+			continue;
+
         gravityApply(cur);
         velocityIntegrationDo(cur);
     }
@@ -47,6 +51,10 @@ void physics(scene* scn) {
 
     // step 5: integrate velocities in positions
     while(spatialNext(&iter, (void**)&cur)) {
+		// not for kinematics
+		if(cur->rigidbody && cur->rigidbody->class == BODY_KINEMATIC)
+			continue;
+
         positionIntegrationDo(cur);
     }
 
@@ -54,6 +62,10 @@ void physics(scene* scn) {
     while(spatialNext(&iter, (void**)&cur)) {
         // only for dynamics
         if(!cur->rigidbody) continue;
+		
+		// not for kinematics
+		if(cur->rigidbody->class == BODY_KINEMATIC)
+			continue;
 
         // translate and orient
         cur->transformField->position = rigidBodyOrigin(cur->rigidbody);

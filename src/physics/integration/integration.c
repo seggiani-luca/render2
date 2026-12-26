@@ -199,9 +199,6 @@ void positionIntegrationDo(physicsEntity* ent) {
 
 // -- scene
 
-// treshold of transform delta to notice
-#define PHS_DRAG_THRESHOLD 1.0f
-
 // helper for rigid body key comparison
 static int rigidBodyKeyEqual(rigidBodyKey a, rigidBodyKey b) {
     return a.submesh == b.submesh &&
@@ -218,25 +215,35 @@ void entityIntegrationPrecompute(
     // statics have little information 
     if(!pent->rigidbody) return; 
 
-    // allow for editor dragging up to a delta, force if uninitialized
-    int uninitialized = pent->rigidbody->orientation.w == 0;
-    if(uninitialized || vecNorm3(vecSub3(
-        pent->transformField->position,
-        rigidBodyOrigin(pent->rigidbody))) > PHS_DRAG_THRESHOLD
-    ) {
-        // synchronize position and orientation
-        pent->rigidbody->position = vecAdd3(
-            pent->transformField->position,
-            quatRotate(
-                pent->transformField->rotation,
-            	vecHad3(
+	// allow for editor dragging up to a delta, force if uninitialized
+	int uninitialized = pent->rigidbody->orientation.w == 0;
+	float positionDelta = vecNorm3(vecSub3(
+		pent->transformField->position,
+		rigidBodyOrigin(pent->rigidbody)
+	));
+	float rotationDelta = 1.0f - fabsf(vecDot4(
+		*(float4*)&pent->transformField->rotation,
+		*(float4*)&pent->rigidbody->orientation
+	));
+
+	if(uninitialized
+	|| positionDelta > PHS_DRAG_THRESHOLD
+	|| rotationDelta > PHS_SPIN_THRESHOLD
+	) {
+		// synchronize position and orientation
+		pent->rigidbody->position = vecAdd3(
+			pent->transformField->position,
+			quatRotate(
+				pent->transformField->rotation,
+				vecHad3(
 					pent->rigidbody->centerOffset,
 					pent->transformField->scale
 				)
 			)
-        );
-        pent->rigidbody->orientation = pent->transformField->rotation;
-    }
+		);
+
+		pent->rigidbody->orientation = pent->transformField->rotation;
+	}
 
     // consult cache, on miss recompute
     rigidBodyKey newKey = (rigidBodyKey){

@@ -27,7 +27,7 @@ TABS := 16
 
 # -- arguments
 ARGS ?=
-SCENE ?= dat/scene/default.json
+SCENE ?=
 
 # -- time
 BUILD_DATE := $(shell date '+%Y-%m-%d')

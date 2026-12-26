@@ -333,30 +333,35 @@ static void initializeContact(
 
 // initializes new collision from collision event 
 static void initializeCollision(
-	collisionState* coll,
-	physicsEntity* a, physicsEntity* b
+    collisionState* coll,
+    physicsEntity* a, physicsEntity* b
 ) {
+    rigidBody* ra = a->rigidbody;
+    rigidBody* rb = b->rigidbody;
+
     // get inverted masses
-    coll->invMassA = a->rigidbody
-        ? 1.0f / a->rigidbody->mass
-        : 0.0f;
-    coll->invMassB = b->rigidbody
-        ? 1.0f / b->rigidbody->mass
-        : 0.0f;
+    coll->invMassA = ra &&
+        (ra->class == BODY_FULL || ra->class == BODY_POSITION)
+        ? 1.0f / ra->mass : 0.0f;
+
+    coll->invMassB = rb &&
+        (rb->class == BODY_FULL || rb->class == BODY_POSITION)
+        ? 1.0f / rb->mass : 0.0f;
 
     // get inverted inertia tensors in world space
-    coll->invInertiaA = a->rigidbody
+    coll->invInertiaA = ra &&
+        (ra->class == BODY_FULL || ra->class == BODY_ORIENTATION)
         ? inertiaTensorToWorld(
-            a->rigidbody->inverseInertiaTensor,
-            a->rigidbody->orientation
-        )
-        : (mat3){0};
-    coll->invInertiaB = b->rigidbody
+            ra->inverseInertiaTensor,
+            ra->orientation
+        ) : (mat3){0};
+
+    coll->invInertiaB = rb &&
+        (rb->class == BODY_FULL || rb->class == BODY_ORIENTATION)
         ? inertiaTensorToWorld(
-            b->rigidbody->inverseInertiaTensor,
-            b->rigidbody->orientation
-        )
-        : (mat3){0};
+            rb->inverseInertiaTensor,
+            rb->orientation
+        ) : (mat3){0};
 }
 
 void collisionStateUpdate(collisionEvent* ev, collisionMap* map, spatialIndex* idx) {
