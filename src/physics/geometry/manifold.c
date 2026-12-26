@@ -119,6 +119,21 @@ void manifoldAdd(manifold* mfold, contact* cont) {
 		if(vecNormSqr3(
 				vecSub3(cont->point, mfold->contacts[i].point)
 		  ) < MIN_CONTACT_PROXIMITY * MIN_CONTACT_PROXIMITY) {
+			contact* olCont = &mfold->contacts[i];
+			
+			float normalImpulse = olCont->normalImpulse;
+			float3 tangentImpulse = olCont->tangentImpulse;
+
+			// refresh contact information
+			*olCont = *cont;
+
+			// warm start
+			olCont->normalImpulse = normalImpulse;
+			olCont->tangentImpulse = vecSub3(
+				tangentImpulse,
+				vecMul3(cont->normal, vecDot3(tangentImpulse, cont->normal))
+			);
+
 			return;
 		}
 	}
@@ -154,28 +169,39 @@ void manifoldClean(
 ) {
 	// check all existing points
 	for(size_t i = 0; i < mfold->count;) {
+		contact* cont = &mfold->contacts[i];
+		
 		// get new contact points
 		float3 newPointA = vecAdd3(
 			newPosA,
-			quatRotate(newOrientA, mfold->contacts[i].localAnchorA)
+			quatRotate(newOrientA, cont->localAnchorA)
 		);
 		float3 newPointB = vecAdd3(
 			newPosB,
-			quatRotate(newOrientB, mfold->contacts[i].localAnchorB)
+			quatRotate(newOrientB, cont->localAnchorB)
 		);
 
 		// get normal and tangent deltas
 		float3 delta = vecSub3(newPointB, newPointA);
-		float normalDelta = vecDot3(mfold->contacts[i].normal, delta);
+		float normalDelta = vecDot3(cont->normal, delta);
 		float3 tangentDelta = vecSub3(
 			delta,
-			vecMul3(mfold->contacts[i].normal, normalDelta)
+			vecMul3(cont->normal, normalDelta)
 		);
 
 		// prune
 		if(normalDelta >= MAX_CONTACT_NORMAL_DELTA
 		|| vecNormSqr3(tangentDelta) >= MAX_CONTACT_TANGENT_DELTA * MAX_CONTACT_TANGENT_DELTA) {
 			removeContact(mfold, i);
-		} else i++;
+			continue;
+		}
+
+		// update contact data
+		cont->point = vecMul3(vecAdd3(newPointA, newPointB), 0.5f);
+		cont->radiusA = vecSub3(newPointA, newPosA);
+		cont->radiusB = vecSub3(newPointB, newPosB);
+		cont->penetration = fmaxf(-normalDelta, 0.0f);
+
+		i++;
 	}
 }

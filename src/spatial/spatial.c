@@ -929,7 +929,8 @@ void spatialIndexPrint(spatialIndex* idx) {
 
 void* spatialQueryId(spatialIndex* idx, uint32_t id) {
 	// just a thin wrapper on the entity map
-	return mapGet(idx->map, id);
+    spatialProxy* proxy = mapGet(idx->map, id);
+    return proxy ? proxy->entity : NULL;
 }
 
 int spatialNext(spatialIter* it, void** result) {

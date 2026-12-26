@@ -3,6 +3,7 @@
 #include "exception/exception.h" // eventLog, throw, xmalloc
 #include "gizmo/gizmo.h"         // gizmosDraw, gizmoFree
 #include "math/math.h"           // float3, mat4, quat, transform
+#include "physics/collision/collision.h"
 #include "render/render.h"       // renderScene, camera, atmosphere
 #include "scene/scene.h"         // scene, sceneIter, sceneBirth
 #include "spatial/spatial.h"     // aabb, spatialBvh, spatialIndex, dirt
@@ -110,7 +111,7 @@ void gizmoFree() {
 }
 
 // draws a cube gizmo
-void cubeGizmoDraw(
+void gizmoCube(
     mat4 view,
     mat4 proj,
     color col,
@@ -149,6 +150,49 @@ void cubeGizmoDraw(
     GL_ERR("cube gixmo draw call issue");
 }
 
+// draws a manifold gizmo
+void gizmoManifold(
+	mat4 view,
+	mat4 proj,
+	color col,
+	manifold* mfold	
+) {
+    // get shader
+    shader* shd = gizmoCtx.gl.shader;
+    
+    // setup program
+    glUseProgram(shd->program);
+    GL_ERR("gizmo program selection");
+
+    // send transform matrices
+    uniformSend(shd, VIEW,       &view.a);
+    uniformSend(shd, PROJECTION, &proj.a);
+    
+    // send color 
+    uniformSend(shd, ALBEDO_COLOR, &col.r);
+
+	// go through points
+	for(size_t i = 0; i < mfold->count; i++) {
+		// create model matrix
+		transform transform;
+		transform.position = mfold->contacts[i].point;
+		transform.rotation = quatIdent();
+		transform.scale = (float3){ 0.01f, 0.01f, 0.01f };
+
+		mat4 model = transformToMat4(transform);
+
+		// send model matrix
+		uniformSend(shd, MODEL, &model.a);
+
+		// draw a test gizmo
+		glBindVertexArray(gizmoCtx.gl.cubeVAO);
+		GL_ERR("cube gizmo draw call VAO binding");
+		glDrawElements(GL_LINES, 24, GL_UNSIGNED_INT, 0);
+		GL_ERR("cube gixmo draw call issue");
+
+	}
+}
+
 // hook into main scene
 extern scene* mainScene;
 
@@ -169,13 +213,15 @@ void gizmoBVH(
         color col = (root->left || root->right) ? internalCol : leafCol;
 
         // gizmo it
-        cubeGizmoDraw(view, proj, col, center, extent);
+        gizmoCube(view, proj, col, center, extent);
 
         // descend
         gizmoBVH(view, proj, root->left, internalCol, leafCol);
         gizmoBVH(view, proj, root->right, internalCol, leafCol);
     }
 }
+
+#define DEBUG_GIZMO_CONTACT_MANIFOLDS
 
 void gizmosDraw(mat4 view, mat4 proj) {
     // create OpenGL objects if needed
@@ -201,4 +247,14 @@ void gizmosDraw(mat4 view, mat4 proj) {
     gizmoBVH(view, proj, mainScene->script.index.bvh->root,
         COLOR_BROWN, COLOR_PINK);
 #endif
+#ifdef DEBUG_GIZMO_CONTACT_MANIFOLDS
+    // iterator
+	size_t i = 0;
+    collisionState* coll = NULL;
+    
+	while((coll = collisionMapPoll(mainScene->physics.collisionMap, &i))) {
+		gizmoManifold(view, proj, COLOR_BLUE, &coll->manifold);
+	}
+#endif
+
 }

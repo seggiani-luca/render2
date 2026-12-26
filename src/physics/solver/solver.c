@@ -387,8 +387,8 @@ void collisionsResolve(collisionMap* map, spatialIndex* idx) {
             // get entities
             physicsEntity* a = (physicsEntity*)spatialQueryId(idx, coll->a);
             physicsEntity* b = (physicsEntity*)spatialQueryId(idx, coll->b);
-
-            if(!a || !b) continue;
+            
+			if(!a || !b) continue;
             if(!a->rigidbody && !b->rigidbody) continue;
 
             // solve manifold impulses
