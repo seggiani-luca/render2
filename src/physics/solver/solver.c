@@ -10,13 +10,13 @@
 
 // gets velocity of contact point
 static float3 getContactVelocity(
-    physicsEntity* ent, 
+    physicsEntity* ent,
     float3 radius
 ) {
     // only for dynamics
     if(!ent->rigidbody) return (float3){0};
 
-    // add tangential velocity 
+    // add tangential velocity
     return vecAdd3(
         ent->rigidbody->velocity,
         vecCross3(ent->rigidbody->angularVelocity, radius)
@@ -25,18 +25,18 @@ static float3 getContactVelocity(
 
 // gets relative velocity of contact points
 static float3 getRelativeContactVelocity(
-    collision* coll,
-    contact* contact
+    contact* contact,
+    physicsEntity* a, physicsEntity* b
 ) {
-    float3 velocityA = getContactVelocity(coll->a, contact->radiusA);
-    float3 velocityB = getContactVelocity(coll->b, contact->radiusB);
+    float3 velocityA = getContactVelocity(a, contact->radiusA);
+    float3 velocityB = getContactVelocity(b, contact->radiusB);
 
     return vecSub3(velocityA, velocityB);
 }
 
 // computes effective linear mass for angular impulses
 static float computeEffectiveMass(
-    collision* coll,
+    collisionState* coll,
     float3 radiusA,
     float3 radiusB,
     float3 direction
@@ -59,67 +59,72 @@ static float computeEffectiveMass(
 
 // applies normal impulse to rigidbody velocity
 static void applyLinearNormalImpulse(
-    collision* coll,
+    collisionState* coll,
     contact* contact,
-    float impulse
+    float impulse,
+    physicsEntity* a, physicsEntity* b
 ) {
     // compute impulse
     float3 j = vecMul3(contact->normal, impulse);
 
     // apply
-    if(coll->a->rigidbody) coll->a->rigidbody->velocity = vecSub3(
-        coll->a->rigidbody->velocity,
+    if(a->rigidbody) a->rigidbody->velocity = vecSub3(
+        a->rigidbody->velocity,
         vecMul3(j, coll->invMassA)
     );
-    if(coll->b->rigidbody) coll->b->rigidbody->velocity = vecAdd3(
-        coll->b->rigidbody->velocity,
+
+    if(b->rigidbody) b->rigidbody->velocity = vecAdd3(
+        b->rigidbody->velocity,
         vecMul3(j, coll->invMassB)
     );
 }
 
 // applies angular normal impulse to rigidbody angular velocity
 static void applyAngularNormalImpulse(
-    collision* coll,
+    collisionState* coll,
     contact* contact,
-    float impulse
+    float impulse,
+    physicsEntity* a, physicsEntity* b
 ) {
     // compute impulse
     float3 j = vecMul3(contact->normal, impulse);
 
     // apply
-    if(coll->a->rigidbody) {
+    if(a->rigidbody) {
         // resulting angular velocity delta
         float3 angularImpulse = matVec3(
             coll->invInertiaA,
             vecCross3(contact->radiusA, vecNeg3(j))
         );
 
-        coll->a->rigidbody->angularVelocity = vecAdd3(
-            coll->a->rigidbody->angularVelocity,
+        a->rigidbody->angularVelocity = vecAdd3(
+            a->rigidbody->angularVelocity,
             angularImpulse
         );
-    } 
-    if(coll->b->rigidbody) {
+    }
+
+    if(b->rigidbody) {
         // resulting angular velocity delta
         float3 angularImpulse = matVec3(
             coll->invInertiaB,
             vecCross3(contact->radiusB, j)
         );
 
-        coll->b->rigidbody->angularVelocity = vecAdd3(
-            coll->b->rigidbody->angularVelocity,
+        b->rigidbody->angularVelocity = vecAdd3(
+            b->rigidbody->angularVelocity,
             angularImpulse
         );
-    } 
+    }
 }
 
 // solves normal impulse at contact point
 static void solveNormalImpulse(
-    collision* coll,
-    contact* contact
+    collisionState* coll,
+    contact* contact,
+    physicsEntity* a, physicsEntity* b
 ) {
     // get relative velocity along normal
-    float3 relativeVelocity = getRelativeContactVelocity(coll, contact);
+    float3 relativeVelocity = getRelativeContactVelocity(contact, a, b);
     float velocityAlongNormal = vecDot3(
         relativeVelocity,
         contact->normal
@@ -131,7 +136,8 @@ static void solveNormalImpulse(
         contact->radiusA,
         contact->radiusB,
         contact->normal
-    );  
+    );
+
     if(effectiveMass <= EPSILON) return;
 
     // compute normal reaction with restitution
@@ -144,72 +150,78 @@ static void solveNormalImpulse(
         contact->normalImpulse + deltaNormalImpulse,
         0.0f
     );
+
     float appliedImpulse = newNormalImpulse - contact->normalImpulse;
     contact->normalImpulse = newNormalImpulse;
 
     // apply normal and angular normal impulse
-    applyLinearNormalImpulse(coll, contact, appliedImpulse);
-    applyAngularNormalImpulse(coll, contact, appliedImpulse);
+    applyLinearNormalImpulse(coll, contact, appliedImpulse, a, b);
+    applyAngularNormalImpulse(coll, contact, appliedImpulse, a, b);
 }
 
 // -- tangent impulse
 
 // applies tangent impulse to rigidbody velocity
 static void applyLinearTangentImpulse(
-    collision* coll,
-    float3 impulse
+    collisionState* coll,
+    float3 impulse,
+    physicsEntity* a, physicsEntity* b
 ) {
     // apply
-    if(coll->a->rigidbody) coll->a->rigidbody->velocity = vecSub3(
-        coll->a->rigidbody->velocity,
+    if(a->rigidbody) a->rigidbody->velocity = vecSub3(
+        a->rigidbody->velocity,
         vecMul3(impulse, coll->invMassA)
     );
-    if(coll->b->rigidbody) coll->b->rigidbody->velocity = vecAdd3(
-        coll->b->rigidbody->velocity,
+
+    if(b->rigidbody) b->rigidbody->velocity = vecAdd3(
+        b->rigidbody->velocity,
         vecMul3(impulse, coll->invMassB)
     );
 }
 
 // applies angular tangent impulse to rigidbody angular velocity
 static void applyAngularTangentImpulse(
-    collision* coll,
+    collisionState* coll,
     contact* contact,
-    float3 impulse
+    float3 impulse,
+    physicsEntity* a, physicsEntity* b
 ) {
     // apply
-    if(coll->a->rigidbody) {
+    if(a->rigidbody) {
         // resulting angular velocity delta
         float3 angularImpulse = matVec3(
             coll->invInertiaA,
             vecCross3(contact->radiusA, vecNeg3(impulse))
         );
 
-        coll->a->rigidbody->angularVelocity = vecAdd3(
-            coll->a->rigidbody->angularVelocity,
+        a->rigidbody->angularVelocity = vecAdd3(
+            a->rigidbody->angularVelocity,
             angularImpulse
         );
-    } 
-    if(coll->b->rigidbody) {
+    }
+
+    if(b->rigidbody) {
         // resulting angular velocity delta
         float3 angularImpulse = matVec3(
             coll->invInertiaB,
             vecCross3(contact->radiusB, impulse)
         );
 
-        coll->b->rigidbody->angularVelocity = vecAdd3(
-            coll->b->rigidbody->angularVelocity,
+        b->rigidbody->angularVelocity = vecAdd3(
+            b->rigidbody->angularVelocity,
             angularImpulse
         );
-    } 
+    }
 }
 
 // solves tangential impulse at contact point
 static void solveTangentImpulse(
-    collision* coll, 
-    contact* contact
+    collisionState* coll,
+    contact* contact,
+    physicsEntity* a, physicsEntity* b
 ) {
     // get relative velocity
-    float3 relativeVelocity = getRelativeContactVelocity(coll, contact);
+    float3 relativeVelocity = getRelativeContactVelocity(contact, a, b);
 
     // compute tangent vector
     float3 tangent = vecSub3(
@@ -223,7 +235,7 @@ static void solveTangentImpulse(
     // tangent length, only if non zero
     float tangentLength = vecNorm3(tangent);
     if(tangentLength <= EPSILON) return;
-    
+
     // normalize tangent
     tangent = vecDiv3(tangent, tangentLength);
 
@@ -232,14 +244,16 @@ static void solveTangentImpulse(
         coll,
         contact->radiusA,
         contact->radiusB,
-        tangent 
-    );  
+        tangent
+    );
+
     if(effectiveMass <= EPSILON) return;
 
     // compute friction
     float deltaTangentModule =
         vecDot3(relativeVelocity, tangent) /
         effectiveMass;
+
     float3 deltaTangentImpulse = vecMul3(
         tangent,
         deltaTangentModule
@@ -254,6 +268,7 @@ static void solveTangentImpulse(
     // clamp tangent impulses to Coulomb friction limit
     float maxFriction = PHYSICS_FRICTION * contact->normalImpulse;
     float newTangentLength = vecNorm3(newTangentImpulse);
+
     if(newTangentLength > maxFriction) {
         newTangentImpulse = vecMul3(
             newTangentImpulse,
@@ -270,46 +285,50 @@ static void solveTangentImpulse(
     contact->tangentImpulse = newTangentImpulse;
 
     // apply normal and angular tangent impulse
-    applyLinearTangentImpulse(coll, appliedTangentImpulse);
-    applyAngularTangentImpulse(coll, contact, appliedTangentImpulse);
+    applyLinearTangentImpulse(coll, appliedTangentImpulse, a, b);
+    applyAngularTangentImpulse(coll, contact, appliedTangentImpulse, a, b);
 }
 
-// -- position correction 
+// -- position correction
 
 // applies linear position correction with slop
 static void applyLinearPositionCorrection(
-    collision* coll, 
-    contact* contact,
-    float3 correction
+    collisionState* coll,
+    float3 correction,
+    physicsEntity* a, physicsEntity* b
 ) {
-    if(coll->a->rigidbody) coll->a->rigidbody->position = vecSub3(
-        coll->a->rigidbody->position,
+    if(a->rigidbody) a->rigidbody->position = vecSub3(
+        a->rigidbody->position,
         vecMul3(correction, coll->invMassA)
     );
 
-    if(coll->b->rigidbody) coll->b->rigidbody->position = vecAdd3(
-        coll->b->rigidbody->position,
+    if(b->rigidbody) b->rigidbody->position = vecAdd3(
+        b->rigidbody->position,
         vecMul3(correction, coll->invMassB)
     );
 }
 
 // applies angular position correction with slop
 static void applyAngularPositionCorrection(
-    collision* coll, 
+    collisionState* coll,
     contact* contact,
-    float3 correction
+    float3 correction,
+    physicsEntity* a, physicsEntity* b
 ) {
     (void)coll;
     (void)contact;
     (void)correction;
+    (void)a;
+    (void)b;
 
     // so far, the solver doesn't seem to struggle with this; cheers!
 }
 
 // solves position correction
 static void solvePositionCorrection(
-    collision* coll, 
-    contact* contact
+    collisionState* coll,
+    contact* contact,
+    physicsEntity* a, physicsEntity* b
 ) {
     // inverse mass, only if non zero
     float inverseMassSum = coll->invMassA + coll->invMassB;
@@ -320,55 +339,76 @@ static void solvePositionCorrection(
         POSITION_CORRECTION *
         fmaxf(contact->penetration - POSITION_SLOP, 0.0f) /
         inverseMassSum;
+
     float3 correction = vecMul3(contact->normal, correctionModule);
 
-    // apply linear and angular position 
-    applyLinearPositionCorrection(coll, contact, correction);
-    applyAngularPositionCorrection(coll, contact, correction);
+    // apply linear and angular position
+    applyLinearPositionCorrection(coll, correction, a, b);
+    applyAngularPositionCorrection(coll, contact, correction, a, b);
 }
 
 // solves impulse part of collision
-void solveCollisionImpulse(collision* coll) {
+void solveCollisionImpulse(
+    collisionState* coll,
+    physicsEntity* a, physicsEntity* b
+) {
     for(size_t i = 0; i < coll->manifold.count; i++) {
-        solveNormalImpulse(coll, &coll->manifold.contacts[i]);
-        solveTangentImpulse(coll, &coll->manifold.contacts[i]);
+        contact* contact = &coll->manifold.contacts[i];
+
+        solveNormalImpulse(coll, contact, a, b);
+        solveTangentImpulse(coll, contact, a, b);
     }
 }
 
 // solves positional correction part of collision
-void solveCollisionPosition(collision* coll) {
+void solveCollisionPosition(
+    collisionState* coll,
+    physicsEntity* a, physicsEntity* b
+) {
     for(size_t i = 0; i < coll->manifold.count; i++) {
-        solvePositionCorrection(coll, &coll->manifold.contacts[i]);
+        solvePositionCorrection(coll, &coll->manifold.contacts[i], a, b);
     }
 }
 
 // -- solver
 
-void collisionsResolve(collisionMap* map) {
+void collisionsResolve(collisionMap* map, spatialIndex* idx) {
     if(!map) return;
-    
+
     // iterator
-    size_t idx = 0;
-    collision* coll = NULL;
+    size_t cursor = 0;
+    collisionState* coll = NULL;
 
     // go through solver iterations
     for(int iteration = 0; iteration < SOLVER_MAX_ITERS; iteration++) {
-        while((coll = collisionMapPoll(map, &idx))) {
-            if(!coll->a->rigidbody && !coll->b->rigidbody) continue;
+        cursor = 0;
+
+        while((coll = collisionMapPoll(map, &cursor))) {
+            // get entities
+            physicsEntity* a = (physicsEntity*)spatialQueryId(idx, coll->a);
+            physicsEntity* b = (physicsEntity*)spatialQueryId(idx, coll->b);
+
+            if(!a || !b) continue;
+            if(!a->rigidbody && !b->rigidbody) continue;
 
             // solve manifold impulses
-            solveCollisionImpulse(coll);
+            solveCollisionImpulse(coll, a, b);
         }
     }
 
     // reset
-    idx = 0;
+    cursor = 0;
 
     // go through one last time, applying positional correction
-    while((coll = collisionMapPoll(map, &idx))) {
-        if(!coll->a->rigidbody && !coll->b->rigidbody) continue;
+    while((coll = collisionMapPoll(map, &cursor))) {
+        // get entities
+        physicsEntity* a = (physicsEntity*)spatialQueryId(idx, coll->a);
+        physicsEntity* b = (physicsEntity*)spatialQueryId(idx, coll->b);
 
-        // solve manifold positions 
-        solveCollisionPosition(coll);
+        if(!a || !b) continue;
+        if(!a->rigidbody && !b->rigidbody) continue;
+
+        // solve manifold positions
+        solveCollisionPosition(coll, a, b);
     }
 }

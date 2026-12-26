@@ -326,6 +326,9 @@ void spatialIndexPrint(spatialIndex* idx);
 
 // -- queries
 
+// gets entity with given id in spatial iterator
+void* spatialQueryId(spatialIndex* idx, uint32_t id);
+
 // fixed buffer capacity for spatial query results
 #define SPATIAL_QUERY_CAPACITY 4096
 

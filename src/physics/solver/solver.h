@@ -22,6 +22,6 @@ typedef struct physicsEntity physicsEntity;
 #define SOLVER_MAX_ITERS 4
 
 // resolves collisions on bodies from map
-void collisionsResolve(collisionMap* map);
+void collisionsResolve(collisionMap* map, spatialIndex* idx);
 
 #endif

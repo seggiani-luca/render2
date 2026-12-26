@@ -38,11 +38,12 @@ void physics(scene* scn) {
     // step 3: resolve collision events into manifolds
     collisionEvent* ev;
     while((ev = collisionEventPoll(&phs->collisionEvents))) {
-        updateCollisionManifold(ev, phs->collisionMap);
+        collisionStateUpdate(ev, phs->collisionMap, &phs->index);
     }
+	collisionStatePurge(phs->collisionMap, &phs->index);
 
     // step 4: resolve collision manifolds
-    collisionsResolve(phs->collisionMap);
+    collisionsResolve(phs->collisionMap, &phs->index);
 
     // step 5: integrate velocities in positions
     while(spatialNext(&iter, (void**)&cur)) {

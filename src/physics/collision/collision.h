@@ -109,10 +109,10 @@ typedef struct {
 // collision event
 struct collisionEvent {
     // first entity involved 
-    physicsEntity* a;
+    uint32_t a;
     
     // second entity involved 
-    physicsEntity* b;
+    uint32_t b;
 
     // collision info
     collisionHit hit;
@@ -135,8 +135,8 @@ typedef struct collisionEventBuffer collisionEventBuffer;
 // add collision event to buffer
 int collisionEventAdd(
     collisionEventBuffer* buf,
-    physicsEntity* a,
-    physicsEntity* b,
+    uint32_t a,
+    uint32_t b,
     collisionHit hit
 );
 
@@ -166,11 +166,11 @@ typedef struct manifold manifold;
 #define COLLISION_ACTIVE    1
 #define COLLISION_DELETED   2
 
-// collision
+// collision state
 typedef struct {
     // objects involved in collision
-    physicsEntity* a;
-    physicsEntity* b;
+    uint32_t a;
+    uint32_t b;
     
     // inverse masses
     float invMassA;
@@ -188,12 +188,12 @@ typedef struct {
 
     // was the collision last seen?
     int seen;
-} collision;
+} collisionState;
 
 // collision map
 typedef struct {
     // manifold representing collision 
-    collision* collisions;
+    collisionState* collisions;
 
     // number of collisons
     size_t collisionCount;
@@ -212,12 +212,12 @@ void collisionMapReset(collisionMap* map);
 void collisionMapFree(collisionMap* map);
 
 // gets manifold from collision map
-collision* collisionMapGet(collisionMap* map, uint32_t idA, uint32_t idB);
+collisionState* collisionMapGet(collisionMap* map, uint32_t idA, uint32_t idB);
 
 // sets manifold in collision map
-collision* collisionMapSet(
+collisionState* collisionMapSet(
     collisionMap* map,
-    physicsEntity* a, physicsEntity* b,
+    uint32_t a, uint32_t b,
     manifold mfold
 );
 
@@ -225,12 +225,18 @@ collision* collisionMapSet(
 int collisionMapRemove(collisionMap* map, uint32_t idA, uint32_t idB);
 
 // polls next entity in collision map
-collision* collisionMapPoll(collisionMap* map, size_t* idx);
+collisionState* collisionMapPoll(collisionMap* map, size_t* idx);
 
 // -- manifold
 
+// collision state lifetime in physics frames
+#define COLLISION_LIFETIME 5
+
 // updates manifolds in collision map with new events
-void updateCollisionManifold(collisionEvent* ev, collisionMap* map);
+void collisionStateUpdate(collisionEvent* ev, collisionMap* map, spatialIndex* idx);
+
+// purges unseen state in collision map
+void collisionStatePurge(collisionMap* map, spatialIndex* idx);
 
 // -- collision helpers
 

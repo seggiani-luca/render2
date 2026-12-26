@@ -77,7 +77,18 @@
                                                                      \
     void vecPrint##n(float##n v) {                                   \
         for(int i = 0; i < n; i++) printf("%g ", v.dat[i]);          \
-    }
+    }                                                                \
+                                                                     \
+    int vecCompare##n(const void* a, const void* b) {                \
+		float##n* v1 = (float##n*)a;                                 \
+		float##n* v2 = (float##n*)b;                                 \
+    	for(int i = 0; i < n; i++) {                                 \
+			if(v1->dat[i] < v2->dat[i])      return -1;              \
+			else if(v1->dat[i] > v2->dat[i]) return 1;               \
+		}                                                            \
+                                                                     \
+		return 0;                                                    \
+	}
 
 VEC_IMPL(2)
 VEC_IMPL(3)
@@ -89,6 +100,14 @@ float3 vecCross3(float3 v1, float3 v2) {
         v1.z * v2.x - v1.x * v2.z,
         v1.x * v2.y - v1.y * v2.x,
     };
+}
+
+float3 float4ToFloat3(float4 v) {
+	return (float3){ v.x, v.y, v.z };
+}
+
+float2 float3ToFloat2(float3 v) {
+	return (float2){ v.x, v.y };
 }
 
 // -- matrices
