@@ -1,5 +1,11 @@
 # executable
 exe
-
+ 
 # objects
 *.o
+
+# others
+compile_commands.json
+compile_flags.txt
+.cache
+.tmp
