@@ -1,5 +1,3 @@
-#  <img src="dat/icon/default.png" width="24" height="24" /> render2
-
 Un motore grafico e fisico sperimentale scritto da zero in C, GLAD e GLFW3.
 
 ## Funzionalità
@@ -85,9 +83,9 @@ make clean        # rimuove gli oggetti compilati e l'eseguibile
 È inoltre possibile personalizzare l'esecuzione tramite variabili:
 
 ```bash
-make run ARGS="..."                  # passa argomenti aggiuntivi
-make run SCENE=dat/scene/foo.json    # seleziona la scena da caricare
-make editor SCENE=dat/scene/foo.json # apre l'editor su una scena
+make run ARGS="..."                   # passa argomenti aggiuntivi
+make run SCENE=dat/scene/foo.json     # seleziona la scena da caricare
+make editor SCENE=dat/scene/foo.json  # apre l'editor su una scena
 ```
 
 ## Struttura
