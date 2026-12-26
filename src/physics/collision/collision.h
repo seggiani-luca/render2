@@ -230,7 +230,7 @@ collisionState* collisionMapPoll(collisionMap* map, size_t* idx);
 // -- manifold
 
 // collision state lifetime in physics frames
-#define COLLISION_LIFETIME 5
+#define COLLISION_LIFETIME 2
 
 // updates manifolds in collision map with new events
 void collisionStateUpdate(collisionEvent* ev, collisionMap* map, spatialIndex* idx);

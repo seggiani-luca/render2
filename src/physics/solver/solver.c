@@ -140,9 +140,9 @@ static void solveNormalImpulse(
 
     if(effectiveMass <= EPSILON) return;
 
-    // compute normal reaction with restitution
+    // compute normal reaction with precomputed restitution bias
     float deltaNormalImpulse =
-        (1 + PHYSICS_RESTITUTION) * velocityAlongNormal /
+        (velocityAlongNormal + contact->bias) /
         effectiveMass;
 
     // accumulate normal impulse
@@ -347,6 +347,29 @@ static void solvePositionCorrection(
     applyAngularPositionCorrection(coll, contact, correction, a, b);
 }
 
+// prepares contacts for solving (restitution bias + warm start)
+static void prepareCollisionSolver(
+    collisionState* coll,
+    physicsEntity* a, physicsEntity* b
+) {
+    for(size_t i = 0; i < coll->manifold.count; i++) {
+        contact* contact = &coll->manifold.contacts[i];
+
+        // compute restitution bias from pre-solve relative velocity
+        float3 relativeVelocity = getRelativeContactVelocity(contact, a, b);
+        float velocityAlongNormal = vecDot3(relativeVelocity, contact->normal);
+        contact->bias = velocityAlongNormal > RESTITUTION_THRESHOLD
+            ? PHYSICS_RESTITUTION * velocityAlongNormal
+            : 0.0f;
+
+        // warm start normal and tangent impulses
+        applyLinearNormalImpulse(coll, contact, contact->normalImpulse, a, b);
+        applyAngularNormalImpulse(coll, contact, contact->normalImpulse, a, b);
+        applyLinearTangentImpulse(coll, contact->tangentImpulse, a, b);
+        applyAngularTangentImpulse(coll, contact, contact->tangentImpulse, a, b);
+    }
+}
+
 // solves impulse part of collision
 void solveCollisionImpulse(
     collisionState* coll,
@@ -378,6 +401,17 @@ void collisionsResolve(collisionMap* map, spatialIndex* idx) {
     // iterator
     size_t cursor = 0;
     collisionState* coll = NULL;
+
+    // precompute restitution bias and apply warm-started impulses
+    while((coll = collisionMapPoll(map, &cursor))) {
+        physicsEntity* a = (physicsEntity*)spatialQueryId(idx, coll->a);
+        physicsEntity* b = (physicsEntity*)spatialQueryId(idx, coll->b);
+
+        if(!a || !b) continue;
+        if(!a->rigidbody && !b->rigidbody) continue;
+
+        prepareCollisionSolver(coll, a, b);
+    }
 
     // go through solver iterations
     for(int iteration = 0; iteration < SOLVER_MAX_ITERS; iteration++) {

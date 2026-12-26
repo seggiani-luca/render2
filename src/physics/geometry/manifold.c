@@ -1,6 +1,7 @@
-#include "manifold.h"  // manifold, contact
-#include "math/math.h" // mat3, float3
-#include <math.h>      // INFINITY
+#include "manifold.h"                        // manifold, contact
+#include "physics/integration/integration.h" // rigidBody
+#include "math/math.h"                       // mat3, float3
+#include <math.h>                            // INFINITY
 #include <stdlib.h>
 
 // remove contact from manifold
@@ -113,14 +114,21 @@ float computeManifoldArea(manifold* mfold, size_t ignore, mat3 planar) {
 	return fabsf(sum1 - sum2) / 2.0f;
 }
 
-void manifoldAdd(manifold* mfold, contact* cont) {
+void manifoldAdd(
+	manifold* mfold, contact* cont,
+	rigidBody* a, rigidBody* b
+) {
+	// might be needed to refresh
+	(void)a;
+	(void)b;
+
 	// don't add points close to existing ones
 	for(size_t i = 0; i < mfold->count; i++) {
 		if(vecNormSqr3(
 				vecSub3(cont->point, mfold->contacts[i].point)
 		  ) < MIN_CONTACT_PROXIMITY * MIN_CONTACT_PROXIMITY) {
 			contact* olCont = &mfold->contacts[i];
-			
+
 			float normalImpulse = olCont->normalImpulse;
 			float3 tangentImpulse = olCont->tangentImpulse;
 
@@ -164,22 +172,26 @@ void manifoldAdd(manifold* mfold, contact* cont) {
 
 void manifoldClean(
 	manifold* mfold,
-	float3 newPosA, quat newOrientA,
-	float3 newPosB, quat newOrientB
+	rigidBody* a, rigidBody* b
 ) {
+	float3 newPosA = a ? a->position : (float3){0};
+	quat newOrientA = a ? a->orientation : (quat){1, 0, 0, 0};
+	float3 newPosB = b ? b->position : (float3){0};
+	quat newOrientB = b ? b->orientation : (quat){1, 0, 0, 0};
+
 	// check all existing points
 	for(size_t i = 0; i < mfold->count;) {
 		contact* cont = &mfold->contacts[i];
 		
 		// get new contact points
-		float3 newPointA = vecAdd3(
+		float3 newPointA = a ? vecAdd3(
 			newPosA,
 			quatRotate(newOrientA, cont->localAnchorA)
-		);
-		float3 newPointB = vecAdd3(
+		) : cont->point;
+		float3 newPointB = b ? vecAdd3(
 			newPosB,
 			quatRotate(newOrientB, cont->localAnchorB)
-		);
+		) : cont->point;
 
 		// get normal and tangent deltas
 		float3 delta = vecSub3(newPointB, newPointA);
@@ -191,17 +203,19 @@ void manifoldClean(
 
 		// prune
 		if(normalDelta >= MAX_CONTACT_NORMAL_DELTA
-		|| vecNormSqr3(tangentDelta) >= MAX_CONTACT_TANGENT_DELTA * MAX_CONTACT_TANGENT_DELTA) {
+		|| vecNormSqr3(tangentDelta) > MAX_CONTACT_TANGENT_DELTA * MAX_CONTACT_TANGENT_DELTA
+		) {
 			removeContact(mfold, i);
 			continue;
 		}
 
 		// update contact data
 		cont->point = vecMul3(vecAdd3(newPointA, newPointB), 0.5f);
-		cont->radiusA = vecSub3(newPointA, newPosA);
-		cont->radiusB = vecSub3(newPointB, newPosB);
+		cont->radiusA = a ? vecSub3(newPointA, newPosA) : cont->radiusA;
+		cont->radiusB = b ? vecSub3(newPointB, newPosB) : cont->radiusB;
 		cont->penetration = fmaxf(-normalDelta, 0.0f);
 
+		// manual advance
 		i++;
 	}
 }

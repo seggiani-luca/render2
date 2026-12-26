@@ -363,6 +363,7 @@ void collisionStateUpdate(collisionEvent* ev, collisionMap* map, spatialIndex* i
 	// get entities
 	physicsEntity* a = (physicsEntity*)spatialQueryId(idx, ev->a);
 	physicsEntity* b = (physicsEntity*)spatialQueryId(idx, ev->b);
+	if(!a || !b) return; // just to be safe
 
     // get contact from collision event
     contact cont;
@@ -376,7 +377,10 @@ void collisionStateUpdate(collisionEvent* ev, collisionMap* map, spatialIndex* i
 		prev->seen = COLLISION_LIFETIME;
 
 		// update manifold
-		manifoldAdd(&prev->manifold, &cont);
+		manifoldAdd(&prev->manifold, &cont, a->rigidbody, b->rigidbody);
+		
+		// refresh collision state
+		initializeCollision(prev, a, b);
     } else {
         // collision state didn't already exist, create manifold 
 		manifold mfold = {0};
@@ -413,17 +417,10 @@ void collisionStatePurge(collisionMap* map, spatialIndex* idx) {
 		} else {
 			coll->seen--;
 
-			// remove invalid contact points
-			float3 newPosA = a->rigidbody ? a->rigidbody->position : (float3){0};
-			quat newOrientA = a->rigidbody ? a->rigidbody->orientation : (quat){1, 0, 0, 0};
-			
-			float3 newPosB = b->rigidbody ? b->rigidbody->position : (float3){0};
-			quat newOrientB = b->rigidbody ? b->rigidbody->orientation : (quat){1, 0, 0, 0};
-			
+			// remove invalid contact points	
 			manifoldClean(
 			    &coll->manifold,
-			    newPosA, newOrientA,
-			    newPosB, newOrientB
+			   	a->rigidbody, b->rigidbody 
 			);
 		}
 	}

@@ -40,13 +40,12 @@ void physics(scene* scn) {
 
     // step 3: resolve collision events into manifolds
 	printf("Step 3: resolving collisions into manifolds\n");
+	collisionStatePurge(phs->collisionMap, &phs->index);
     collisionEvent* ev;
     while((ev = collisionEventPoll(&phs->collisionEvents))) {
         collisionStateUpdate(ev, phs->collisionMap, &phs->index);
     }
-	printf("\t%lu manifolds before purge\n", phs->collisionMap->collisionCount);
-	collisionStatePurge(phs->collisionMap, &phs->index);
-	printf("\t%lu manifolds after purge\n", phs->collisionMap->collisionCount);
+	printf("\t%lu manifolds\n", phs->collisionMap->collisionCount);
 
     // step 4: resolve collision manifolds
 	printf("Step 4: resolving collision manifolds\n");

@@ -18,6 +18,7 @@ typedef struct {
     // impulse modules
     float normalImpulse;   // normal impulse module
     float3 tangentImpulse; // tangent impulse vector
+    float bias;            // restitution velocity bias
 
     // contact radii
     float3 radiusA;
@@ -41,23 +42,28 @@ struct manifold {
 };
 typedef struct manifold manifold;
 
+// forward declaration of rigid body
+typedef struct rigidBody rigidBody;
+
 // proximity ignore threshold for contacts
-#define MIN_CONTACT_PROXIMITY 0.1f 
+#define MIN_CONTACT_PROXIMITY 0.05f 
 
 // updates manifold with new contact
-void manifoldAdd(manifold* mfold, contact* cont);
+void manifoldAdd(
+	manifold* mfold, contact* cont,
+	rigidBody* a, rigidBody* b
+);
 
 // normal ignore threshold for contacts
-#define MAX_CONTACT_NORMAL_DELTA 0.5f
+#define MAX_CONTACT_NORMAL_DELTA 0.02f
 
 // tangent ignore threshold for contacts
-#define MAX_CONTACT_TANGENT_DELTA 0.2f
+#define MAX_CONTACT_TANGENT_DELTA 0.01f
 
 // remove invalid points from manifold
 void manifoldClean(
 	manifold* mfold,
-	float3 newPosA, quat newOrientA,
-	float3 newPosB, quat newOrientB
+	rigidBody* a, rigidBody* b
 );
 
 #endif

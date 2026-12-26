@@ -8,14 +8,15 @@ typedef struct physicsEntity physicsEntity;
 
 // -- solver
 
-// restitution coefficient for velocity solving
-#define PHYSICS_RESTITUTION 0.1f
+// restitution coefficient and velocity threshold for velocity solving
+#define PHYSICS_RESTITUTION 0.3f
+#define RESTITUTION_THRESHOLD 2.0f
 
 // friction coefficient for velocity solving
-#define PHYSICS_FRICTION 0.2f
+#define PHYSICS_FRICTION 0.3f
 
 // collision slop and correction for position solving
-#define POSITION_SLOP 0.005f
+#define POSITION_SLOP 0.002f
 #define POSITION_CORRECTION 0.8f
 
 // max collision solver iterations
