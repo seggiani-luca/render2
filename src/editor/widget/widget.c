@@ -416,12 +416,12 @@ int rigidBodyGui(guiContext* ctx,
     // setup type drop-down
     static const guiDropDownElem classElems[] = {
         {
-            .name = "Full",
-            .val = BODY_FULL 
+            .name = "Angular",
+            .val = BODY_ANGULAR 
         },
         {
-            .name = "Position Only",
-            .val = BODY_POSITION 
+            .name = "Linear",
+            .val = BODY_LINEAR 
         },
         {
             .name = "Kinematic",

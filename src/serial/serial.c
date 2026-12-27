@@ -14,6 +14,22 @@
 #include <stdio.h>                  // NULL, size_t, FILE, ...
 #include <stdlib.h>                 // free
 #include <string.h>                 // strcat, strncpy, strcmp
+#include <sys/stat.h>               // mkdir
+#include <errno.h>                  // errno
+
+// helper to get parent directory from path
+void getParent(const char* path, char* parent) {
+    const char* last = strrchr(path, '/');
+
+    if(!last) {
+        *parent = '\0';
+        return;
+    }
+
+    size_t len = last - path;
+    memcpy(parent, path, len);
+    parent[len] = '\0';
+}
 
 // -- allocation
 
@@ -748,7 +764,16 @@ void entityFileSerialize(const entity* ent, const char* path) {
     // serialize entity to JSON
     jsonElement* obj = serializeEntity(ent);
 
-    // open file
+	// create parent
+	char parent[DAT_PATH_SIZ];
+	getParent(path, parent);
+	if(mkdir(parent, 0755) != 0 && errno != EEXIST) {
+        eventLog(ERROR, IO, "Couldn't create parent directory at \"%s\"", parent);
+        freeJsonObject(free, obj);
+		return;
+	}
+    
+	// open file
     FILE* file = fopen(path, "wb");
     if(!file) {
         eventLog(ERROR, IO, "Couldn't open entity file at \"%s\"", path);
@@ -865,7 +890,16 @@ void sceneFileSerialize(const scene* scn, const char* path) {
     // serialize scene to JSON
     jsonElement* obj = serializeScene(scn);
 
-    // open file
+	// create parent
+	char parent[DAT_PATH_SIZ];
+	getParent(path, parent);
+	if(mkdir(parent, 0755) != 0 && errno != EEXIST) {
+        eventLog(ERROR, IO, "Couldn't create parent directory at \"%s\"", parent);
+        freeJsonObject(free, obj);
+		return;
+	}
+    
+	// open file
     FILE* file = fopen(path, "wb");
     if(!file) {
         eventLog(ERROR, IO, "Couldn't open scene file at \"%s\"", path);
@@ -937,6 +971,8 @@ const char* entityPathGet(const char* name) {
     strcat(path, ENTITY_DIR);
     strcat(path, "/");
     strcat(path, name);
+    strcat(path, "/");
+    strcat(path, name);
     strcat(path, ENTITY_EXT);
 
     // remove silly spaces
@@ -954,6 +990,8 @@ const char* scenePathGet(const char* name) {
 
     // build path name
     strcat(path, SCENE_DIR);
+    strcat(path, "/");
+    strcat(path, name);
     strcat(path, "/");
     strcat(path, name);
     strcat(path, SCENE_EXT);

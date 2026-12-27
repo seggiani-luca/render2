@@ -27,10 +27,9 @@ typedef struct {
 
 // rigid body simulation class
 typedef enum {
-	BODY_FULL = 0,
-	BODY_POSITION = 1,
-	BODY_ORIENTATION = -1, // sorta broken
-	BODY_KINEMATIC = 2,
+	BODY_ANGULAR   = 0,  // linear and angular impulse response
+	BODY_LINEAR    = 1,  // only linear impulse response 
+	BODY_KINEMATIC = 2,  // no collision impulse response
 	BODY_CLASSES
 } rigidBodyClass;
 

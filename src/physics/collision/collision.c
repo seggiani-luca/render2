@@ -341,23 +341,23 @@ static void initializeCollision(
 
     // get inverted masses
     coll->invMassA = ra &&
-        (ra->class == BODY_FULL || ra->class == BODY_POSITION)
+        (ra->class == BODY_ANGULAR || ra->class == BODY_LINEAR)
         ? 1.0f / ra->mass : 0.0f;
 
     coll->invMassB = rb &&
-        (rb->class == BODY_FULL || rb->class == BODY_POSITION)
+        (rb->class == BODY_ANGULAR || rb->class == BODY_LINEAR)
         ? 1.0f / rb->mass : 0.0f;
 
     // get inverted inertia tensors in world space
     coll->invInertiaA = ra &&
-        (ra->class == BODY_FULL || ra->class == BODY_ORIENTATION)
+        ra->class == BODY_ANGULAR
         ? inertiaTensorToWorld(
             ra->inverseInertiaTensor,
             ra->orientation
         ) : (mat3){0};
 
     coll->invInertiaB = rb &&
-        (rb->class == BODY_FULL || rb->class == BODY_ORIENTATION)
+        rb->class == BODY_ANGULAR
         ? inertiaTensorToWorld(
             rb->inverseInertiaTensor,
             rb->orientation

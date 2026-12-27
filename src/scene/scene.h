@@ -16,10 +16,10 @@
 // -- scenes
 
 // default entity mesh
-#define DEF_MESH "dat/model/sphere.obj"
+#define DEF_ENTITY "sphere"
 
-// default entity material 
-#define DEF_MATERIAL "dat/material/default.mtl"
+// default material
+#define DEF_MATERIAL "dat/material/default/default.mtl"
 
 // name of root entity
 #define ROOT_NAME "Root"

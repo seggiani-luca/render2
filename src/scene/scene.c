@@ -7,6 +7,7 @@
 #include "scene/entity/entity.h"    // entity, field, fieldVtable, hierarchy
 #include "scene/scene.h"            // scene, sceneIter, sceneBirth
 #include "script/script.h"          // scriptScene, scriptEntity, scripts
+#include "serial/serial.h"
 #include "spatial/spatial.h"        // aabb, spatialBvh, spatialIndex, dirt
 #include <stdint.h>                 // uint32_t, uintptr_t
 #include <stdlib.h>                 // malloc, calloc, realloc, free, exit
@@ -128,24 +129,7 @@ void defaultSceneInit(scene* s) {
     childAppend(&s->root, sunEntityNew("Sun"));
     
     // default entity
-    entity* ent = renderableEntityNew("Entity");
-
-    // set default mesh
-    meshField* mesh = (meshField*)fieldGet(ent, REN_MESH_NAME);
-    mesh->ref = meshImport(DEF_MESH);
-    if(!mesh->ref) {
-        eventLog(FATAL, IO, "Couldn't load default mesh");
-        exit(0);
-    }
-
-    // set default material
-    materialField* material = (materialField*)fieldGet(ent, REN_MATERIAL_NAME);
-    dataRef* materialRef = materialImport(DEF_MATERIAL);
-    if(!materialRef) {
-        eventLog(FATAL, IO, "Couldn't load default material");
-        exit(0);
-    }
-    materialBlockSet(&material->block, 0, materialRef);
+    entity* ent = entityFileDeserialize(entityPathGet(DEF_ENTITY));
 
     childAppend(&s->root, ent);
 }

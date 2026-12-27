@@ -1,0 +1,19 @@
+blend transparent
+
+# shaders
+
+vert dat/shader/water_vert.glsl
+frag dat/shader/water_frag.glsl
+
+# parameters
+
+opacity      0.900000 
+albedo_color 0.0 0.022745 0.043529
+roughness    0.000000
+emission     0.000000
+
+# water
+
+amplitude  0.18
+wavelength 16.0
+speed      0.5
