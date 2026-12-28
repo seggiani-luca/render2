@@ -107,7 +107,7 @@ void sceneDirt(uint32_t entId, dirtEventType type) {
     if(!scn) return;
 
     // record event in write buffer (swapped in at cleanScene)
-    dirtEventAdd(scn, ent->id, type);
+    if(strcmp(ent->name, ROOT_NAME) != 0) dirtEventAdd(scn, ent->id, type);
 
     // on moves, propagate down
     if(type == DIRT_MOVE || type == DIRT_DELETE)

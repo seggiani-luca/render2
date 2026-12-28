@@ -807,22 +807,13 @@ entity* cameraEntityNew(const char* name) {
 int materialPath(
     char *dst,
     size_t dstSize,
-    const char *modelPath,
     const char *materialName
 ) {
-    const char *prefix = "dat/model/";
-    const char *relative = modelPath;
-
-    if(strncmp(modelPath, prefix, strlen(prefix)) == 0)
-        relative += strlen(prefix);
-
     int written = snprintf(
         dst,
         dstSize,
-        "dat/material/%.*s/%s.mtl",
-        (int)(strrchr(relative, '/') ? strrchr(relative, '/') - relative : 0),
-        relative,
-        materialName
+        "dat/material/%s/%s.mtl",
+        materialName, materialName
     );
 
     return written >= 0 && (size_t)written < dstSize;
@@ -883,7 +874,6 @@ entity* objEntityImport(const char* path) {
 
             int conv = materialPath(
                 material_path, sizeof(material_path),
-                path,
                 srf->name
             );
             if(conv) eventLog(INFO, IO,

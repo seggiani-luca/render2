@@ -9,6 +9,7 @@
 #include "parse/parse.h"            // bufferSlurp
 #include "scene/entity/entity.h"    // field, atmosphereField, cameraField
 #include "scene/scene.h"            // scene, sceneReset
+#include "spatial/spatial.h"
 #include "serial/serial.h"          // JSON scene & entity serialization
 #include "json/json.h"              // jsonElement, addJsonAtKey, getJs...
 #include <stdio.h>                  // NULL, size_t, FILE, ...
@@ -862,8 +863,8 @@ jsonElement* serializeScene(const scene* scn) {
 void deserializeScene(scene* scn, const jsonElement* elem) {
     // rewind render scene and set as dirty
     sceneReset(scn);
-        
-    // free scene children
+
+    // synchronously remove all existing entities
     entityChildrenFree(&scn->root);
 
     // parse scene object

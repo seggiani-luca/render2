@@ -189,10 +189,13 @@ void addChildGui(window* win) {
 
             // create and append child
             entity* new = c->ctor(name);
-            if(new) childAppend(ent, new);
+            if(new) {
+				// append
+				childAppend(ent, new);
 
-            // flag dirty
-            sceneDirt(new->id, DIRT_CREATE);
+				// flag dirty
+				sceneDirt(new->id, DIRT_CREATE);
+			}
 
             // should close
             glfwSetWindowShouldClose(win->gl, 1);

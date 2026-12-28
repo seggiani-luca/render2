@@ -136,7 +136,7 @@ typedef struct {
     // scene camera
     struct {
         // camera field
-        camera* info;
+        camera info;
 
         // camera transform
         mat4 transform;
@@ -145,7 +145,7 @@ typedef struct {
     // scene atmosphere
     struct {
         // atmosphere field
-        atmosphere* info;
+        atmosphere info;
 
         // atmosphere transform
         mat4 transform;

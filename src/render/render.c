@@ -505,9 +505,9 @@ static void render(window* win) {
     if(!ctx->gl.skyShader) newRender(ctx);
 
     // get scene data
-    camera* camInfo = rnd->camera.info;
+    camera* camInfo = &rnd->camera.info;
     mat4 camTrans = rnd->camera.transform;
-    atmosphere* atmInfo = rnd->atmosphere.info;
+    atmosphere* atmInfo = &rnd->atmosphere.info;
     mat4 atmTrans = rnd->atmosphere.transform;
 
     // only if valid
@@ -695,13 +695,13 @@ void* renderFilter(
 
         // populate scene camera
         if(cameraF) {
-            scn->render.camera.info = &cameraF->val;
+            scn->render.camera.info = cameraF->val;
             scn->render.camera.transform = transform;
         }
 
         // populate scene atmosphere
         if(atmosF) {
-            scn->render.atmosphere.info = &atmosF->val;
+            scn->render.atmosphere.info = atmosF->val;
             scn->render.atmosphere.transform = transform;
         }
     }
@@ -817,7 +817,7 @@ void renderSceneReset(scene* scn) {
     // work on render scene
     if(!scn) return;
     renderScene* rnd = &scn->render;
-    
+   
     // reset spatial indices
     spatialIndexReset(&rnd->opaque);
     spatialIndexReset(&rnd->transparent);

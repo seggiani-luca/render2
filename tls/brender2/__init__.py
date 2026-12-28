@@ -1,5 +1,9 @@
+import bpy
+from pathlib import Path
+
 from . import material
-from . import scene 
+from . import scene
+from . import message
 
 # addon information
 bl_info = {
@@ -12,11 +16,9 @@ bl_info = {
     "category": "3D View",
 }
 
-import bpy
-
 # reconstruct render2 path
-from pathlib import Path
 RENDER2_DIR = Path(__file__).resolve().parents[2]
+
 
 # main addon panel
 class BRENDER2_PT_main(bpy.types.Panel):
@@ -31,10 +33,11 @@ class BRENDER2_PT_main(bpy.types.Panel):
 
         layout.label(text="Materials")
         layout.operator("brender2.import_materials")
-       
+
         layout.label(text="Scenes")
         layout.operator("brender2.load_scene")
         layout.operator("brender2.save_scene")
+
 
 # material selector area
 class BRENDER2_OT_import_materials(bpy.types.Operator):
@@ -43,11 +46,12 @@ class BRENDER2_OT_import_materials(bpy.types.Operator):
     bl_description = "Generate Blender material assets from render2 materials"
 
     def execute(self, context):
-        print("Importing render2 materials ...")
+        message.message("Importing render2 materials ...")
         material.import_materials(RENDER2_DIR)
         return {'FINISHED'}
 
-# load scene 
+
+# load scene
 class BRENDER2_OT_load_scene(bpy.types.Operator):
     bl_idname = "brender2.load_scene"
     bl_label = "Load scene"
@@ -59,6 +63,7 @@ class BRENDER2_OT_load_scene(bpy.types.Operator):
     )
 
     def execute(self, context):
+        message.message("Loading render2 scene ...")
         scene.load_scene(self.directory)
         return {'FINISHED'}
 
@@ -66,7 +71,8 @@ class BRENDER2_OT_load_scene(bpy.types.Operator):
         context.window_manager.fileselect_add(self)
         return {'RUNNING_MODAL'}
 
-# save scene 
+
+# save scene
 class BRENDER2_OT_save_scene(bpy.types.Operator):
     bl_idname = "brender2.save_scene"
     bl_label = "Save scene"
@@ -78,27 +84,32 @@ class BRENDER2_OT_save_scene(bpy.types.Operator):
     )
 
     def execute(self, context):
-        scene.save_scene(self.directory)
+        message.message("Saving render2 scene ...")
+        scene.save_scene(self.directory, RENDER2_DIR)
         return {'FINISHED'}
 
     def invoke(self, context, event):
         context.window_manager.fileselect_add(self)
         return {'RUNNING_MODAL'}
 
+
 classes = (
     BRENDER2_PT_main,
     BRENDER2_OT_import_materials,
     BRENDER2_OT_load_scene,
-    BRENDER2_OT_save_scene
+    BRENDER2_OT_save_scene,
 )
 
+
 def register():
-    for clas in classes:
-        bpy.utils.register_class(clas)
+    for cls in classes:
+        bpy.utils.register_class(cls)
+
 
 def unregister():
-    for clas in reversed(classes):
-        bpy.utils.unregister_class(clas)
+    for cls in reversed(classes):
+        bpy.utils.unregister_class(cls)
+
 
 if __name__ == "__main__":
     register()
