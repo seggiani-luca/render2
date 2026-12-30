@@ -5,50 +5,33 @@ import zipfile
 from pathlib import Path
 from PIL import Image
 
-# texture suffixes and their corresponding property names 
+# texture suffixes and their corresponding property names
 TEXTURE_TYPES = {
-    "arm": [
-        "arm", "orm", "rma"
-    ],
-    "albedo": [
-        "albedo", "basecolor", "base_color",
-        "diffuse", "color", "col", "diff"
-    ],
-    "normal": [
-        "normal", "normalgl", "normaldx",
-        "nor", "nrm", "gl"
-    ],
-    "roughness": [
-        "roughness", "rough", "rgh"
-    ],
-    "occlusion": [
-        "occlusion", "ambientocclusion", "ao"
-    ],
-    "emission": [
-        "emission", "emissive"
-    ],
-    "metallic": [
-        "metallic", "metalness", "metal", "mtl"
-    ],
+    "arm": ["arm", "orm", "rma"],
+    "albedo": ["albedo", "basecolor", "base_color", "diffuse", "color", "col", "diff"],
+    "normal": ["normal", "normalgl", "normaldx", "nor", "nrm", "gl"],
+    "roughness": ["roughness", "rough", "rgh"],
+    "occlusion": ["occlusion", "ambientocclusion", "ao"],
+    "emission": ["emission", "emissive"],
+    "metallic": ["metallic", "metalness", "metal", "mtl"],
 }
+
 
 # identifies textures from file name
 def identify_texture(filename):
     stem = Path(filename).stem.lower()
 
     # remove common resolution / variant suffixes.
-    stem = re.sub(r'_\d+k$', '', stem)
+    stem = re.sub(r"_\d+k$", "", stem)
 
     # search
     for texture_type, aliases in TEXTURE_TYPES.items():
         for alias in aliases:
-            if re.search(
-                rf'(^|[_\-.]){re.escape(alias)}($|[_\-.])',
-                stem
-            ):
+            if re.search(rf"(^|[_\-.]){re.escape(alias)}($|[_\-.])", stem):
                 return texture_type
 
     return None
+
 
 # inspects an archive for textures
 def inspect_archive(archive):
@@ -57,9 +40,7 @@ def inspect_archive(archive):
     for name in archive.namelist():
         path = Path(name)
 
-        if path.suffix.lower() not in {
-            ".png", ".jpg", ".jpeg", ".tga", ".bmp"
-        }:
+        if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".tga", ".bmp"}:
             continue
 
         # get types
@@ -68,6 +49,7 @@ def inspect_archive(archive):
             textures.setdefault(texture_type, []).append(name)
 
     return textures
+
 
 # converts a texture to RLE-encoded .tga
 def convert_texture(archive, source, destination):
@@ -79,11 +61,8 @@ def convert_texture(archive, source, destination):
             else:
                 image = image.convert("RGB")
 
-            image.save(
-                destination,
-                format="TGA",
-                compression="tga_rle"
-            )
+            image.save(destination, format="TGA", compression="tga_rle")
+
 
 # splits ARM (Ambient Occlusion, Roughnes, Metallic) textures
 def split_arm(image, output_dir, material_name):
@@ -101,10 +80,11 @@ def split_arm(image, output_dir, material_name):
         channel.save(
             output_dir / f"{material_name}_{name}.tga",
             format="TGA",
-            compression="tga_rle"
+            compression="tga_rle",
         )
 
     return channels.keys()
+
 
 # writes material definition
 def write_material(mtl, textures):
@@ -133,6 +113,7 @@ def write_material(mtl, textures):
 
     mtl.write_text("\n".join(lines) + "\n")
 
+
 # packages texture archive
 def package_archive(archive_path, output_dir):
     with zipfile.ZipFile(archive_path) as archive:
@@ -153,7 +134,7 @@ def package_archive(archive_path, output_dir):
             arm = 1
             # choose the first candidate
             source = textures["arm"][0]
-         
+
             # split texture
             with archive.open(source) as src:
                 with Image.open(src) as image:
@@ -171,7 +152,7 @@ def package_archive(archive_path, output_dir):
             # choose the first candidate
             source = candidates[0]
 
-            # get destination file 
+            # get destination file
             destination = material_dir / f"{material_name}_{texture_type}.tga"
 
             # convert texture
@@ -179,29 +160,25 @@ def package_archive(archive_path, output_dir):
 
         # write definition in files
         material_textures = {
-            key: str(material_dir / f"{material_name}_{key}.tga")
-            for key in textures
+            key: str(material_dir / f"{material_name}_{key}.tga") for key in textures
         }
 
-        write_material(
-            material_dir / f"{material_name}.mtl",
-            material_textures
-        )
+        write_material(material_dir / f"{material_name}.mtl", material_textures)
+
 
 # setup arguments
 parser = argparse.ArgumentParser(
     description="Package texture archives (.zip) into render2 materials"
 )
 parser.add_argument(
-    "input",
-    type=Path,
-    help="Directory containing texture archives (.zip)"
+    "input", type=Path, help="Directory containing texture archives (.zip)"
 )
 parser.add_argument(
-    "-o", "--output",
+    "-o",
+    "--output",
     type=Path,
     default=Path("dat/material"),
-    help="Output materials directory"
+    help="Output materials directory",
 )
 args = parser.parse_args()
 if not args.input.is_dir():

@@ -172,7 +172,7 @@ def convert_material(data):
 
     # transparency
     if data["blend"] == "transparent":
-        material.surface_render_method = 'BLENDED'
+        material.surface_render_method = "BLENDED"
 
     # mark it
     material["render2_generated"] = True
@@ -262,8 +262,8 @@ def import_materials(render2_dir):
 
     # go through materials
     material_dir = render2_dir / "dat" / "material"
-    for material_path in material_dir.glob('*'):
-        if material_path.is_dir() and not material_path.name.startswith('.'):
+    for material_path in material_dir.glob("*"):
+        if material_path.is_dir() and not material_path.name.startswith("."):
             # parse the material
             data = parse_material(material_path, render2_dir)
 
@@ -289,7 +289,7 @@ def save_after_previews(materials, library_dir):
     # use EEVEE for previews
     scene = bpy.context.scene
     original_engine = scene.render.engine
-    scene.render.engine = 'BLENDER_EEVEE_NEXT'
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
 
     for material in materials:
         material.asset_generate_preview()

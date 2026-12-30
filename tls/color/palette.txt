@@ -1,0 +1,21 @@
+name            , hex
+very dark gray  , #292a27
+dark gray       , #414744
+bluish gray     , #596665
+grout           , #d8ccb4
+dark concrete   , #89877a
+pale concrete   , #a6a394
+limestone       , #b6aa91
+sandstone       , #c7ad7e
+ochre           , #a87945
+rust            , #98563f
+brick           , #a45d50
+hay             , #ffe6a7
+dark wood       , #5e3023
+wood            , #895737
+dark green      , #35412b
+green           , #606c38
+navy            , #263b55
+blue            , #397c9b
+deep teal       , #244b4b
+pale teal       , #70b5a5

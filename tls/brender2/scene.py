@@ -30,8 +30,7 @@ def serialize_field(name, field_type, value):
 # derives the render2 material path from material name
 def get_material_path(material, render2_dir):
     return str(
-        Path(render2_dir) / "dat" / "material" /
-        material.name / f"{material.name}.mtl"
+        Path(render2_dir) / "dat" / "material" / material.name / f"{material.name}.mtl"
     )
 
 
@@ -44,44 +43,51 @@ def serialize_entity(obj, obj_path, submeshes, render2_dir):
     }
 
     # transform
-    entity["fields"].append(serialize_field(
-        "Transform",
-        "transform",
-        {
-            "position": list(obj.location),
-            "rotation": [
-                obj.rotation_quaternion.x,
-                obj.rotation_quaternion.y,
-                obj.rotation_quaternion.z,
-                obj.rotation_quaternion.w,
-            ],
-            "scale": list(obj.scale),
-        }
-    ))
+    entity["fields"].append(
+        serialize_field(
+            "Transform",
+            "transform",
+            {
+                "position": list(obj.location),
+                "rotation": [
+                    obj.rotation_quaternion.x,
+                    obj.rotation_quaternion.y,
+                    obj.rotation_quaternion.z,
+                    obj.rotation_quaternion.w,
+                ],
+                "scale": list(obj.scale),
+            },
+        )
+    )
 
     # mesh
-    if obj.type == 'MESH':
-        entity["fields"].append(serialize_field(
-            "Mesh",
-            "mesh",
-            {
-                "mesh": str(obj_path),
-                "submesh": submeshes.get(obj.name),
-            }
-        ))
+    if obj.type == "MESH":
+        entity["fields"].append(
+            serialize_field(
+                "Mesh",
+                "mesh",
+                {
+                    "mesh": str(obj_path),
+                    "submesh": submeshes.get(obj.name),
+                },
+            )
+        )
 
         # material
         materials = [
             get_material_path(bpy.data.materials.get(name), render2_dir)
-            if bpy.data.materials.get(name) else None
+            if bpy.data.materials.get(name)
+            else None
             for name in submeshes[obj.name]
         ]
 
-        entity["fields"].append(serialize_field(
-            "Material",
-            "material",
-            materials,
-        ))
+        entity["fields"].append(
+            serialize_field(
+                "Material",
+                "material",
+                materials,
+            )
+        )
 
     # children
     for child in obj.children:

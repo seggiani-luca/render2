@@ -1,5 +1,6 @@
 import bpy
 
+
 # prints a message everywhere that may be needed
 def message(text, level="INFO"):
     print(f"[render2] {text}")

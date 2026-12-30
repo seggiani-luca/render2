@@ -1,0 +1,32 @@
+{
+    "height": {
+        "source": "luminance",
+        "range": [0.0, 1.0],
+        "gamma": 1.0,
+        "invert": false
+    },
+    "normal": {
+        "strength": 5.0,
+        "y_flip": false
+    },
+    "roughness": {
+        "source": "luminance",
+        "range": [0.5, 0.8],
+        "gamma": 0.9,
+        "invert": true
+    },
+    "metallic": {
+        "source": "constant",
+        "value": 0.0,
+        "range": [0.0, 1.0],
+        "gamma": 1.0,
+        "invert": false
+    },
+    "occlusion": {
+        "source": "luminance",
+        "range": [0.0, 1.0],
+        "gamma": 0.6,
+		"multi": 2,
+        "invert": false
+    }
+}

@@ -24,8 +24,8 @@ RENDER2_DIR = Path(__file__).resolve().parents[2]
 class BRENDER2_PT_main(bpy.types.Panel):
     bl_label = "brender2"
     bl_idname = "BRENDER2_PT_main"
-    bl_space_type = 'VIEW_3D'
-    bl_region_type = 'UI'
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
     bl_category = "brender2"
 
     def draw(self, context):
@@ -48,7 +48,7 @@ class BRENDER2_OT_import_materials(bpy.types.Operator):
     def execute(self, context):
         message.message("Importing render2 materials ...")
         material.import_materials(RENDER2_DIR)
-        return {'FINISHED'}
+        return {"FINISHED"}
 
 
 # load scene
@@ -59,17 +59,17 @@ class BRENDER2_OT_load_scene(bpy.types.Operator):
 
     directory: bpy.props.StringProperty(
         name="Directory",
-        subtype='DIR_PATH',
+        subtype="DIR_PATH",
     )
 
     def execute(self, context):
         message.message("Loading render2 scene ...")
         scene.load_scene(self.directory)
-        return {'FINISHED'}
+        return {"FINISHED"}
 
     def invoke(self, context, event):
         context.window_manager.fileselect_add(self)
-        return {'RUNNING_MODAL'}
+        return {"RUNNING_MODAL"}
 
 
 # save scene
@@ -80,17 +80,17 @@ class BRENDER2_OT_save_scene(bpy.types.Operator):
 
     directory: bpy.props.StringProperty(
         name="Directory",
-        subtype='DIR_PATH',
+        subtype="DIR_PATH",
     )
 
     def execute(self, context):
         message.message("Saving render2 scene ...")
         scene.save_scene(self.directory, RENDER2_DIR)
-        return {'FINISHED'}
+        return {"FINISHED"}
 
     def invoke(self, context, event):
         context.window_manager.fileselect_add(self)
-        return {'RUNNING_MODAL'}
+        return {"RUNNING_MODAL"}
 
 
 classes = (
